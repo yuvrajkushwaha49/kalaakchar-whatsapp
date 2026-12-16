@@ -32,6 +32,10 @@ export default function AdminBusinessDetail() {
   const [newPassword, setNewPassword] = useState('');
   const [resettingPass, setResettingPass] = useState(false);
 
+  // Number Matrix Pre-Approval State
+  const [newAllowedNumber, setNewAllowedNumber] = useState('');
+  const [savingAllowedNumbers, setSavingAllowedNumbers] = useState(false);
+
   const fetchTenantDetail = async () => {
     try {
       setLoading(true);
@@ -124,6 +128,67 @@ export default function AdminBusinessDetail() {
       });
     } finally {
       setUpdatingBiz(false);
+    }
+  };
+
+  const handleAddAllowedNumber = async (e) => {
+    if (e) e.preventDefault();
+    const cleanNum = newAllowedNumber.trim();
+    if (!cleanNum) return;
+
+    try {
+      setSavingAllowedNumbers(true);
+      const currentList = Array.isArray(data?.business?.allowed_phone_numbers)
+        ? [...data.business.allowed_phone_numbers]
+        : [];
+      if (!currentList.includes(cleanNum)) {
+        currentList.push(cleanNum);
+      }
+
+      const res = await api.patch(`/admin/businesses/${id}/allowed-numbers`, {
+        allowedNumbers: currentList
+      });
+
+      if (res.data?.success) {
+        setFeedback({
+          type: 'success',
+          text: `Number ${cleanNum} added to Number Matrix for 1-Click Discovery!`
+        });
+        setNewAllowedNumber('');
+        await fetchTenantDetail();
+      }
+    } catch (err) {
+      setFeedback({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to add number to Number Matrix.'
+      });
+    } finally {
+      setSavingAllowedNumbers(false);
+    }
+  };
+
+  const handleRemoveAllowedNumber = async (numToRemove) => {
+    try {
+      setSavingAllowedNumbers(true);
+      const currentList = (data?.business?.allowed_phone_numbers || []).filter((n) => n !== numToRemove);
+      const res = await api.patch(`/admin/businesses/${id}/allowed-numbers`, {
+        allowedNumbers: currentList
+      });
+
+      if (res.data?.success) {
+        setFeedback({
+          type: 'success',
+          text: `Removed ${numToRemove} from Number Matrix.`
+        });
+        await fetchTenantDetail();
+      }
+    } catch (err) {
+      setFeedback({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to remove number from Number Matrix.'
+      });
+    } finally {
+      setSavingAllowedNumbers(false);
     }
   };
 
@@ -523,17 +588,44 @@ export default function AdminBusinessDetail() {
                 </div>
               </div>
 
-              {/* Pre-Approved / Allowed Numbers */}
+              {/* Pre-Approved / Allowed Numbers (Number Matrix) */}
               <div className="mt-4">
-                <span className="tenant-info-label d-block mb-2">Allowed / Pre-Approved Phone Numbers</span>
+                <span className="tenant-info-label d-block mb-2">Allowed / Pre-Approved Phone Numbers (Number Matrix)</span>
+                <form className="d-flex gap-2 mb-3" onSubmit={handleAddAllowedNumber}>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    placeholder="Enter Phone Number or ID (e.g. +919876543210)"
+                    value={newAllowedNumber}
+                    onChange={(e) => setNewAllowedNumber(e.target.value)}
+                    disabled={savingAllowedNumbers}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-success btn-sm text-nowrap"
+                    disabled={savingAllowedNumbers || !newAllowedNumber.trim()}
+                  >
+                    <i className="bi bi-plus-lg me-1"></i>
+                    {savingAllowedNumbers ? 'Adding...' : 'Add Number'}
+                  </button>
+                </form>
                 {(!business.allowed_phone_numbers || business.allowed_phone_numbers.length === 0) ? (
                   <span className="text-muted small">No specific number restriction configured (Any verified number allowed).</span>
                 ) : (
                   <div className="d-flex flex-wrap gap-2">
                     {business.allowed_phone_numbers.map((num, idx) => (
-                      <span key={idx} className="tenant-number-pill">
+                      <span key={idx} className="tenant-number-pill d-inline-flex align-items-center gap-2">
                         <i className="bi bi-shield-lock-fill text-success"></i>
                         <span>{num}</span>
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-0 text-danger lh-1"
+                          title={`Remove ${num}`}
+                          disabled={savingAllowedNumbers}
+                          onClick={() => handleRemoveAllowedNumber(num)}
+                        >
+                          <i className="bi bi-x-circle-fill"></i>
+                        </button>
                       </span>
                     ))}
                   </div>
@@ -617,7 +709,57 @@ export default function AdminBusinessDetail() {
 
       {/* Tab 2: WhatsApp Phone Numbers */}
       {activeTab === 'numbers' && (
-        <div className="tenant-card">
+        <div className="d-flex flex-column gap-4">
+          <div className="tenant-card">
+            <div className="tenant-card-header">
+              <h2 className="tenant-card-title">
+                <i className="bi bi-diagram-3-fill text-primary"></i>
+                <span>Pre-Approved Number Matrix ({(business.allowed_phone_numbers || []).length})</span>
+              </h2>
+            </div>
+            <form className="d-flex gap-2 mb-3" onSubmit={handleAddAllowedNumber}>
+              <input
+                type="text"
+                className="form-control form-control-sm"
+                style={{ maxWidth: '360px' }}
+                placeholder="Enter Phone Number or ID (e.g. +919876543210)"
+                value={newAllowedNumber}
+                onChange={(e) => setNewAllowedNumber(e.target.value)}
+                disabled={savingAllowedNumbers}
+              />
+              <button
+                type="submit"
+                className="btn btn-success btn-sm text-nowrap"
+                disabled={savingAllowedNumbers || !newAllowedNumber.trim()}
+              >
+                <i className="bi bi-plus-lg me-1"></i>
+                {savingAllowedNumbers ? 'Adding...' : 'Add Number'}
+              </button>
+            </form>
+            {(!business.allowed_phone_numbers || business.allowed_phone_numbers.length === 0) ? (
+              <span className="text-muted small">No numbers pre-approved in Number Matrix yet.</span>
+            ) : (
+              <div className="d-flex flex-wrap gap-2">
+                {business.allowed_phone_numbers.map((num, idx) => (
+                  <span key={idx} className="tenant-number-pill d-inline-flex align-items-center gap-2">
+                    <i className="bi bi-shield-lock-fill text-success"></i>
+                    <span>{num}</span>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-danger lh-1"
+                      title={`Remove ${num}`}
+                      disabled={savingAllowedNumbers}
+                      onClick={() => handleRemoveAllowedNumber(num)}
+                    >
+                      <i className="bi bi-x-circle-fill"></i>
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="tenant-card">
           <div className="tenant-card-header">
             <h2 className="tenant-card-title">
               <i className="bi bi-whatsapp text-success"></i>
@@ -695,6 +837,7 @@ export default function AdminBusinessDetail() {
                 )}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       )}
