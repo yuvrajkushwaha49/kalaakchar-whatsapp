@@ -121,22 +121,7 @@ export default function Settings() {
           </div>
         )}
 
-        {/* 1. Hero Banner */}
-        <div className="settings-hero-banner">
-          <div className="settings-hero-left">
-            <div className="settings-hero-icon">
-              <i className="bi bi-gear-fill"></i>
-            </div>
-            <div>
-              <h1 className="settings-hero-title">Workspace & API Configuration</h1>
-              <p className="settings-hero-subtitle">
-                Manage your tenant environment, security policies, and official Meta Cloud API Webhook endpoints.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. Settings Tabs */}
+        {/* 1. Settings Tabs */}
         <div className="settings-tabs-bar">
           <button
             type="button"
