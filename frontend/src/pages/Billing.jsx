@@ -601,6 +601,49 @@ export default function Billing() {
                     </li>
                   </ul>
 
+                  {/* Add-Ons Section */}
+                  <div className="billing-addons-box">
+                    <div className="billing-addons-title">ADD-ONS</div>
+                    <ul className="billing-addons-list">
+                      <li className="billing-addon-item">
+                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        <div>
+                          <div className="billing-addon-name">
+                            AI Chat Agent
+                            <span className="billing-addon-info" title="24/7 AI-powered WhatsApp customer support agent">i</span>
+                          </div>
+                          <div className="billing-addon-price">₹1,100/month · charged separately</div>
+                        </div>
+                      </li>
+                      <li className="billing-addon-item">
+                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        <div>
+                          <div className="billing-addon-name">
+                            Chatbot Flows
+                            <span className="billing-addon-info" title="Visual multi-step WhatsApp automation & drip flows">i</span>
+                          </div>
+                          <div className="billing-addon-price">₹2,100/month · charged separately</div>
+                        </div>
+                      </li>
+                      <li className="billing-addon-item">
+                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        <div>
+                          <div className="billing-addon-name">
+                            Team Members
+                            <span className="billing-addon-info" title="Additional agent seats for your shared team inbox">i</span>
+                          </div>
+                          <div className="billing-addon-price">₹500/seat · charged separately</div>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+
                   {/* Action Button */}
                   {isCurrent ? (
                     <div className="billing-btn-current">Current Plan</div>

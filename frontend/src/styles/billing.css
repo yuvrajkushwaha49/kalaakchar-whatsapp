@@ -315,6 +315,67 @@
   line-height: 1.4;
 }
 
+.billing-addons-box {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.billing-addons-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+}
+
+.billing-addons-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.billing-addon-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.billing-addon-name {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.billing-addon-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-style: italic;
+  font-weight: 700;
+  cursor: help;
+}
+
+.billing-addon-price {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 0.1rem;
+}
+
 .billing-feature-item strong {
   font-weight: 700;
   color: #0f172a;
