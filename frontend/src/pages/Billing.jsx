@@ -690,26 +690,37 @@ export default function Billing() {
                   {isCurrent ? (
                     <div className="billing-btn-current">Current Plan</div>
                   ) : (
-                    <button
-                      type="button"
-                      className="billing-btn-switch"
-                      disabled={upgradingId === p.id}
-                      onClick={() => handleUpgrade(p.id)}
-                    >
-                      {upgradingId === p.id ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-1" role="status"></span>
-                          <span>Processing...</span>
-                        </>
-                      ) : p.id === 1 ? (
-                        <span>Switch to Free</span>
-                      ) : (
-                        <>
-                          <i className="bi bi-credit-card-fill me-1"></i>
-                          <span>Pay with Razorpay</span>
-                        </>
-                      )}
-                    </button>
+                    <>
+                      {/* Razorpay Payment Button (temporarily disabled)
+                      <button
+                        type="button"
+                        className="billing-btn-switch"
+                        disabled={upgradingId === p.id}
+                        onClick={() => handleUpgrade(p.id)}
+                      >
+                        {upgradingId === p.id ? (
+                          <>
+                            <span className="spinner-border spinner-border-sm me-1" role="status"></span>
+                            <span>Processing...</span>
+                          </>
+                        ) : p.id === 1 ? (
+                          <span>Switch to Free</span>
+                        ) : (
+                          <>
+                            <i className="bi bi-credit-card-fill me-1"></i>
+                            <span>Pay with Razorpay</span>
+                          </>
+                        )}
+                      </button>
+                      */}
+                      <a
+                        href={`mailto:contactkalaakchar@gmail.com?subject=${encodeURIComponent(`Upgrade Request: ${p.name}`)}`}
+                        className="billing-btn-switch text-decoration-none d-inline-flex align-items-center justify-content-center"
+                      >
+                        <i className="bi bi-envelope-fill me-2"></i>
+                        <span>For Upgrade Contact To Kalaakchar</span>
+                      </a>
+                    </>
                   )}
                 </div>
               );
