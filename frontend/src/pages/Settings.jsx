@@ -135,7 +135,7 @@ export default function Settings() {
         {/* 2. Settings Grid */}
         <div className="row g-4">
           {/* Workspace Profile */}
-          <div className="col-12 col-lg-6">
+          <div className="col-12 col-lg-8">
             <div className="settings-card">
               <div className="settings-card-header">
                 <h5 className="settings-card-title">
@@ -169,116 +169,6 @@ export default function Settings() {
                       <i className="bi bi-patch-check-fill me-1"></i> {business?.status || 'Active'}
                     </span>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Meta Webhook Integration Guide */}
-          <div className="col-12 col-lg-6">
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <h5 className="settings-card-title">
-                  <i className="bi bi-shield-lock-fill text-primary"></i>
-                  <span>Meta Cloud API Webhook Setup</span>
-                </h5>
-                <span className="badge bg-primary-subtle text-primary fw-bold px-2 py-1">v21.0 Required</span>
-              </div>
-              <div className="settings-card-body">
-                <p className="text-muted small mb-3">
-                  Configure your Meta Developer App Webhook settings with these endpoints to receive live message
-                  delivery statuses and customer replies.
-                </p>
-
-                {/* Callback URL */}
-                <div className="mb-3">
-                  <label className="settings-label">
-                    <span>Callback URL</span>
-                    {copiedField === 'URL' && (
-                      <span className="text-success small fw-bold">
-                        <i className="bi bi-check-circle me-1"></i> Copied!
-                      </span>
-                    )}
-                  </label>
-                  <div className="d-flex">
-                    <input
-                      type="text"
-                      className={`settings-input font-monospace small ${!showUrl ? 'settings-input-masked' : ''}`}
-                      style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
-                      value={showUrl ? webhookUrl : MASKED_STRING}
-                      readOnly
-                    />
-                    <button
-                      type="button"
-                      className="settings-reveal-btn"
-                      onClick={() => requestProtectedAction('TOGGLE_URL')}
-                      title={showUrl ? 'Hide URL' : 'Reveal URL (Requires Password)'}
-                    >
-                      <i className={`bi ${showUrl ? 'bi-eye-slash-fill' : 'bi-eye-fill'}`}></i>
-                    </button>
-                    <button
-                      type="button"
-                      className="settings-copy-btn"
-                      onClick={() => requestProtectedAction('COPY_URL')}
-                      title="Copy Callback URL"
-                    >
-                      <i className={`bi ${copiedField === 'URL' ? 'bi-check2' : 'bi-clipboard'}`}></i>
-                      <span>{copiedField === 'URL' ? 'Copied' : 'Copy'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Verify Token */}
-                <div className="mb-3">
-                  <label className="settings-label">
-                    <span>Verify Token</span>
-                    {copiedField === 'TOKEN' && (
-                      <span className="text-success small fw-bold">
-                        <i className="bi bi-check-circle me-1"></i> Copied!
-                      </span>
-                    )}
-                  </label>
-                  <div className="d-flex">
-                    <input
-                      type="text"
-                      className={`settings-input font-monospace small ${!showToken ? 'settings-input-masked' : ''}`}
-                      style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
-                      value={showToken ? verifyToken : MASKED_STRING}
-                      readOnly
-                    />
-                    <button
-                      type="button"
-                      className="settings-reveal-btn"
-                      onClick={() => requestProtectedAction('TOGGLE_TOKEN')}
-                      title={showToken ? 'Hide Token' : 'Reveal Token (Requires Password)'}
-                    >
-                      <i className={`bi ${showToken ? 'bi-eye-slash-fill' : 'bi-eye-fill'}`}></i>
-                    </button>
-                    <button
-                      type="button"
-                      className="settings-copy-btn"
-                      onClick={() => requestProtectedAction('COPY_TOKEN')}
-                      title="Copy Verify Token"
-                    >
-                      <i className={`bi ${copiedField === 'TOKEN' ? 'bi-check2' : 'bi-clipboard'}`}></i>
-                      <span>{copiedField === 'TOKEN' ? 'Copied' : 'Copy'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-light rounded-3 small border">
-                  <div className="fw-bold text-dark mb-1">
-                    <i className="bi bi-info-circle-fill text-primary me-1"></i>
-                    Webhook Subscriptions to Enable:
-                  </div>
-                  <ul className="mb-0 text-muted ps-3">
-                    <li>
-                      <code>messages</code> (Receives delivery, read statuses, and STOP commands)
-                    </li>
-                    <li>
-                      <code>message_template_status_update</code> (Receives template approval changes)
-                    </li>
-                  </ul>
                 </div>
               </div>
             </div>
