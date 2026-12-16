@@ -455,18 +455,6 @@ async function initFallbackStore() {
       seedAuditLogsData(memoryStore);
       seedNotificationsData(memoryStore);
 
-      // Ensure Business 2 and users exist in loaded store
-      if (!memoryStore.businesses.find(b => b.id === 2)) {
-        memoryStore.businesses.push({ id: 2, name: 'TechSky Solutions', slug: 'techsky', timezone: 'Asia/Kolkata', status: 'active', created_at: new Date('2026-11-01T08:00:00Z') });
-      }
-      if (!memoryStore.users.find(u => u.id === 5)) {
-        const hash = await bcrypt.hash('Password123!', 10);
-        memoryStore.users.push(
-          { id: 5, business_id: 2, name: 'Vikram Malhotra (Owner)', email: 'vikram@techsky.io', password_hash: hash, role: 'owner', is_email_verified: 1, status: 'active', created_at: new Date('2026-11-01T08:30:00Z') },
-          { id: 6, business_id: 2, name: 'Sneha Roy (Marketer)', email: 'sneha@techsky.io', password_hash: hash, role: 'marketer', is_email_verified: 1, status: 'active', created_at: new Date('2026-11-02T10:00:00Z') }
-        );
-      }
-
       fallbackInitialized = true;
       saveMemoryStore();
       startAutoPersistence();
