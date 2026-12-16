@@ -261,9 +261,9 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
       </div>
 
       {/* Main Two-Column Grid */}
-      <div className="row g-4 align-items-start">
+      <div className="wbp-grid">
         {/* Left Column */}
-        <div className="col-12 col-xl-8 d-flex flex-column gap-4">
+        <div className="wbp-left-col">
           {/* Profile Picture Card */}
           <div className="wbp-card">
             <h3 className="wbp-card-title">Profile Picture</h3>
@@ -322,9 +322,9 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
             {loading ? (
               <div className="py-4 text-center text-muted small">Loading WhatsApp Business Profile...</div>
             ) : (
-              <div className="row g-3 mt-1">
+              <div className="wbp-form-grid mt-3">
                 {/* Description */}
-                <div className="col-12 col-md-6">
+                <div className="wbp-field">
                   <label className="wbp-field-label">Description</label>
                   <p className="wbp-field-hint">Description of the business. Maximum of 256 characters.</p>
                   <input
@@ -338,7 +338,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
                 </div>
 
                 {/* Address */}
-                <div className="col-12 col-md-6">
+                <div className="wbp-field">
                   <label className="wbp-field-label">Address</label>
                   <p className="wbp-field-hint">Address of the business. Maximum of 256 characters.</p>
                   <input
@@ -352,7 +352,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
                 </div>
 
                 {/* Email */}
-                <div className="col-12 col-md-6">
+                <div className="wbp-field">
                   <label className="wbp-field-label">Email</label>
                   <p className="wbp-field-hint">Email address (in valid email format) to contact the business. Maximum of 128 characters.</p>
                   <input
@@ -366,7 +366,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
                 </div>
 
                 {/* Vertical */}
-                <div className="col-12 col-md-6">
+                <div className="wbp-field">
                   <label className="wbp-field-label">Vertical</label>
                   <p className="wbp-field-hint">Industry of the business.</p>
                   <select
@@ -383,7 +383,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
                 </div>
 
                 {/* About */}
-                <div className="col-12 col-md-6">
+                <div className="wbp-field">
                   <label className="wbp-field-label">About</label>
                   <p className="wbp-field-hint">Short status shown under your business name. Maximum of 139 characters.</p>
                   <input
@@ -397,10 +397,10 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
                 </div>
 
                 {/* Websites */}
-                <div className="col-12 col-md-6">
+                <div className="wbp-field">
                   <label className="wbp-field-label">Websites</label>
                   <p className="wbp-field-hint">URLs (including http:// or https://). Maximum of 2 websites with 256 characters each.</p>
-                  <div className="d-flex flex-column gap-2">
+                  <div className="wbp-website-group">
                     {form.websites.map((site, idx) => (
                       <div key={idx} className="d-flex gap-2">
                         <input
@@ -458,7 +458,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
         </div>
 
         {/* Right Column: About Info Panel */}
-        <div className="col-12 col-xl-4">
+        <div className="wbp-right-col">
           <div className="wbp-card wbp-guide-card">
             <h3 className="wbp-guide-title">
               <i className="bi bi-info-circle text-success"></i>
