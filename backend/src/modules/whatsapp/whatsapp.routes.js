@@ -1,10 +1,15 @@
 import { Router } from 'express';
+import multer from 'multer';
 import * as whatsappController from './whatsapp.controller.js';
 import inboxRouter from '../inbox/inbox.routes.js';
 import { authenticate } from '../../middleware/auth.js';
 import { requireTenant, requireRole } from '../../middleware/tenant.js';
 
 const router = Router();
+const profileUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }
+});
 
 router.use(authenticate, requireTenant);
 
@@ -48,6 +53,18 @@ router.post('/templates/sync', requireRole(['owner', 'admin', 'marketer']), what
 router.get('/templates/:id', requireRole(['owner', 'admin', 'marketer']), whatsappController.getTemplate);
 router.get('/templates/:id/status', requireRole(['owner', 'admin', 'marketer']), whatsappController.checkTemplateStatus);
 router.delete('/templates/:id', requireRole(['owner', 'admin']), whatsappController.deleteTemplate);
+
+// WhatsApp Business Profile (Settings)
+router.get('/business-profile', whatsappController.getBusinessProfile);
+router.post('/business-profile/sync', requireRole(['owner', 'admin', 'marketer']), whatsappController.syncBusinessProfile);
+router.put('/business-profile', requireRole(['owner', 'admin', 'marketer']), whatsappController.updateBusinessProfile);
+router.post(
+  '/business-profile/picture',
+  requireRole(['owner', 'admin', 'marketer']),
+  profileUpload.single('file'),
+  whatsappController.uploadBusinessProfilePicture
+);
+router.delete('/business-profile/picture', requireRole(['owner', 'admin', 'marketer']), whatsappController.removeBusinessProfilePicture);
 
 // WhatsApp Inbox & Two-Way Conversations
 router.use('/', inboxRouter);

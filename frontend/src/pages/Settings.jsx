@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import AiwavoHeader from '../components/AiwavoHeader';
+import WhatsAppBusinessProfile from '../components/WhatsAppBusinessProfile';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import '../styles/settings.css';
@@ -132,7 +133,10 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* 2. Settings Grid */}
+        {/* 2. WhatsApp Business Profile */}
+        <WhatsAppBusinessProfile businessName={business?.name} />
+
+        {/* 3. Settings Grid */}
         <div className="row g-4">
           {/* Workspace Profile */}
           <div className="col-12 col-lg-8">

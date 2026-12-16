@@ -22,6 +22,7 @@ const memoryStore = {
   users: [],
   user_sessions: [],
   whatsapp_accounts: [],
+  whatsapp_business_profiles: [],
   contacts: [],
   contact_consents: [],
   tags: [],

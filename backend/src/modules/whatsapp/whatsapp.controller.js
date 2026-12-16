@@ -240,6 +240,51 @@ export async function bulkConnectSystemUserAccounts(req, res, next) {
   }
 }
 
+export async function getBusinessProfile(req, res, next) {
+  try {
+    const profile = await whatsappService.getBusinessProfile(req.businessId, req.query.accountId);
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function syncBusinessProfile(req, res, next) {
+  try {
+    const profile = await whatsappService.syncBusinessProfile(req.businessId, req.body?.accountId || req.query.accountId);
+    res.json({ success: true, message: 'WhatsApp Business Profile synced.', data: profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateBusinessProfile(req, res, next) {
+  try {
+    const profile = await whatsappService.updateBusinessProfile(req.businessId, req.body, req.body?.accountId);
+    res.json({ success: true, message: 'WhatsApp Business Profile saved successfully.', data: profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function uploadBusinessProfilePicture(req, res, next) {
+  try {
+    const profile = await whatsappService.uploadBusinessProfilePicture(req.businessId, req.file, req.body?.accountId);
+    res.json({ success: true, message: 'Profile picture updated successfully.', data: profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function removeBusinessProfilePicture(req, res, next) {
+  try {
+    const profile = await whatsappService.removeBusinessProfilePicture(req.businessId, req.query.accountId);
+    res.json({ success: true, message: 'Profile picture removed.', data: profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export default {
   connect,
   listAccounts,
@@ -254,5 +299,10 @@ export default {
   detectMetaAccount,
   autoConnectMetaAccount,
   discoverSystemUserAccounts,
-  bulkConnectSystemUserAccounts
+  bulkConnectSystemUserAccounts,
+  getBusinessProfile,
+  syncBusinessProfile,
+  updateBusinessProfile,
+  uploadBusinessProfilePicture,
+  removeBusinessProfilePicture
 };

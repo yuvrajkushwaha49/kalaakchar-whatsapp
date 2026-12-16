@@ -2572,6 +2572,333 @@ export async function bulkConnectSystemUserAccounts(businessId, payload = {}, re
   };
 }
 
+/**
+ * Resolve primary/selected WhatsApp account for a tenant
+ */
+async function resolveBusinessAccount(businessId, accountId = null) {
+  const numBizId = Number(businessId);
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    const accounts = (store.whatsapp_accounts || []).filter((a) => Number(a.business_id) === numBizId);
+    if (accountId) {
+      return accounts.find((a) => Number(a.id) === Number(accountId)) || null;
+    }
+    return accounts.find((a) => a.is_primary) || accounts.find((a) => a.status === 'connected') || accounts[0] || null;
+  }
+
+  let rows = [];
+  if (accountId) {
+    rows = await executeQuery(
+      'SELECT * FROM whatsapp_accounts WHERE business_id = ? AND id = ? LIMIT 1',
+      [numBizId, Number(accountId)]
+    );
+  } else {
+    rows = await executeQuery(
+      "SELECT * FROM whatsapp_accounts WHERE business_id = ? ORDER BY is_primary DESC, (status = 'connected') DESC, id ASC LIMIT 1",
+      [numBizId]
+    );
+  }
+  return rows[0] || null;
+}
+
+async function getStoredBusinessProfile(businessId, accountId = null) {
+  const numBizId = Number(businessId);
+  const accId = accountId ? Number(accountId) : null;
+
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    store.whatsapp_business_profiles = store.whatsapp_business_profiles || [];
+    return store.whatsapp_business_profiles.find(
+      (p) => Number(p.business_id) === numBizId && (accId ? Number(p.whatsapp_account_id) === accId : !p.whatsapp_account_id)
+    ) || store.whatsapp_business_profiles.find((p) => Number(p.business_id) === numBizId) || null;
+  }
+
+  const rows = accId
+    ? await executeQuery('SELECT * FROM whatsapp_business_profiles WHERE business_id = ? AND whatsapp_account_id = ? LIMIT 1', [numBizId, accId])
+    : await executeQuery('SELECT * FROM whatsapp_business_profiles WHERE business_id = ? ORDER BY id ASC LIMIT 1', [numBizId]);
+  if (!rows[0]) return null;
+  const row = rows[0];
+  return {
+    ...row,
+    websites: typeof row.websites === 'string' ? JSON.parse(row.websites || '[]') : (row.websites || [])
+  };
+}
+
+async function upsertStoredBusinessProfile(businessId, account, data) {
+  const numBizId = Number(businessId);
+  const accId = account?.id ? Number(account.id) : null;
+  const phoneNumberId = account?.phone_number_id || null;
+  const websites = Array.isArray(data.websites) ? data.websites.filter(Boolean).slice(0, 2) : [];
+  const now = new Date();
+
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    store.whatsapp_business_profiles = store.whatsapp_business_profiles || [];
+    let existing = store.whatsapp_business_profiles.find(
+      (p) => Number(p.business_id) === numBizId && (accId ? Number(p.whatsapp_account_id) === accId : !p.whatsapp_account_id)
+    );
+    if (!existing) {
+      existing = {
+        id: (store.whatsapp_business_profiles.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0)) + 1,
+        business_id: numBizId,
+        whatsapp_account_id: accId,
+        phone_number_id: phoneNumberId,
+        about: '',
+        address: '',
+        description: '',
+        email: '',
+        vertical: 'OTHER',
+        websites: [],
+        profile_picture_url: '',
+        last_synced_at: null,
+        created_at: now.toISOString(),
+        updated_at: now.toISOString()
+      };
+      store.whatsapp_business_profiles.push(existing);
+    }
+
+    if (data.about !== undefined) existing.about = data.about;
+    if (data.address !== undefined) existing.address = data.address;
+    if (data.description !== undefined) existing.description = data.description;
+    if (data.email !== undefined) existing.email = data.email;
+    if (data.vertical !== undefined) existing.vertical = data.vertical || 'OTHER';
+    if (data.websites !== undefined) existing.websites = websites;
+    if (data.profile_picture_url !== undefined) existing.profile_picture_url = data.profile_picture_url;
+    if (data.last_synced_at !== undefined) existing.last_synced_at = data.last_synced_at;
+    existing.updated_at = now.toISOString();
+    saveMemoryStore();
+    return existing;
+  }
+
+  const existing = await getStoredBusinessProfile(numBizId, accId);
+  if (!existing) {
+    await executeQuery(
+      `INSERT INTO whatsapp_business_profiles
+        (business_id, whatsapp_account_id, phone_number_id, about, address, description, email, vertical, websites, profile_picture_url, last_synced_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        numBizId,
+        accId,
+        phoneNumberId,
+        data.about || '',
+        data.address || '',
+        data.description || '',
+        data.email || '',
+        data.vertical || 'OTHER',
+        JSON.stringify(websites),
+        data.profile_picture_url || '',
+        data.last_synced_at ? new Date(data.last_synced_at) : now
+      ]
+    );
+  } else {
+    await executeQuery(
+      `UPDATE whatsapp_business_profiles SET
+        about = COALESCE(?, about),
+        address = COALESCE(?, address),
+        description = COALESCE(?, description),
+        email = COALESCE(?, email),
+        vertical = COALESCE(?, vertical),
+        websites = COALESCE(?, websites),
+        profile_picture_url = COALESCE(?, profile_picture_url),
+        last_synced_at = COALESCE(?, last_synced_at)
+       WHERE id = ?`,
+      [
+        data.about !== undefined ? data.about : null,
+        data.address !== undefined ? data.address : null,
+        data.description !== undefined ? data.description : null,
+        data.email !== undefined ? data.email : null,
+        data.vertical !== undefined ? data.vertical : null,
+        data.websites !== undefined ? JSON.stringify(websites) : null,
+        data.profile_picture_url !== undefined ? data.profile_picture_url : null,
+        data.last_synced_at ? new Date(data.last_synced_at) : null,
+        existing.id
+      ]
+    );
+  }
+
+  return getStoredBusinessProfile(numBizId, accId);
+}
+
+function formatProfileResponse(profile, account) {
+  return {
+    accountId: account?.id || null,
+    phoneNumberId: account?.phone_number_id || null,
+    displayName: account?.verified_name || account?.display_name || '',
+    phoneNumber: account?.display_phone_number || account?.phone_number || '',
+    connected: Boolean(account && (account.status === 'connected' || account.connection_status === 'CONNECTED')),
+    about: profile?.about || '',
+    address: profile?.address || '',
+    description: profile?.description || '',
+    email: profile?.email || '',
+    vertical: profile?.vertical || 'OTHER',
+    websites: Array.isArray(profile?.websites) ? profile.websites : [],
+    profile_picture_url: profile?.profile_picture_url || '',
+    last_synced_at: profile?.last_synced_at || profile?.updated_at || null
+  };
+}
+
+export async function getBusinessProfile(businessId, accountId = null) {
+  const account = await resolveBusinessAccount(businessId, accountId);
+  let stored = await getStoredBusinessProfile(businessId, account?.id);
+
+  if (!stored && account?.access_token_encrypted && account?.phone_number_id) {
+    try {
+      const token = decryptToken(account.access_token_encrypted);
+      const client = new MetaCloudApiClient(token, account.phone_number_id, account.waba_id);
+      if (!client.isMock) {
+        const metaProfile = await client.getBusinessProfile();
+        stored = await upsertStoredBusinessProfile(businessId, account, {
+          ...metaProfile,
+          last_synced_at: new Date().toISOString()
+        });
+      }
+    } catch (err) {
+      logger.warn(`[WhatsAppProfile] Auto-sync skipped: ${err.message}`);
+    }
+  }
+
+  return formatProfileResponse(stored, account);
+}
+
+export async function syncBusinessProfile(businessId, accountId = null) {
+  const account = await resolveBusinessAccount(businessId, accountId);
+  const nowIso = new Date().toISOString();
+
+  if (account?.access_token_encrypted && account?.phone_number_id) {
+    const token = decryptToken(account.access_token_encrypted);
+    const client = new MetaCloudApiClient(token, account.phone_number_id, account.waba_id);
+    if (!client.isMock) {
+      const metaProfile = await client.getBusinessProfile();
+      const saved = await upsertStoredBusinessProfile(businessId, account, {
+        ...metaProfile,
+        last_synced_at: nowIso
+      });
+      return formatProfileResponse(saved, account);
+    }
+  }
+
+  const existing = await getStoredBusinessProfile(businessId, account?.id);
+  const saved = await upsertStoredBusinessProfile(businessId, account, {
+    ...(existing || {}),
+    last_synced_at: nowIso
+  });
+  return formatProfileResponse(saved, account);
+}
+
+export async function updateBusinessProfile(businessId, payload = {}, accountId = null) {
+  const description = String(payload.description ?? '').trim();
+  const address = String(payload.address ?? '').trim();
+  const email = String(payload.email ?? '').trim();
+  const about = String(payload.about ?? '').trim();
+  const vertical = String(payload.vertical || 'OTHER').trim() || 'OTHER';
+  const websites = (Array.isArray(payload.websites) ? payload.websites : [])
+    .map((w) => String(w || '').trim())
+    .filter(Boolean);
+
+  if (description.length > 256) {
+    const err = new Error('Description cannot exceed 256 characters.');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (address.length > 256) {
+    const err = new Error('Address cannot exceed 256 characters.');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (email.length > 128 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    const err = new Error('Please enter a valid email address (max 128 characters).');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (about.length > 139) {
+    const err = new Error('About cannot exceed 139 characters.');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (websites.length > 2) {
+    const err = new Error('Maximum of 2 websites allowed.');
+    err.statusCode = 400;
+    throw err;
+  }
+  for (const w of websites) {
+    if (w.length > 256 || !/^https?:\/\/.+/i.test(w)) {
+      const err = new Error('Each website URL must start with http:// or https:// and be max 256 characters.');
+      err.statusCode = 400;
+      throw err;
+    }
+  }
+
+  const account = await resolveBusinessAccount(businessId, accountId);
+  if (account?.access_token_encrypted && account?.phone_number_id) {
+    const token = decryptToken(account.access_token_encrypted);
+    const client = new MetaCloudApiClient(token, account.phone_number_id, account.waba_id);
+    if (!client.isMock) {
+      await client.updateBusinessProfile({ description, address, email, about, vertical, websites });
+    }
+  }
+
+  const saved = await upsertStoredBusinessProfile(businessId, account, {
+    description,
+    address,
+    email,
+    about,
+    vertical,
+    websites,
+    last_synced_at: new Date().toISOString()
+  });
+  return formatProfileResponse(saved, account);
+}
+
+export async function uploadBusinessProfilePicture(businessId, file, accountId = null) {
+  if (!file || !file.buffer) {
+    const err = new Error('Please select an image file to upload.');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    const err = new Error('Profile picture must be 5MB or smaller.');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+    const err = new Error('Only JPG, PNG, or WEBP images are allowed.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const account = await resolveBusinessAccount(businessId, accountId);
+  let pictureUrl = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+
+  if (account?.access_token_encrypted && account?.phone_number_id) {
+    const token = decryptToken(account.access_token_encrypted);
+    const client = new MetaCloudApiClient(token, account.phone_number_id, account.waba_id);
+    if (!client.isMock) {
+      const cfg = await getConnectConfig(businessId);
+      await client.uploadProfilePicture(cfg.appId, file.buffer, file.mimetype);
+      try {
+        const refreshed = await client.getBusinessProfile();
+        if (refreshed.profile_picture_url) {
+          pictureUrl = refreshed.profile_picture_url;
+        }
+      } catch (_) {}
+    }
+  }
+
+  const saved = await upsertStoredBusinessProfile(businessId, account, {
+    profile_picture_url: pictureUrl,
+    last_synced_at: new Date().toISOString()
+  });
+  return formatProfileResponse(saved, account);
+}
+
+export async function removeBusinessProfilePicture(businessId, accountId = null) {
+  const account = await resolveBusinessAccount(businessId, accountId);
+  const saved = await upsertStoredBusinessProfile(businessId, account, {
+    profile_picture_url: ''
+  });
+  return formatProfileResponse(saved, account);
+}
+
 export default {
   connectAccount,
   listAccounts,
@@ -2589,5 +2916,10 @@ export default {
   discoverSystemUserAccounts,
   bulkConnectSystemUserAccounts,
   disconnectAccount,
-  deleteAccount
+  deleteAccount,
+  getBusinessProfile,
+  syncBusinessProfile,
+  updateBusinessProfile,
+  uploadBusinessProfilePicture,
+  removeBusinessProfilePicture
 };

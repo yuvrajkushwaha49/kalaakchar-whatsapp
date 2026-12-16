@@ -886,6 +886,145 @@ export class MetaCloudApiClient {
       throw new Error(err.response?.data?.error?.message || err.message);
     }
   }
+
+  /**
+   * Fetch WhatsApp Business Profile from Meta Graph API
+   */
+  async getBusinessProfile() {
+    if (this.isMock || !this.phoneNumberId) {
+      logger.info('[MetaClient:Mock] Returning mock WhatsApp Business Profile');
+      return {
+        about: '',
+        address: '',
+        description: '',
+        email: '',
+        vertical: 'OTHER',
+        websites: [],
+        profile_picture_url: ''
+      };
+    }
+
+    try {
+      const url = `${META_BASE_URL}/${this.phoneNumberId}/whatsapp_business_profile`;
+      const res = await axios.get(url, {
+        params: {
+          fields: 'about,address,description,email,profile_picture_url,websites,vertical'
+        },
+        headers: { Authorization: `Bearer ${this.accessToken}` }
+      });
+      const data = res.data?.data?.[0] || {};
+      return {
+        about: data.about || '',
+        address: data.address || '',
+        description: data.description || '',
+        email: data.email || '',
+        vertical: data.vertical || 'OTHER',
+        websites: Array.isArray(data.websites) ? data.websites : [],
+        profile_picture_url: data.profile_picture_url || ''
+      };
+    } catch (err) {
+      logger.error('[MetaClient] getBusinessProfile error:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.error?.message || 'Failed to fetch WhatsApp Business Profile from Meta');
+    }
+  }
+
+  /**
+   * Update WhatsApp Business Profile on Meta Graph API
+   */
+  async updateBusinessProfile(profilePayload = {}) {
+    if (this.isMock || !this.phoneNumberId) {
+      logger.info('[MetaClient:Mock] Updating mock WhatsApp Business Profile');
+      return { success: true, mock: true };
+    }
+
+    try {
+      const url = `${META_BASE_URL}/${this.phoneNumberId}/whatsapp_business_profile`;
+      const body = {
+        messaging_product: 'whatsapp'
+      };
+      if (profilePayload.about !== undefined) body.about = profilePayload.about;
+      if (profilePayload.address !== undefined) body.address = profilePayload.address;
+      if (profilePayload.description !== undefined) body.description = profilePayload.description;
+      if (profilePayload.email !== undefined) body.email = profilePayload.email;
+      if (profilePayload.vertical !== undefined) body.vertical = profilePayload.vertical || 'OTHER';
+      if (Array.isArray(profilePayload.websites)) {
+        body.websites = profilePayload.websites.filter(Boolean).slice(0, 2);
+      }
+      if (profilePayload.profile_picture_handle) {
+        body.profile_picture_handle = profilePayload.profile_picture_handle;
+      }
+
+      const res = await axios.post(url, body, {
+        headers: {
+          Authorization: `Bearer ${this.accessToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      return res.data || { success: true };
+    } catch (err) {
+      logger.error('[MetaClient] updateBusinessProfile error:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.error?.message || 'Failed to update WhatsApp Business Profile on Meta');
+    }
+  }
+
+  /**
+   * Upload Profile Picture via Meta Resumable Upload API and attach handle to Business Profile
+   */
+  async uploadProfilePicture(appId, fileBuffer, mimeType = 'image/jpeg') {
+    if (this.isMock || !this.phoneNumberId) {
+      logger.info('[MetaClient:Mock] Simulating profile picture upload');
+      return { success: true, mock: true };
+    }
+
+    const resolvedAppId = appId || process.env.META_APP_ID;
+    if (!resolvedAppId || resolvedAppId === 'your_meta_app_id') {
+      throw new Error('META_APP_ID is required to upload profile picture to Meta');
+    }
+
+    try {
+      // Step 1: Create Resumable Upload Session
+      const sessionRes = await axios.post(
+        `${META_BASE_URL}/${resolvedAppId}/uploads`,
+        null,
+        {
+          params: {
+            file_length: fileBuffer.length,
+            file_type: mimeType,
+            access_token: this.accessToken
+          }
+        }
+      );
+      const uploadSessionId = sessionRes.data?.id;
+      if (!uploadSessionId) {
+        throw new Error('Meta did not return an upload session ID');
+      }
+
+      // Step 2: Upload raw binary bytes
+      const uploadRes = await axios.post(
+        `${META_BASE_URL}/${uploadSessionId}`,
+        fileBuffer,
+        {
+          headers: {
+            Authorization: `OAuth ${this.accessToken}`,
+            file_offset: '0',
+            'Content-Type': mimeType
+          },
+          maxBodyLength: Infinity
+        }
+      );
+      const handle = uploadRes.data?.h;
+      if (!handle) {
+        throw new Error('Meta did not return a profile picture handle');
+      }
+
+      // Step 3: Attach handle to WhatsApp Business Profile
+      await this.updateBusinessProfile({ profile_picture_handle: handle });
+      return { success: true, handle };
+    } catch (err) {
+      logger.error('[MetaClient] uploadProfilePicture error:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.error?.message || err.message || 'Failed to upload profile picture to Meta');
+    }
+  }
 }
 
 export default {
