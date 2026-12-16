@@ -220,7 +220,7 @@ export default function Billing() {
       id: 4,
       slug: 'enterprise',
       name: 'Enterprise Scale',
-      price: '₹19,999',
+      price: '₹5,999',
       iconType: 'layers',
       iconBg: '#f3e8ff',
       iconColor: '#9333ea',

@@ -3,9 +3,9 @@ import { executeQuery, isUsingFallback, getMemoryStore } from '../../database/db
 export async function listPlans() {
   if (isUsingFallback()) {
     const store = getMemoryStore();
-    return store.subscription_plans;
+    return (store.subscription_plans || []).filter((p) => p.slug !== 'free' && p.id !== 1);
   }
-  const plans = await executeQuery('SELECT * FROM subscription_plans WHERE is_active = TRUE ORDER BY monthly_price ASC');
+  const plans = await executeQuery("SELECT * FROM subscription_plans WHERE is_active = TRUE AND slug <> 'free' ORDER BY monthly_price ASC");
   return plans.map(p => ({
     ...p,
     features: typeof p.features === 'string' ? JSON.parse(p.features) : p.features

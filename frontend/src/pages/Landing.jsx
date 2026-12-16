@@ -586,7 +586,7 @@ export default function Landing() {
                   <h4 className="fw-bold text-dark mb-1">Enterprise</h4>
                   <p className="text-muted small mb-3">For large corporations, franchises & agencies</p>
                   <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹16,999' : '₹19,999'}</span>
+                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹4,999' : '₹5,999'}</span>
                     <span className="text-muted ms-1">/month</span>
                   </div>
 

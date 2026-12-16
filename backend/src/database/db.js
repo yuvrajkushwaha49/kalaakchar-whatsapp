@@ -282,7 +282,7 @@ export const defaultSubscriptionPlans = [
     id: 4,
     name: 'Enterprise Scale',
     slug: 'enterprise',
-    monthly_price: 19999,
+    monthly_price: 5999,
     max_contacts: 100000,
     max_campaigns_per_month: 9999,
     max_messages_per_month: 500000,

@@ -10,7 +10,7 @@ import logger from '../../utils/logger.js';
 const PLAN_PRICING_INR = {
   2: { amount: 129900, amountFormatted: '₹1,299', name: 'Starter Growth' },
   3: { amount: 299900, amountFormatted: '₹2,999', name: 'Pro Automation' },
-  4: { amount: 1999900, amountFormatted: '₹19,999', name: 'Enterprise Scale' }
+  4: { amount: 599900, amountFormatted: '₹5,999', name: 'Enterprise Scale' }
 };
 
 export function getRazorpayClient() {
