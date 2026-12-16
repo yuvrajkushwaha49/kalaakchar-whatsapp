@@ -119,10 +119,8 @@ export default function AdminOverview() {
       { name: 'Inactive', value: stats?.attentionRequiredAccounts || 0, percentage: `${totalWANumbers ? (((stats?.attentionRequiredAccounts || 0) / totalWANumbers) * 100).toFixed(1) : 0}%`, color: '#ef4444' }
     ];
 
-  // Real database Revenue Analytics series
-  const revenueAnalyticsData = (stats?.revenueAnalytics && stats.revenueAnalytics.length > 0)
-    ? stats.revenueAnalytics
-    : [{ month: 'Nov', revenue: totalRevenue, fill: '#7c3aed', isCurrent: true }];
+  // Real database Revenue Analytics series (from backend)
+  const revenueAnalyticsData = stats?.revenueAnalytics || [];
 
   // Real database Latest Businesses
   const latestBusinesses = (stats?.latestBusinesses && stats.latestBusinesses.length > 0)
@@ -534,11 +532,11 @@ export default function AdminOverview() {
                     stroke="#94a3b8"
                     fontSize={11}
                     tickLine={false}
-                    tickFormatter={(v) => (v === 0 ? '$0' : `$${v}`)}
+                    tickFormatter={(v) => (v === 0 ? '₹0' : `₹${Number(v).toLocaleString('en-IN')}`)}
                     domain={[0, 'auto']}
                   />
                   <Tooltip
-                    formatter={(val) => [`$${val}`, 'Revenue']}
+                    formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Revenue']}
                     contentStyle={{
                       backgroundColor: '#ffffff',
                       borderRadius: '8px',
@@ -554,9 +552,9 @@ export default function AdminOverview() {
                 </BarChart>
               </ResponsiveContainer>
 
-              {/* Floating tag on November bar */}
+              {/* Floating tag on current month bar */}
               <div className="admin-revenue-floating-badge">
-                ${Number(totalRevenue).toLocaleString()}
+                ₹{Number(totalRevenue).toLocaleString('en-IN')}
               </div>
             </div>
           </div>

@@ -4,6 +4,46 @@ import bcrypt from 'bcryptjs';
 import { signAccessToken } from '../../utils/jwt.js';
 import * as authService from '../auth/auth.service.js';
 
+function buildRealRevenueAnalytics(transactions = [], currentMRR = 0) {
+  const now = new Date();
+  const buckets = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    buckets.push({
+      year: d.getUTCFullYear(),
+      monthIdx: d.getUTCMonth(),
+      label: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+      revenue: 0,
+      isCurrent: i === 0
+    });
+  }
+
+  for (const tx of transactions) {
+    const status = String(tx.status || '').toLowerCase();
+    if (!['captured', 'paid', 'success'].includes(status)) continue;
+    const dt = new Date(tx.created_at || 0);
+    if (Number.isNaN(dt.getTime())) continue;
+    const bucket = buckets.find((b) => b.year === dt.getUTCFullYear() && b.monthIdx === dt.getUTCMonth());
+    if (bucket) {
+      bucket.revenue += Math.round(Number(tx.amount || 0) / 100);
+    }
+  }
+
+  // If current month has no captured transactions yet, reflect active MRR (0 if none)
+  const currentBucket = buckets[buckets.length - 1];
+  if (currentBucket && currentBucket.revenue === 0 && Number(currentMRR) > 0) {
+    currentBucket.revenue = Math.round(Number(currentMRR));
+  }
+
+  return buckets.map((b) => ({
+    month: b.label,
+    revenue: b.revenue,
+    rawRevenue: b.revenue,
+    fill: b.isCurrent ? '#7c3aed' : '#c084fc',
+    isCurrent: b.isCurrent
+  }));
+}
+
 export async function getSuperAdminDashboard() {
   // Ensure DB connection status is resolved & fallback initialized if MySQL unreachable
   try {
@@ -107,21 +147,8 @@ export async function getSuperAdminDashboard() {
     // Messages Overview (Sent & Delivered grouped bars by client)
     const messagesOverview = clientMessagesOverview;
 
-    // Revenue Analytics (Monthly bars based on MRR)
-    const months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
-    const currentRevenue = totalMRR > 0 ? totalMRR : 79;
-    const revenueAnalytics = months.map((month, idx) => {
-      const isCurrent = idx === months.length - 1;
-      const growthFactor = 0.35 + (idx / (months.length - 1)) * 0.65;
-      const rev = isCurrent ? currentRevenue : Math.max(10, Math.round(currentRevenue * growthFactor * 0.85));
-      return {
-        month,
-        revenue: rev,
-        rawRevenue: rev,
-        fill: isCurrent ? '#7c3aed' : '#c084fc',
-        isCurrent
-      };
-    });
+    // Revenue Analytics (Real monthly revenue from payment_transactions & active MRR)
+    const revenueAnalytics = buildRealRevenueAnalytics(store.payment_transactions || [], totalMRR);
 
     // Latest Businesses Table (Full real business info)
     const latestBusinesses = sortedBiz.slice(-5).reverse().map(b => {
@@ -419,20 +446,14 @@ export async function getSuperAdminDashboard() {
 
   const messagesOverview = clientMessagesOverview;
 
-  const months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
-  const curRev = totalMRR > 0 ? totalMRR : 79;
-  const revenueAnalytics = months.map((month, idx) => {
-    const isCurrent = idx === months.length - 1;
-    const growthFactor = 0.35 + (idx / (months.length - 1)) * 0.65;
-    const rev = isCurrent ? curRev : Math.max(10, Math.round(curRev * growthFactor * 0.85));
-    return {
-      month,
-      revenue: rev,
-      rawRevenue: rev,
-      fill: isCurrent ? '#7c3aed' : '#c084fc',
-      isCurrent
-    };
-  });
+  // Real monthly Revenue Analytics from payment_transactions (last 6 months)
+  let capturedTx = [];
+  try {
+    capturedTx = await executeQuery(
+      "SELECT amount, status, created_at FROM payment_transactions WHERE status IN ('captured', 'paid', 'success') AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 MONTH)"
+    );
+  } catch (_) {}
+  const revenueAnalytics = buildRealRevenueAnalytics(capturedTx, totalMRR);
 
   return {
     totalBusinesses: Number(bizStats?.totalBusinesses || 0),
