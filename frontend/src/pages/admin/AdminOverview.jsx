@@ -305,7 +305,7 @@ export default function AdminOverview() {
           </div>
           <div className="admin-kpi-details">
             <span className="admin-kpi-label">Total Revenue</span>
-            <span className="admin-kpi-value">${Number(totalRevenue).toLocaleString()}</span>
+            <span className="admin-kpi-value">₹{Number(totalRevenue).toLocaleString('en-IN')}</span>
             <div className="admin-kpi-growth">
               <span className="admin-kpi-growth-val"><i className="bi bi-arrow-up-short"></i> +24%</span>
               <span className="admin-kpi-growth-lbl">vs last 30 days</span>
