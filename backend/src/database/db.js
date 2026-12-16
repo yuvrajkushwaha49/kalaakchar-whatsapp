@@ -433,29 +433,6 @@ async function initFallbackStore() {
         memoryStore.meta_onboarding_sessions = [];
       }
 
-      // Guarantee recipient +919565763089 is present in contacts
-      if (Array.isArray(memoryStore.contacts) && !memoryStore.contacts.some(c => c.phone === '+919565763089')) {
-        const nextId = memoryStore.contacts.length > 0 ? Math.max(...memoryStore.contacts.map(c => c.id || 0)) + 1 : 1;
-        memoryStore.contacts.push({
-          id: nextId,
-          business_id: 1,
-          phone: '+919565763089',
-          country_code: '91',
-          name: 'Yuvraj Kushwaha',
-          first_name: 'Yuvraj',
-          last_name: 'Kushwaha',
-          email: 'yuvraj@example.com',
-          is_opted_in: 1,
-          status: 'active',
-          tags: ['inbox', 'whatsapp'],
-          created_at: new Date()
-        });
-      }
-
-      seedInboxData(memoryStore);
-      seedAuditLogsData(memoryStore);
-      seedNotificationsData(memoryStore);
-
       fallbackInitialized = true;
       saveMemoryStore();
       startAutoPersistence();
