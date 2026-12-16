@@ -189,24 +189,10 @@ export default function Billing() {
   // Default plans definition to ensure pixel-perfect fidelity matching the reference
   const planDefinitions = [
     {
-      id: 1,
-      slug: 'free',
-      name: 'Free Trial',
-      price: '₹0',
-      iconType: 'sprout',
-      iconBg: '#e8f8f0',
-      iconColor: '#10b981',
-      contacts: '250 Contacts',
-      messages: '500 WhatsApp Messages',
-      campaigns: '2 Campaigns',
-      team: '1 Team Seats',
-      metaApi: 'Official Meta Cloud API'
-    },
-    {
       id: 2,
       slug: 'starter',
       name: 'Starter Growth',
-      price: '₹2,499',
+      price: '₹1,299',
       iconType: 'rocket',
       iconBg: '#eff6ff',
       iconColor: '#3b82f6',
@@ -220,7 +206,7 @@ export default function Billing() {
       id: 3,
       slug: 'pro',
       name: 'Pro Automation',
-      price: '₹6,499',
+      price: '₹2,999',
       iconType: 'crown',
       iconBg: '#fef3c7',
       iconColor: '#f59e0b',

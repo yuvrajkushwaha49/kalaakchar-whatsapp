@@ -8,9 +8,8 @@ import logger from '../../utils/logger.js';
 
 // INR Pricing Mapping (Paise: 1 INR = 100 paise)
 const PLAN_PRICING_INR = {
-  1: { amount: 0, amountFormatted: '₹0', name: 'Free Trial' },
-  2: { amount: 249900, amountFormatted: '₹2,499', name: 'Starter Growth' },
-  3: { amount: 649900, amountFormatted: '₹6,499', name: 'Pro Automation' },
+  2: { amount: 129900, amountFormatted: '₹1,299', name: 'Starter Growth' },
+  3: { amount: 299900, amountFormatted: '₹2,999', name: 'Pro Automation' },
   4: { amount: 1999900, amountFormatted: '₹19,999', name: 'Enterprise Scale' }
 };
 

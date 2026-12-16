@@ -529,7 +529,7 @@ export default function Landing() {
                   <h4 className="fw-bold text-dark mb-1">Starter</h4>
                   <p className="text-muted small mb-3">Perfect for solopreneurs & small businesses</p>
                   <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹1,999' : '₹2,499'}</span>
+                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹999' : '₹1,299'}</span>
                     <span className="text-muted ms-1">/month</span>
                   </div>
 
@@ -558,7 +558,7 @@ export default function Landing() {
                   <h4 className="fw-bold text-primary mb-1">Pro Growth</h4>
                   <p className="text-muted small mb-3">For scaling brands & high-volume broadcasts</p>
                   <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹5,499' : '₹6,499'}</span>
+                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹2,499' : '₹2,999'}</span>
                     <span className="text-muted ms-1">/month</span>
                   </div>
 
