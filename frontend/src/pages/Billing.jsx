@@ -610,10 +610,7 @@ export default function Billing() {
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                         <div>
-                          <div className="billing-addon-name">
-                            AI Chat Agent
-                            <span className="billing-addon-info" title="24/7 AI-powered WhatsApp customer support agent">i</span>
-                          </div>
+                          <div className="billing-addon-name">AI Chat Agent</div>
                           <div className="billing-addon-price">₹1,100/month · charged separately</div>
                         </div>
                       </li>
@@ -622,10 +619,7 @@ export default function Billing() {
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                         <div>
-                          <div className="billing-addon-name">
-                            Chatbot Flows
-                            <span className="billing-addon-info" title="Visual multi-step WhatsApp automation & drip flows">i</span>
-                          </div>
+                          <div className="billing-addon-name">Chatbot Flows</div>
                           <div className="billing-addon-price">₹2,100/month · charged separately</div>
                         </div>
                       </li>
@@ -634,10 +628,7 @@ export default function Billing() {
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                         <div>
-                          <div className="billing-addon-name">
-                            Team Members
-                            <span className="billing-addon-info" title="Additional agent seats for your shared team inbox">i</span>
-                          </div>
+                          <div className="billing-addon-name">Team Members</div>
                           <div className="billing-addon-price">₹500/seat · charged separately</div>
                         </div>
                       </li>
@@ -648,12 +639,6 @@ export default function Billing() {
                   <div className="billing-rates-box">
                     <div className="billing-rates-header">
                       <span>PER MESSAGE RATES</span>
-                      <span
-                        className="billing-addon-info"
-                        title="Includes Meta base rate + 18% GST (Marketing: ₹0.8631 + ₹0.1554 GST, Utility/Auth/Service: ₹0.1150 + ₹0.0207 GST)"
-                      >
-                        i
-                      </span>
                     </div>
                     <div className="billing-rates-list">
                       <div className="billing-rate-row">
@@ -669,15 +654,7 @@ export default function Billing() {
                         <span className="billing-rate-value">₹0.1357</span>
                       </div>
                       <div className="billing-rate-row">
-                        <span className="billing-rate-label">
-                          Service
-                          <span
-                            className="billing-addon-info"
-                            title="Meta base rate ₹0.1150 + 18% GST ₹0.0207 = ₹0.1357"
-                          >
-                            i
-                          </span>
-                        </span>
+                        <span className="billing-rate-label">Service</span>
                         <span className="billing-rate-value">₹0.1357</span>
                       </div>
                     </div>
@@ -713,13 +690,12 @@ export default function Billing() {
                         )}
                       </button>
                       */}
-                      <a
-                        href={`mailto:contactkalaakchar@gmail.com?subject=${encodeURIComponent(`Upgrade Request: ${p.name}`)}`}
-                        className="billing-btn-switch text-decoration-none d-inline-flex align-items-center justify-content-center"
+                      <div
+                        className="billing-btn-switch d-inline-flex align-items-center justify-content-center"
+                        style={{ cursor: 'default' }}
                       >
-                        <i className="bi bi-envelope-fill me-2"></i>
                         <span>For Upgrade Contact To Kalaakchar</span>
-                      </a>
+                      </div>
                     </>
                   )}
                 </div>

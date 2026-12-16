@@ -355,21 +355,6 @@
   line-height: 1.25;
 }
 
-.billing-addon-info {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: #cbd5e1;
-  color: #ffffff;
-  font-size: 0.65rem;
-  font-style: italic;
-  font-weight: 700;
-  cursor: help;
-}
-
 .billing-addon-price {
   font-size: 0.78rem;
   color: #64748b;
