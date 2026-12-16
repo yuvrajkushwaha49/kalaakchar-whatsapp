@@ -91,10 +91,11 @@ export async function getSuperAdminDashboard() {
       const delivered = bCamps.reduce((sum, c) => sum + (Number(c.delivered_count) || 0), 0);
       const read = bCamps.reduce((sum, c) => sum + (Number(c.read_count) || 0), 0);
       const failed = bCamps.reduce((sum, c) => sum + (Number(c.failed_count) || 0), 0);
+      const bizName = b.name || b.business_name || `Business #${b.id}`;
       return {
         business_id: b.id,
-        client: b.name,
-        shortClient: b.name.length > 12 ? b.name.slice(0, 10) + '...' : b.name,
+        client: bizName,
+        shortClient: bizName.length > 12 ? bizName.slice(0, 10) + '...' : bizName,
         sent,
         delivered,
         read,
@@ -141,7 +142,7 @@ export async function getSuperAdminDashboard() {
 
       return {
         id: b.id,
-        name: b.name,
+        name: b.name || b.business_name || `Business #${b.id}`,
         plan: plan?.name || 'Free Trial',
         planClass,
         numbers: bAccounts.length || 1,
@@ -952,7 +953,7 @@ export async function getNumberAllocationMatrix() {
 
       return {
         id: b.id,
-        name: b.name,
+        name: b.name || b.business_name || `Business #${b.id}`,
         slug: b.slug,
         owner_name: owner?.name || 'N/A',
         owner_email: owner?.email || 'N/A',
