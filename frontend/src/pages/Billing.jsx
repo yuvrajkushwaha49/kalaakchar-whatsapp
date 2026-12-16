@@ -644,6 +644,48 @@ export default function Billing() {
                     </ul>
                   </div>
 
+                  {/* Per Message Rates Box */}
+                  <div className="billing-rates-box">
+                    <div className="billing-rates-header">
+                      <span>PER MESSAGE RATES</span>
+                      <span
+                        className="billing-addon-info"
+                        title="Includes Meta base rate + 18% GST (Marketing: ₹0.8631 + ₹0.1554 GST, Utility/Auth/Service: ₹0.1150 + ₹0.0207 GST)"
+                      >
+                        i
+                      </span>
+                    </div>
+                    <div className="billing-rates-list">
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">Marketing</span>
+                        <span className="billing-rate-value">₹1.0185</span>
+                      </div>
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">Utility</span>
+                        <span className="billing-rate-value">₹0.1357</span>
+                      </div>
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">Authentication</span>
+                        <span className="billing-rate-value">₹0.1357</span>
+                      </div>
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">
+                          Service
+                          <span
+                            className="billing-addon-info"
+                            title="Meta base rate ₹0.1150 + 18% GST ₹0.0207 = ₹0.1357"
+                          >
+                            i
+                          </span>
+                        </span>
+                        <span className="billing-rate-value">₹0.1357</span>
+                      </div>
+                    </div>
+                    <div className="billing-rates-footer">
+                      First 1,000 Service messages every month are FREE
+                    </div>
+                  </div>
+
                   {/* Action Button */}
                   {isCurrent ? (
                     <div className="billing-btn-current">Current Plan</div>
