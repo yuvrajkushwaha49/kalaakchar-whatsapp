@@ -899,15 +899,7 @@ export async function checkConnection() {
     useFallback = false;
     console.log(`✅ [Database] Successfully connected to MySQL at ${host}:${port}`);
 
-    // Check and seed audit_logs if empty
-    try {
-      const [logCount] = await p.execute('SELECT COUNT(*) as count FROM audit_logs');
-      if (logCount[0]?.count === 0) {
-        await seedMySqlAuditLogs(p);
-      }
-    } catch (_) {}
-
-    // Check and seed notifications if empty
+    // Ensure notifications table exists (no auto-seeding of demo data)
     try {
       await p.execute(`CREATE TABLE IF NOT EXISTS notifications (
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -921,11 +913,6 @@ export async function checkConnection() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_notif_user_read (business_id, user_id, is_read)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`);
-
-      const [notifCount] = await p.execute('SELECT COUNT(*) as count FROM notifications');
-      if (notifCount[0]?.count === 0) {
-        await seedMySqlNotifications(p);
-      }
     } catch (_) {}
 
     // Check and create password_resets table if not exists
