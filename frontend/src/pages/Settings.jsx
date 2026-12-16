@@ -14,6 +14,9 @@ export default function Settings() {
   const webhookUrl = `${window.location.origin}/api/webhooks/whatsapp`;
   const verifyToken = 'campaignflow_meta_verify_token_xyz';
 
+  // Active Settings Tab
+  const [activeTab, setActiveTab] = useState('whatsapp-profile');
+
   // Security & Masking State
   const [isVerified, setIsVerified] = useState(false);
   const [showUrl, setShowUrl] = useState(false);
@@ -133,51 +136,72 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* 2. WhatsApp Business Profile */}
-        <WhatsAppBusinessProfile businessName={business?.name} />
+        {/* 2. Settings Tabs */}
+        <div className="settings-tabs-bar">
+          <button
+            type="button"
+            className={`settings-tab-btn ${activeTab === 'whatsapp-profile' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('whatsapp-profile')}
+          >
+            <i className="bi bi-whatsapp"></i>
+            <span>WhatsApp Business Profile</span>
+          </button>
+          <button
+            type="button"
+            className={`settings-tab-btn ${activeTab === 'workspace-profile' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('workspace-profile')}
+          >
+            <i className="bi bi-building"></i>
+            <span>Workspace Profile</span>
+          </button>
+        </div>
 
-        {/* 3. Settings Grid */}
-        <div className="row g-4">
-          {/* Workspace Profile */}
-          <div className="col-12 col-lg-8">
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <h5 className="settings-card-title">
-                  <i className="bi bi-building text-success"></i>
-                  <span>Workspace Profile</span>
-                </h5>
-                <span className="badge bg-success-subtle text-success fw-bold px-2 py-1">Verified Tenant</span>
-              </div>
-              <div className="settings-card-body">
-                <div className="mb-3">
-                  <label className="settings-label">Workspace Name</label>
-                  <input type="text" className="settings-input" defaultValue={business?.name} readOnly />
+        {/* 3. Tab Content */}
+        {activeTab === 'whatsapp-profile' ? (
+          <WhatsAppBusinessProfile businessName={business?.name} />
+        ) : (
+          <div className="row g-4">
+            {/* Workspace Profile */}
+            <div className="col-12 col-lg-8">
+              <div className="settings-card">
+                <div className="settings-card-header">
+                  <h5 className="settings-card-title">
+                    <i className="bi bi-building text-success"></i>
+                    <span>Workspace Profile</span>
+                  </h5>
+                  <span className="badge bg-success-subtle text-success fw-bold px-2 py-1">Verified Tenant</span>
                 </div>
-                <div className="mb-3">
-                  <label className="settings-label">Tenant Slug Identifier</label>
-                  <input type="text" className="settings-input font-monospace" defaultValue={business?.slug} readOnly />
-                </div>
-                <div className="mb-3">
-                  <label className="settings-label">Workspace Timezone</label>
-                  <input
-                    type="text"
-                    className="settings-input"
-                    defaultValue={business?.timezone || 'Asia/Kolkata'}
-                    readOnly
-                  />
-                </div>
-                <div className="mb-3">
-                  <label className="settings-label">Tenant Status</label>
-                  <div>
-                    <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-bold">
-                      <i className="bi bi-patch-check-fill me-1"></i> {business?.status || 'Active'}
-                    </span>
+                <div className="settings-card-body">
+                  <div className="mb-3">
+                    <label className="settings-label">Workspace Name</label>
+                    <input type="text" className="settings-input" defaultValue={business?.name} readOnly />
+                  </div>
+                  <div className="mb-3">
+                    <label className="settings-label">Tenant Slug Identifier</label>
+                    <input type="text" className="settings-input font-monospace" defaultValue={business?.slug} readOnly />
+                  </div>
+                  <div className="mb-3">
+                    <label className="settings-label">Workspace Timezone</label>
+                    <input
+                      type="text"
+                      className="settings-input"
+                      defaultValue={business?.timezone || 'Asia/Kolkata'}
+                      readOnly
+                    />
+                  </div>
+                  <div className="mb-3">
+                    <label className="settings-label">Tenant Status</label>
+                    <div>
+                      <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-bold">
+                        <i className="bi bi-patch-check-fill me-1"></i> {business?.status || 'Active'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* 3. Password Verification Security Modal */}
         {showPasswordModal && (
