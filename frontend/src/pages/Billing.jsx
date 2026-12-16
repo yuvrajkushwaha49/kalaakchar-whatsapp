@@ -475,6 +475,34 @@ export default function Billing() {
                     {isCurrent && <span className="billing-current-chip">Current</span>}
                   </div>
 
+                  {/* Per Message Rates Box */}
+                  <div className="billing-rates-box">
+                    <div className="billing-rates-header">
+                      <span>PER MESSAGE RATES</span>
+                    </div>
+                    <div className="billing-rates-list">
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">Marketing</span>
+                        <span className="billing-rate-value">₹1.0185</span>
+                      </div>
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">Utility</span>
+                        <span className="billing-rate-value">₹0.1357</span>
+                      </div>
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">Authentication</span>
+                        <span className="billing-rate-value">₹0.1357</span>
+                      </div>
+                      <div className="billing-rate-row">
+                        <span className="billing-rate-label">Service</span>
+                        <span className="billing-rate-value">₹0.1357</span>
+                      </div>
+                    </div>
+                    <div className="billing-rates-footer">
+                      First 1,000 Service messages every month are FREE
+                    </div>
+                  </div>
+
                   {/* Price */}
                   <div className="billing-price-row">
                     <span className="billing-price-amount">{p.price}</span>
@@ -633,34 +661,6 @@ export default function Billing() {
                         </div>
                       </li>
                     </ul>
-                  </div>
-
-                  {/* Per Message Rates Box */}
-                  <div className="billing-rates-box">
-                    <div className="billing-rates-header">
-                      <span>PER MESSAGE RATES</span>
-                    </div>
-                    <div className="billing-rates-list">
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Marketing</span>
-                        <span className="billing-rate-value">₹1.0185</span>
-                      </div>
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Utility</span>
-                        <span className="billing-rate-value">₹0.1357</span>
-                      </div>
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Authentication</span>
-                        <span className="billing-rate-value">₹0.1357</span>
-                      </div>
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Service</span>
-                        <span className="billing-rate-value">₹0.1357</span>
-                      </div>
-                    </div>
-                    <div className="billing-rates-footer">
-                      First 1,000 Service messages every month are FREE
-                    </div>
                   </div>
 
                   {/* Action Button */}
