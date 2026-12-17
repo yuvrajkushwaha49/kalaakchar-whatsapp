@@ -39,6 +39,7 @@ export default function AdminBusinessDetail() {
   const [maxNumbersInput, setMaxNumbersInput] = useState('');
   const [enforceMatrix, setEnforceMatrix] = useState(true);
   const [allowConnect, setAllowConnect] = useState(true);
+  const [allowMultiAppScan, setAllowMultiAppScan] = useState(true);
   const [savingNumberPolicy, setSavingNumberPolicy] = useState(false);
 
   const fetchTenantDetail = async () => {
@@ -61,6 +62,7 @@ export default function AdminBusinessDetail() {
         setMaxNumbersInput(b.max_whatsapp_numbers !== null && b.max_whatsapp_numbers !== undefined ? String(b.max_whatsapp_numbers) : '');
         setEnforceMatrix(b.enforce_number_matrix === undefined || b.enforce_number_matrix === null ? true : Boolean(b.enforce_number_matrix));
         setAllowConnect(b.allow_whatsapp_connect === undefined || b.allow_whatsapp_connect === null ? true : Boolean(b.allow_whatsapp_connect));
+        setAllowMultiAppScan(b.allow_multi_app_scan === undefined || b.allow_multi_app_scan === null ? true : Boolean(b.allow_multi_app_scan));
       }
       if (resPlans.data?.success) {
         setPlans(resPlans.data.data);
@@ -244,6 +246,31 @@ export default function AdminBusinessDetail() {
       setFeedback({
         type: 'danger',
         text: err.response?.data?.message || 'Failed to update client connect permission.'
+      });
+    } finally {
+      setSavingNumberPolicy(false);
+    }
+  };
+
+  const handleToggleMultiAppScan = async () => {
+    const nextVal = !allowMultiAppScan;
+    try {
+      setSavingNumberPolicy(true);
+      await api.patch(`/admin/businesses/${id}`, {
+        allow_multi_app_scan: nextVal
+      });
+      setAllowMultiAppScan(nextVal);
+      setFeedback({
+        type: 'success',
+        text: nextVal
+          ? '1-Click Multi-App Scan ON: Business Owner can see 1-Click Multi-App Scan.'
+          : '1-Click Multi-App Scan OFF: Hidden from Business Owner.'
+      });
+      await fetchTenantDetail();
+    } catch (err) {
+      setFeedback({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to update 1-Click Multi-App Scan setting.'
       });
     } finally {
       setSavingNumberPolicy(false);
@@ -700,6 +727,29 @@ export default function AdminBusinessDetail() {
 
                 <div className="d-flex align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
                   <div>
+                    <div className="fw-bold text-dark small">Show "1-Click Multi-App Scan" to Business Owner</div>
+                    <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                      {allowMultiAppScan
+                        ? 'ON — 1-Click Multi-App Scan button is visible to this Business Owner.'
+                        : 'OFF — 1-Click Multi-App Scan button is hidden for this client.'}
+                    </div>
+                  </div>
+                  <div className="form-check form-switch m-0">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      role="switch"
+                      id="overviewMultiAppScanToggle"
+                      style={{ width: '2.6rem', height: '1.35rem', cursor: 'pointer' }}
+                      checked={allowMultiAppScan}
+                      disabled={savingNumberPolicy}
+                      onChange={handleToggleMultiAppScan}
+                    />
+                  </div>
+                </div>
+
+                <div className="d-flex align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
+                  <div>
                     <div className="fw-bold text-dark small">Number Matrix Restriction</div>
                     <div className="text-muted" style={{ fontSize: '0.78rem' }}>
                       {enforceMatrix
@@ -903,6 +953,24 @@ export default function AdminBusinessDetail() {
                   </div>
                   <span className={`badge ${allowConnect ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
                     {allowConnect ? 'ON' : 'OFF'}
+                  </span>
+                </div>
+                <div className="d-flex align-items-center gap-2">
+                  <span className="small fw-semibold text-secondary">Multi-App Scan:</span>
+                  <div className="form-check form-switch m-0">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      role="switch"
+                      id="tabMultiAppScanToggle"
+                      style={{ width: '2.5rem', height: '1.3rem', cursor: 'pointer' }}
+                      checked={allowMultiAppScan}
+                      disabled={savingNumberPolicy}
+                      onChange={handleToggleMultiAppScan}
+                    />
+                  </div>
+                  <span className={`badge ${allowMultiAppScan ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
+                    {allowMultiAppScan ? 'ON' : 'OFF'}
                   </span>
                 </div>
                 <div className="d-flex align-items-center gap-2">

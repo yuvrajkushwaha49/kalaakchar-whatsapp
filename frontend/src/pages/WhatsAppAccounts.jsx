@@ -61,6 +61,7 @@ export default function WhatsAppAccounts() {
     (readiness?.allowWhatsappConnect && (user?.role === 'owner' || user?.role === 'admin'))
   );
   const showConnectAnotherButton = readiness?.enforceNumberMatrix === false;
+  const showMultiAppScanButton = Boolean(isSuper || isSuperAdminClientView || readiness?.allowMultiAppScan !== false);
 
   const handleCopy = (text, label) => {
     if (!text) return;
@@ -418,15 +419,17 @@ export default function WhatsAppAccounts() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => setShowSystemUserModal(true)}
-                className="wa-action-btn-green"
-                title="Scan & Bulk Connect all WhatsApp numbers across multiple Meta Apps using System User"
-              >
-                <i className="bi bi-qr-code-scan"></i>
-                <span>1-Click Multi-App Scan</span>
-              </button>
+              {showMultiAppScanButton && (
+                <button
+                  type="button"
+                  onClick={() => setShowSystemUserModal(true)}
+                  className="wa-action-btn-green"
+                  title="Scan & Bulk Connect all WhatsApp numbers across multiple Meta Apps using System User"
+                >
+                  <i className="bi bi-qr-code-scan"></i>
+                  <span>1-Click Multi-App Scan</span>
+                </button>
+              )}
 
               {showConnectAnotherButton && (
                 <button

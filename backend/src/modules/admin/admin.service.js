@@ -577,7 +577,8 @@ export async function getBusinessDetail(businessId) {
       allowed_phone_numbers: allowed,
       max_whatsapp_numbers: biz.max_whatsapp_numbers ?? null,
       enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? true : Boolean(Number(biz.enforce_number_matrix)),
-      allow_whatsapp_connect: biz.allow_whatsapp_connect === undefined || biz.allow_whatsapp_connect === null ? true : Boolean(Number(biz.allow_whatsapp_connect))
+      allow_whatsapp_connect: biz.allow_whatsapp_connect === undefined || biz.allow_whatsapp_connect === null ? true : Boolean(Number(biz.allow_whatsapp_connect)),
+      allow_multi_app_scan: biz.allow_multi_app_scan === undefined || biz.allow_multi_app_scan === null ? true : Boolean(Number(biz.allow_multi_app_scan))
     },
       owner,
       users,
@@ -709,7 +710,8 @@ export async function getBusinessDetail(businessId) {
       allowed_phone_numbers: allowed,
       max_whatsapp_numbers: biz.max_whatsapp_numbers ?? null,
       enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? true : Boolean(Number(biz.enforce_number_matrix)),
-      allow_whatsapp_connect: biz.allow_whatsapp_connect === undefined || biz.allow_whatsapp_connect === null ? true : Boolean(Number(biz.allow_whatsapp_connect))
+      allow_whatsapp_connect: biz.allow_whatsapp_connect === undefined || biz.allow_whatsapp_connect === null ? true : Boolean(Number(biz.allow_whatsapp_connect)),
+      allow_multi_app_scan: biz.allow_multi_app_scan === undefined || biz.allow_multi_app_scan === null ? true : Boolean(Number(biz.allow_multi_app_scan))
     },
     owner,
     users: users || [],
@@ -728,7 +730,7 @@ export async function getBusinessDetail(businessId) {
 /**
  * Super Admin: Update Business Governance Settings (name, timezone, status, allowed numbers)
  */
-export async function updateBusinessGovernance(businessId, { name, timezone, status, allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix, allow_whatsapp_connect }) {
+export async function updateBusinessGovernance(businessId, { name, timezone, status, allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix, allow_whatsapp_connect, allow_multi_app_scan }) {
   const bId = Number(businessId);
   if (isUsingFallback()) {
     const store = getMemoryStore();
@@ -746,6 +748,9 @@ export async function updateBusinessGovernance(businessId, { name, timezone, sta
     }
     if (allow_whatsapp_connect !== undefined) {
       b.allow_whatsapp_connect = Boolean(allow_whatsapp_connect);
+    }
+    if (allow_multi_app_scan !== undefined) {
+      b.allow_multi_app_scan = Boolean(allow_multi_app_scan);
     }
     saveMemoryStore();
     return getBusinessDetail(bId);
@@ -774,6 +779,10 @@ export async function updateBusinessGovernance(businessId, { name, timezone, sta
   if (allow_whatsapp_connect !== undefined) {
     updates.push('allow_whatsapp_connect = ?');
     params.push(allow_whatsapp_connect ? 1 : 0);
+  }
+  if (allow_multi_app_scan !== undefined) {
+    updates.push('allow_multi_app_scan = ?');
+    params.push(allow_multi_app_scan ? 1 : 0);
   }
 
   if (updates.length > 0) {
