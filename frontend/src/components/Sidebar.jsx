@@ -134,12 +134,10 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
                 className="sidebar-brand-icon-img"
                 style={{ width: '38px', height: '38px', objectFit: 'contain', flexShrink: 0 }}
               />
-              <img
-                src={logoImg}
-                alt="Aiveexa — Automate • Engage • Grow"
-                className="sidebar-brand-logo-full"
-                style={{ height: '36px', width: 'auto', maxWidth: '150px', objectFit: 'contain' }}
-              />
+              <div className="sidebar-brand-text">
+                <span className="sidebar-brand-wordmark">Aiveexa</span>
+                <span className="sidebar-brand-tagline">Automate • Engage • Grow</span>
+              </div>
             </div>
           ) : (
             <img

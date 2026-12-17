@@ -58,12 +58,10 @@ export default function AdminSidebar({ isOpen, onClose, onToggle }) {
                 className="sidebar-brand-icon-img"
                 style={{ width: '36px', height: '36px', objectFit: 'contain', flexShrink: 0 }}
               />
-              <img
-                src={logoImg}
-                alt="Aiveexa"
-                className="sidebar-brand-logo-full"
-                style={{ height: '34px', width: 'auto', maxWidth: '135px', objectFit: 'contain' }}
-              />
+              <div className="sidebar-brand-text">
+                <span className="sidebar-brand-wordmark">Aiveexa</span>
+                <span className="sidebar-brand-tagline">Automate • Engage • Grow</span>
+              </div>
               <span className="badge bg-primary text-white fw-bold px-2 py-1" style={{ fontSize: '0.65rem' }}>
                 ADMIN
               </span>
