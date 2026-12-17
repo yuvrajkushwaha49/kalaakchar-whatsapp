@@ -15845,7 +15845,7 @@ body .sidebar-link.active .sidebar-link-mini-text,
 body .sidebar-link.active i,
 body .sidebar-link.active .sidebar-link-icon-wrap,
 body .sidebar-link.active .sidebar-link-icon-wrap i {
-  color: #ffffff;
+  color: #ffffff !important;
 }
 
 body .sidebar-link.active {
