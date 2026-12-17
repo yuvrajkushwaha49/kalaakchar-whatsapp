@@ -267,20 +267,20 @@ export default function AIAgentBuilder() {
             <div
               className="rounded-4 p-4 p-lg-5 mb-4 border shadow-sm position-relative overflow-hidden"
               style={{
-                background: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 52%, #e0e7ff 100%)',
-                borderColor: '#e2e8f0'
+                background: 'linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 55%, #ECFEFF 100%)',
+                borderColor: 'var(--brand-border, #7DD3FC)'
               }}
             >
               <div className="row align-items-center g-4">
                 <div className="col-lg-7">
                   <span
                     className="badge rounded-pill px-3 py-2 mb-3 fw-semibold"
-                    style={{ background: '#e9d5ff', color: '#6d28d9', fontSize: 12 }}
+                    style={{ background: '#DBEAFE', color: 'var(--brand-primary-dark, #0048E8)', fontSize: 12 }}
                   >
                     AI Agent Builder
                   </span>
                   <h1 className="fw-bold mb-2" style={{ fontSize: '2.2rem', color: '#0f172a' }}>
-                    AI Agent <span style={{ color: '#6d28d9' }}>Studio</span>
+                    AI Agent <span style={{ color: 'var(--brand-primary, #0066FF)' }}>Studio</span>
                   </h1>
                   <p className="text-secondary mb-4" style={{ maxWidth: 520, fontSize: '0.98rem' }}>
                     Create, train and deploy AI agents for WhatsApp, your website and more — using your business knowledge, documents and tools.
@@ -288,7 +288,7 @@ export default function AIAgentBuilder() {
                   <div className="d-flex flex-wrap gap-2">
                     <button
                       className="btn text-white fw-semibold px-4 py-2 rounded-3 shadow-sm"
-                      style={{ background: 'linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%)', border: 'none' }}
+                      style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}
                       onClick={() => setShowCreateModal(true)}
                     >
                       <i className="bi bi-plus-lg me-2"></i>Create New Agent
@@ -316,17 +316,17 @@ export default function AIAgentBuilder() {
                       style={{
                         width: 120,
                         height: 132,
-                        background: 'linear-gradient(180deg, #ffffff 0%, #f3e8ff 100%)',
-                        border: '1px solid #ddd6fe'
+                        background: 'linear-gradient(180deg, #ffffff 0%, #EFF6FF 100%)',
+                        border: '1px solid #BFDBFE'
                       }}
                     >
                       <div
                         className="rounded-circle d-flex align-items-center justify-content-center mb-2 shadow-sm"
-                        style={{ width: 58, height: 58, background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)', color: '#fff' }}
+                        style={{ width: 58, height: 58, background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', color: '#fff' }}
                       >
                         <i className="bi bi-robot fs-3"></i>
                       </div>
-                      <span className="badge rounded-pill" style={{ background: '#6d28d9', color: '#fff', fontSize: 11 }}>
+                      <span className="badge rounded-pill" style={{ background: 'var(--brand-primary, #0066FF)', color: '#fff', fontSize: 11 }}>
                         8-Layer AI
                       </span>
                     </div>
@@ -351,7 +351,7 @@ export default function AIAgentBuilder() {
                         </div>
                       </div>
                       <div className="bg-white rounded-3 px-3 py-2 shadow-sm d-flex align-items-center gap-2 border">
-                        <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: 32, height: 32, background: '#f3e8ff', color: '#7c3aed' }}>
+                        <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: 32, height: 32, background: '#ECFEFF', color: '#0284C7' }}>
                           <i className="bi bi-code-slash"></i>
                         </div>
                         <div>
@@ -370,7 +370,7 @@ export default function AIAgentBuilder() {
               <div className="col-lg-3 col-sm-6">
                 <div className="card border rounded-4 shadow-sm p-3 h-100 bg-white">
                   <div className="d-flex align-items-center gap-3">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 46, height: 46, background: '#f3e8ff', color: '#6d28d9' }}>
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 46, height: 46, background: 'var(--brand-tint, #EFF6FF)', color: 'var(--brand-primary, #0066FF)' }}>
                       <i className="bi bi-robot fs-4"></i>
                     </div>
                     <div>
@@ -462,7 +462,7 @@ export default function AIAgentBuilder() {
                   <div className="btn-group btn-group-sm">
                     <button
                       className={`btn ${viewMode === 'grid' ? 'text-white' : 'btn-outline-secondary'}`}
-                      style={viewMode === 'grid' ? { background: '#6d28d9', borderColor: '#6d28d9' } : {}}
+                      style={viewMode === 'grid' ? { background: 'var(--brand-primary, #0066FF)', borderColor: 'var(--brand-primary, #0066FF)' } : {}}
                       onClick={() => setViewMode('grid')}
                       title="Grid view"
                     >
@@ -470,7 +470,7 @@ export default function AIAgentBuilder() {
                     </button>
                     <button
                       className={`btn ${viewMode === 'list' ? 'text-white' : 'btn-outline-secondary'}`}
-                      style={viewMode === 'list' ? { background: '#6d28d9', borderColor: '#6d28d9' } : {}}
+                      style={viewMode === 'list' ? { background: 'var(--brand-primary, #0066FF)', borderColor: 'var(--brand-primary, #0066FF)' } : {}}
                       onClick={() => setViewMode('list')}
                       title="List view"
                     >
@@ -484,11 +484,11 @@ export default function AIAgentBuilder() {
                 <div className="text-center py-5 text-muted">Loading AI Agents...</div>
               ) : filteredAgents.length === 0 ? (
                 <div className="text-center py-5 text-muted">
-                  <i className="bi bi-robot fs-1 d-block mb-2" style={{ color: '#7c3aed', opacity: 0.6 }}></i>
+                  <i className="bi bi-robot fs-1 d-block mb-2" style={{ color: 'var(--brand-primary, #0066FF)', opacity: 0.6 }}></i>
                   <p className="mb-3">No AI agents found. Create your first 8-layer secure AI Agent.</p>
                   <button
                     className="btn text-white btn-sm rounded-3 px-4 py-2 fw-semibold"
-                    style={{ background: '#6d28d9' }}
+                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}
                     onClick={() => setShowCreateModal(true)}
                   >
                     + Create New Agent
@@ -498,9 +498,9 @@ export default function AIAgentBuilder() {
                 <div className="row g-3">
                   {filteredAgents.map((agent, idx) => {
                     const iconColors = [
-                      { bg: '#f3e8ff', color: '#6d28d9', icon: 'bi-laptop' },
-                      { bg: '#e0f2fe', color: '#0284c7', icon: 'bi-display' },
-                      { bg: '#ede9fe', color: '#7c3aed', icon: 'bi-buildings' }
+                      { bg: '#EFF6FF', color: '#0066FF', icon: 'bi-laptop' },
+                      { bg: '#ECFEFF', color: '#0284C7', icon: 'bi-display' },
+                      { bg: '#E0F2FE', color: '#0048E8', icon: 'bi-buildings' }
                     ];
                     const style = iconColors[idx % iconColors.length];
 
@@ -529,7 +529,7 @@ export default function AIAgentBuilder() {
                                   <span className="badge rounded-circle p-1 bg-primary-subtle text-primary" title="Website Widget">
                                     <i className="bi bi-globe"></i>
                                   </span>
-                                  <span className="badge rounded-circle p-1" style={{ background: '#f3e8ff', color: '#6d28d9' }} title="API">
+                                  <span className="badge rounded-circle p-1" style={{ background: '#EFF6FF', color: '#0066FF' }} title="API">
                                     <i className="bi bi-code-slash"></i>
                                   </span>
                                 </div>
@@ -564,7 +564,7 @@ export default function AIAgentBuilder() {
 
                           <button
                             className="btn w-100 mt-auto fw-semibold rounded-3 py-2"
-                            style={{ background: '#f3e8ff', color: '#6d28d9', border: 'none' }}
+                            style={{ background: 'var(--brand-tint, #EFF6FF)', color: 'var(--brand-primary, #0066FF)', border: '1px solid #DBEAFE' }}
                             onClick={() => openInStudio(agent, 'sandbox')}
                           >
                             Open in Studio <i className="bi bi-arrow-right ms-1"></i>
@@ -586,8 +586,8 @@ export default function AIAgentBuilder() {
                   title: 'Add Knowledge',
                   sub: 'Website, documents, FAQs and more',
                   icon: 'bi-link-45deg',
-                  bg: '#f3e8ff',
-                  color: '#6d28d9'
+                  bg: '#EFF6FF',
+                  color: '#0066FF'
                 },
                 {
                   tab: 'prompts',
@@ -675,7 +675,7 @@ export default function AIAgentBuilder() {
                     className={`btn btn-sm rounded-pill px-3 fw-semibold ${
                       activeTab === tab.id ? 'text-white shadow-sm' : 'btn-white bg-white border text-secondary'
                     }`}
-                    style={activeTab === tab.id ? { background: '#6d28d9' } : {}}
+                    style={activeTab === tab.id ? { background: 'var(--brand-primary, #0066FF)' } : {}}
                   >
                     <i className={`bi ${tab.icon} me-1`}></i> {tab.label}
                   </button>
@@ -685,7 +685,7 @@ export default function AIAgentBuilder() {
 
             {activeTab === 'sandbox' && (
               <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div className="p-3 text-white d-flex justify-content-between align-items-center" style={{ background: 'linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%)' }}>
+                <div className="p-3 text-white d-flex justify-content-between align-items-center" style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}>
                   <div className="d-flex align-items-center gap-2">
                     <i className="bi bi-shield-lock-fill fs-5"></i>
                     <div>
@@ -714,7 +714,7 @@ export default function AIAgentBuilder() {
                           }`}
                           style={{
                             maxWidth: '78%',
-                            background: m.role === 'user' ? '#6d28d9' : undefined
+                            background: m.role === 'user' ? 'var(--brand-primary, #0066FF)' : undefined
                           }}
                         >
                           <div style={{ whiteSpace: 'pre-wrap' }}>{m.role === 'user' ? m.text : m.reply}</div>
@@ -742,7 +742,7 @@ export default function AIAgentBuilder() {
                   />
                   <button
                     className="btn text-white rounded-pill px-4 fw-semibold"
-                    style={{ background: '#6d28d9' }}
+                    style={{ background: 'var(--brand-primary, #0066FF)' }}
                     type="submit"
                     disabled={sending}
                   >
@@ -790,7 +790,7 @@ export default function AIAgentBuilder() {
                         <button className="btn btn-outline-secondary rounded-pill px-4" onClick={() => handleSavePrompt(false)}>
                           Save Draft Version
                         </button>
-                        <button className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: '#6d28d9' }} onClick={() => handleSavePrompt(true)}>
+                        <button className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: 'var(--brand-primary, #0066FF)' }} onClick={() => handleSavePrompt(true)}>
                           <i className="bi bi-shield-check me-1"></i> Run Security Eval &amp; Publish
                         </button>
                       </div>
@@ -850,7 +850,7 @@ export default function AIAgentBuilder() {
                     <textarea className="form-control" rows={5} placeholder="Paste verified documentation..." value={sourceContent} onChange={e => setSourceContent(e.target.value)} />
                   </div>
                   <div className="col-12">
-                    <button className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: '#6d28d9' }} type="submit">
+                    <button className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: 'var(--brand-primary, #0066FF)' }} type="submit">
                       <i className="bi bi-cloud-upload me-1"></i> Index Knowledge &amp; Invalidate Cache
                     </button>
                   </div>
@@ -874,7 +874,7 @@ export default function AIAgentBuilder() {
                       <tbody>
                         {tools.map(t => (
                           <tr key={t.name}>
-                            <td><code style={{ color: '#6d28d9' }}>{t.name}</code></td>
+                            <td><code style={{ color: 'var(--brand-primary, #0066FF)' }}>{t.name}</code></td>
                             <td>
                               {t.requiresConfirmation
                                 ? <span className="badge bg-warning-subtle text-warning rounded-pill">Confirmation Required</span>
@@ -943,7 +943,7 @@ export default function AIAgentBuilder() {
                   <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
                     <div className="d-flex justify-content-between align-items-center mb-3">
                       <h6 className="fw-bold mb-0">Automated Security Evaluations</h6>
-                      <button className="btn btn-sm text-white rounded-pill px-3" style={{ background: '#6d28d9' }} onClick={handleRunEval}>
+                      <button className="btn btn-sm text-white rounded-pill px-3" style={{ background: 'var(--brand-primary, #0066FF)' }} onClick={handleRunEval}>
                         <i className="bi bi-play-fill me-1"></i> Run Security Suite
                       </button>
                     </div>
@@ -1001,7 +1001,7 @@ export default function AIAgentBuilder() {
                 </div>
                 <div className="modal-footer border-0 pt-0">
                   <button type="button" className="btn btn-light rounded-pill px-3" onClick={() => setShowCreateModal(false)}>Cancel</button>
-                  <button type="submit" className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: '#6d28d9' }}>Create Agent</button>
+                  <button type="submit" className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}>Create Agent</button>
                 </div>
               </form>
             </div>
@@ -1030,7 +1030,7 @@ export default function AIAgentBuilder() {
                 </ol>
               </div>
               <div className="modal-footer border-0">
-                <button className="btn text-white rounded-pill px-4" style={{ background: '#6d28d9' }} onClick={() => setShowGuideModal('')}>Got it</button>
+                <button className="btn text-white rounded-pill px-4" style={{ background: 'var(--brand-primary, #0066FF)' }} onClick={() => setShowGuideModal('')}>Got it</button>
               </div>
             </div>
           </div>
