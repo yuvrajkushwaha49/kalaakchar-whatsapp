@@ -337,6 +337,7 @@ export async function checkClientReadiness(businessId) {
 
   let allowedList = [];
   let enforceNumberMatrix = true;
+  let allowWhatsappConnect = true;
   let maxWhatsappNumbers = null;
   if (isUsingFallback()) {
     const store = getMemoryStore();
@@ -347,18 +348,24 @@ export async function checkClientReadiness(businessId) {
     if (biz && biz.enforce_number_matrix !== undefined && biz.enforce_number_matrix !== null) {
       enforceNumberMatrix = Boolean(Number(biz.enforce_number_matrix));
     }
+    if (biz && biz.allow_whatsapp_connect !== undefined && biz.allow_whatsapp_connect !== null) {
+      allowWhatsappConnect = Boolean(Number(biz.allow_whatsapp_connect));
+    }
     if (biz?.max_whatsapp_numbers) {
       maxWhatsappNumbers = Number(biz.max_whatsapp_numbers);
     }
   } else {
     try {
-      const bizRows = await executeQuery('SELECT allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix FROM businesses WHERE id = ?', [numBusinessId]);
+      const bizRows = await executeQuery('SELECT allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix, allow_whatsapp_connect FROM businesses WHERE id = ?', [numBusinessId]);
       const rawAllowed = bizRows?.[0]?.allowed_phone_numbers;
       if (rawAllowed) {
         try { allowedList = typeof rawAllowed === 'string' ? JSON.parse(rawAllowed) : rawAllowed; } catch (_) { allowedList = String(rawAllowed).split(',').map(s => s.trim()).filter(Boolean); }
       }
       if (bizRows?.[0]?.enforce_number_matrix !== undefined && bizRows?.[0]?.enforce_number_matrix !== null) {
         enforceNumberMatrix = Boolean(Number(bizRows[0].enforce_number_matrix));
+      }
+      if (bizRows?.[0]?.allow_whatsapp_connect !== undefined && bizRows?.[0]?.allow_whatsapp_connect !== null) {
+        allowWhatsappConnect = Boolean(Number(bizRows[0].allow_whatsapp_connect));
       }
       if (bizRows?.[0]?.max_whatsapp_numbers) {
         maxWhatsappNumbers = Number(bizRows[0].max_whatsapp_numbers);
@@ -379,6 +386,7 @@ export async function checkClientReadiness(businessId) {
     embeddedSignupConfigId: configId,
     hasAllocatedNumbers,
     enforceNumberMatrix,
+    allowWhatsappConnect,
     maxWhatsappNumbers,
     allowedPhoneNumbers: allowedList,
     allocationWarning: !hasAllocatedNumbers

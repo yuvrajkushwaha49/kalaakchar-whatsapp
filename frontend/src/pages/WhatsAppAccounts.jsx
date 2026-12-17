@@ -13,7 +13,6 @@ export default function WhatsAppAccounts() {
   const { isSuperAdmin, user } = useAuth();
   const isSuper = isSuperAdmin ? isSuperAdmin() : (user?.role === 'superadmin');
   const isSuperAdminClientView = localStorage.getItem('cf_impersonating') === 'true' || Boolean(localStorage.getItem('cf_superadmin_token'));
-  const canManageConnections = Boolean(isSuper || isSuperAdminClientView);
   const canDisconnectOrDelete = Boolean(isSuper || user?.role === 'owner');
 
   const outletContext = useOutletContext();
@@ -56,6 +55,12 @@ export default function WhatsAppAccounts() {
   const [detectedMeta, setDetectedMeta] = useState(null);
   const [autoConnecting, setAutoConnecting] = useState(false);
   const [readiness, setReadiness] = useState(null);
+  const canManageConnections = Boolean(
+    isSuper ||
+    isSuperAdminClientView ||
+    (readiness?.allowWhatsappConnect && (user?.role === 'owner' || user?.role === 'admin'))
+  );
+  const showConnectAnotherButton = readiness?.enforceNumberMatrix === false;
 
   const handleCopy = (text, label) => {
     if (!text) return;
@@ -423,25 +428,17 @@ export default function WhatsAppAccounts() {
                 <span>1-Click Multi-App Scan</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleContinueWithFacebook}
-                className="wa-action-btn-outline"
-                title="Connect another number via official Meta Facebook dialog"
-              >
-                <i className="bi bi-whatsapp text-success fs-5"></i>
-                <span>+ Connect Another Number</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowManualModal(true)}
-                className="wa-action-btn-outline"
-                title="Advanced Manual Configuration"
-              >
-                <i className="bi bi-gear fs-5"></i>
-                <span>Manual Setup</span>
-              </button>
+              {showConnectAnotherButton && (
+                <button
+                  type="button"
+                  onClick={handleContinueWithFacebook}
+                  className="wa-action-btn-outline"
+                  title="Connect another number via official Meta Facebook dialog"
+                >
+                  <i className="bi bi-whatsapp text-success fs-5"></i>
+                  <span>+ Connect Another Number</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -699,14 +696,16 @@ export default function WhatsAppAccounts() {
                               </>
                             )}
                           </button>
-                          <button
-                            type="button"
-                            onClick={handleContinueWithFacebook}
-                            className="btn btn-outline-primary py-3 px-3 fw-semibold"
-                            style={{ borderRadius: '10px' }}
-                          >
-                            <i className="bi bi-facebook me-1"></i> Connect Another Number
-                          </button>
+                          {showConnectAnotherButton && (
+                            <button
+                              type="button"
+                              onClick={handleContinueWithFacebook}
+                              className="btn btn-outline-primary py-3 px-3 fw-semibold"
+                              style={{ borderRadius: '10px' }}
+                            >
+                              <i className="bi bi-facebook me-1"></i> Connect Another Number
+                            </button>
+                          )}
                         </div>
                       </div>
                       <div className="col-lg-4 text-center mt-4 mt-lg-0">

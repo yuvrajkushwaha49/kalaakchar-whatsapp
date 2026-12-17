@@ -38,6 +38,7 @@ export default function AdminBusinessDetail() {
   const [savingAllowedNumbers, setSavingAllowedNumbers] = useState(false);
   const [maxNumbersInput, setMaxNumbersInput] = useState('');
   const [enforceMatrix, setEnforceMatrix] = useState(true);
+  const [allowConnect, setAllowConnect] = useState(true);
   const [savingNumberPolicy, setSavingNumberPolicy] = useState(false);
 
   const fetchTenantDetail = async () => {
@@ -59,6 +60,7 @@ export default function AdminBusinessDetail() {
         });
         setMaxNumbersInput(b.max_whatsapp_numbers !== null && b.max_whatsapp_numbers !== undefined ? String(b.max_whatsapp_numbers) : '');
         setEnforceMatrix(b.enforce_number_matrix === undefined || b.enforce_number_matrix === null ? true : Boolean(b.enforce_number_matrix));
+        setAllowConnect(b.allow_whatsapp_connect === undefined || b.allow_whatsapp_connect === null ? true : Boolean(b.allow_whatsapp_connect));
       }
       if (resPlans.data?.success) {
         setPlans(resPlans.data.data);
@@ -217,6 +219,31 @@ export default function AdminBusinessDetail() {
       setFeedback({
         type: 'danger',
         text: err.response?.data?.message || 'Failed to update Number Matrix setting.'
+      });
+    } finally {
+      setSavingNumberPolicy(false);
+    }
+  };
+
+  const handleToggleAllowConnect = async () => {
+    const nextVal = !allowConnect;
+    try {
+      setSavingNumberPolicy(true);
+      await api.patch(`/admin/businesses/${id}`, {
+        allow_whatsapp_connect: nextVal
+      });
+      setAllowConnect(nextVal);
+      setFeedback({
+        type: 'success',
+        text: nextVal
+          ? 'Client Connect ON: Business Owner can now see WhatsApp connection options.'
+          : 'Client Connect OFF: WhatsApp connection options hidden from Business Owner.'
+      });
+      await fetchTenantDetail();
+    } catch (err) {
+      setFeedback({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to update client connect permission.'
       });
     } finally {
       setSavingNumberPolicy(false);
@@ -650,6 +677,29 @@ export default function AdminBusinessDetail() {
               <div className="mt-4 p-3 rounded-3 border bg-light">
                 <div className="d-flex align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
                   <div>
+                    <div className="fw-bold text-dark small">Allow Business Owner to Connect Numbers</div>
+                    <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                      {allowConnect
+                        ? 'ON — Business Owner sees 1-Click Scan / Connect buttons on WhatsApp Accounts page.'
+                        : 'OFF — Connection buttons are hidden from Business Owner.'}
+                    </div>
+                  </div>
+                  <div className="form-check form-switch m-0">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      role="switch"
+                      id="overviewAllowConnectToggle"
+                      style={{ width: '2.6rem', height: '1.35rem', cursor: 'pointer' }}
+                      checked={allowConnect}
+                      disabled={savingNumberPolicy}
+                      onChange={handleToggleAllowConnect}
+                    />
+                  </div>
+                </div>
+
+                <div className="d-flex align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
+                  <div>
                     <div className="fw-bold text-dark small">Number Matrix Restriction</div>
                     <div className="text-muted" style={{ fontSize: '0.78rem' }}>
                       {enforceMatrix
@@ -836,8 +886,27 @@ export default function AdminBusinessDetail() {
                 <i className="bi bi-diagram-3-fill text-primary"></i>
                 <span>Number Matrix &amp; Max Limit ({whatsappAccounts.length} / {business.max_whatsapp_numbers || subscription?.max_whatsapp_numbers || 1} Used)</span>
               </h2>
-              <div className="d-flex align-items-center gap-2">
-                <span className="small fw-semibold text-secondary">Number Matrix:</span>
+              <div className="d-flex align-items-center gap-3 flex-wrap">
+                <div className="d-flex align-items-center gap-2">
+                  <span className="small fw-semibold text-secondary">Owner Connect:</span>
+                  <div className="form-check form-switch m-0">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      role="switch"
+                      id="tabAllowConnectToggle"
+                      style={{ width: '2.5rem', height: '1.3rem', cursor: 'pointer' }}
+                      checked={allowConnect}
+                      disabled={savingNumberPolicy}
+                      onChange={handleToggleAllowConnect}
+                    />
+                  </div>
+                  <span className={`badge ${allowConnect ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
+                    {allowConnect ? 'ON' : 'OFF'}
+                  </span>
+                </div>
+                <div className="d-flex align-items-center gap-2">
+                  <span className="small fw-semibold text-secondary">Number Matrix:</span>
                 <div className="form-check form-switch m-0">
                   <input
                     className="form-check-input"
@@ -853,6 +922,7 @@ export default function AdminBusinessDetail() {
                 <span className={`badge ${enforceMatrix ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
                   {enforceMatrix ? 'ON' : 'OFF'}
                 </span>
+                </div>
               </div>
             </div>
 
