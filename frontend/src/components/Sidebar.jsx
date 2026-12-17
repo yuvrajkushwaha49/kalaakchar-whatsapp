@@ -77,38 +77,81 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
     } catch (_) { }
   };
 
-  const menuItems = [
-    { to: '/dashboard', icon: 'bi-house-door-fill', name: 'Dashboard', shortName: 'Dashboard' },
-    { to: '/campaigns', icon: 'bi-megaphone-fill', name: 'Campaigns', shortName: 'Campaigns', roles: ['owner', 'admin', 'marketer'] },
+  const menuGroups = [
     {
-      to: '/inbox',
-      icon: 'bi-chat-left-dots-fill',
-      name: 'Inbox',
-      shortName: 'Queue',
-      badge: unreadCount > 0 ? (unreadCount > 99 ? '99+' : String(unreadCount)) : null
+      heading: 'HOME',
+      items: [
+        { to: '/dashboard', icon: 'bi-house-door', name: 'Dashboard', shortName: 'Home' }
+      ]
     },
-    { to: '/templates', icon: 'bi-chat-square-text-fill', name: 'Message Templates', shortName: 'Templates', roles: ['owner', 'admin', 'marketer'] },
-    { to: '/auto-replies', icon: 'bi-robot', name: 'Auto-Replies & Bot', shortName: 'Bots', roles: ['owner', 'admin', 'marketer'] },
-    { to: '/ai-assistant', icon: 'bi-stars', name: 'AI Copywriter', shortName: 'AI', roles: ['owner', 'admin', 'marketer'] },
-    { to: '/whatsapp', icon: 'bi-whatsapp', name: 'WhatsApp Accounts', shortName: 'Accounts', roles: ['owner', 'admin', 'marketer'] },
-    { to: '/contacts', icon: 'bi-people-fill', name: 'Contacts', shortName: 'Contacts' },
-    { to: '/team', icon: 'bi-people-fill', name: 'Team & Users', shortName: 'Team', roles: ['owner', 'admin'] },
-    { to: '/billing', icon: 'bi-credit-card-fill', name: 'Billing & Plans', shortName: 'Billing', roles: ['owner', 'admin'] },
-    { to: '/activity-logs', icon: 'bi-clock-history', name: 'Activity Logs', shortName: 'Logs', roles: ['owner', 'admin'] },
-    { to: '/settings', icon: 'bi-gear-fill', name: 'Settings', shortName: 'Settings', roles: ['owner', 'admin'] }
+    {
+      heading: 'WHATSAPP',
+      items: [
+        { to: '/whatsapp', icon: 'bi-telephone', name: 'Connected Numbers', shortName: 'Numbers', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/settings', icon: 'bi-person-vcard', name: 'Business Profile', shortName: 'Profile', roles: ['owner', 'admin'] },
+        { to: '/templates', icon: 'bi-file-earmark-text', name: 'Templates', shortName: 'Templates', roles: ['owner', 'admin', 'marketer'] }
+      ]
+    },
+    {
+      heading: 'INBOX',
+      items: [
+        {
+          to: '/inbox',
+          icon: 'bi-chat-dots',
+          name: 'Inbox',
+          shortName: 'Inbox',
+          badge: unreadCount > 0 ? (unreadCount > 99 ? '99+' : String(unreadCount)) : null
+        }
+      ]
+    },
+    {
+      heading: 'AUTOMATION',
+      items: [
+        { to: '/auto-replies', icon: 'bi-robot', name: 'Auto-Replies & Bot', shortName: 'Bots', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/ai-assistant', icon: 'bi-stars', name: 'AI Copywriter', shortName: 'AI', roles: ['owner', 'admin', 'marketer'] }
+      ]
+    },
+    {
+      heading: 'CONTACTS',
+      items: [
+        { to: '/contacts', icon: 'bi-person', name: 'All Contacts', shortName: 'Contacts', exact: true },
+        { to: '/imports', icon: 'bi-upload', name: 'Import CSV', shortName: 'Import', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/contacts/groups', icon: 'bi-people', name: 'Contact Groups', shortName: 'Groups', roles: ['owner', 'admin', 'marketer'] }
+      ]
+    },
+    {
+      heading: 'ENGAGEMENT',
+      items: [
+        { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', roles: ['owner', 'admin', 'marketer'], exact: true },
+        { to: '/campaigns/create', icon: 'bi-megaphone', name: 'Broadcast', shortName: 'Broadcast', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/activity-logs', icon: 'bi-clock-history', name: 'Activity Logs', shortName: 'Logs', roles: ['owner', 'admin'] }
+      ]
+    },
+    {
+      heading: 'TEAM & BILLING',
+      items: [
+        { to: '/team', icon: 'bi-person-badge', name: 'Team & Users', shortName: 'Team', roles: ['owner', 'admin'] },
+        { to: '/billing', icon: 'bi-credit-card', name: 'Billing & Plans', shortName: 'Billing', roles: ['owner', 'admin'] }
+      ]
+    }
   ];
 
-  // RBAC Menu Filtering
-  const visibleMenuItems = menuItems.filter((item) => {
-    if (isSuperAdmin && isSuperAdmin()) return true;
-    if (!item.roles) {
-      if (isAgent) {
-        return ['/dashboard', '/inbox', '/contacts'].includes(item.to);
-      }
-      return true;
-    }
-    return item.roles.includes(userRole);
-  });
+  // RBAC Menu Filtering per group
+  const visibleGroups = menuGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (isSuperAdmin && isSuperAdmin()) return true;
+        if (!item.roles) {
+          if (isAgent) {
+            return ['/dashboard', '/inbox', '/contacts'].includes(item.to);
+          }
+          return true;
+        }
+        return item.roles.includes(userRole);
+      })
+    }))
+    .filter((group) => group.items.length > 0);
 
   const handleLinkClick = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 992 && onClose) {
@@ -134,12 +177,12 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
                 className="sidebar-brand-icon-img"
                 style={{ width: '38px', height: '38px', objectFit: 'contain', flexShrink: 0 }}
               />
-              <div className="sidebar-brand-text">
-                <span className="sidebar-brand-wordmark">
-                  Aivee<span className="sidebar-brand-x">x</span>a
-                </span>
-                <span className="sidebar-brand-tagline">Automate • Engage • Grow</span>
-              </div>
+              <img
+                src={logoImg}
+                alt="Aiveexa — Automate • Engage • Grow"
+                className="sidebar-brand-logo-full"
+                style={{ height: '36px', width: 'auto', maxWidth: '150px', objectFit: 'contain' }}
+              />
             </div>
           ) : (
             <img
@@ -162,66 +205,72 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
         </button>
       </div>
 
-      {/* Scrollable Body: Menu items and Pro Plan card scroll together */}
+      {/* Scrollable Body: Categorized Menu items */}
       <div className="sidebar-body">
-        {/* Menu List */}
-        <ul className="sidebar-menu">
-          {visibleMenuItems.map((item) => (
-            <li key={item.to} className="sidebar-item">
-              <NavLink
-                to={item.to}
-                className={({ isActive }) => {
-                  const active =
-                    isActive ||
-                    (item.to === '/contacts' &&
-                      (location.pathname.startsWith('/contacts') || location.pathname.startsWith('/imports'))) ||
-                    (item.to === '/campaigns' && location.pathname.startsWith('/campaigns')) ||
-                    (item.to === '/billing' && location.pathname.startsWith('/billing'));
-                  return `sidebar-link ${active ? 'active' : ''}`;
-                }}
-                onClick={handleLinkClick}
-                title={!isOpen ? item.name : undefined}
-              >
-                <div className="sidebar-link-icon-wrap">
-                  <i className={`bi ${item.icon}`}></i>
-                  {item.badge ? (
-                    <span className="badge aiwavo-mini-badge">
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </div>
-                <span className="sidebar-link-full-text">{item.name}</span>
-                <span className="sidebar-link-mini-text">{item.shortName}</span>
+        <div className="sidebar-menu">
+          {visibleGroups.map((group) => (
+            <div key={group.heading} className="sidebar-group">
+              {isOpen && <div className="sidebar-section-heading">{group.heading}</div>}
+              <ul className="sidebar-group-list">
+                {group.items.map((item) => (
+                  <li key={item.to} className="sidebar-item">
+                    <NavLink
+                      to={item.to}
+                      end={Boolean(item.exact)}
+                      className={({ isActive }) => {
+                        const active =
+                          isActive ||
+                          (item.to === '/billing' && location.pathname.startsWith('/billing'));
+                        return `sidebar-link ${active ? 'active' : ''}`;
+                      }}
+                      onClick={handleLinkClick}
+                      title={!isOpen ? item.name : undefined}
+                    >
+                      <div className="sidebar-link-icon-wrap">
+                        <i className={`bi ${item.icon}`}></i>
+                        {item.badge ? (
+                          <span className="badge aiwavo-mini-badge">
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="sidebar-link-full-text">{item.name}</span>
+                      <span className="sidebar-link-mini-text">{item.shortName}</span>
 
-                {item.hasChevron && (
-                  <i className="bi bi-chevron-down ms-auto sidebar-chevron"></i>
-                )}
-                {item.badge ? (
-                  <span className="badge ms-auto aiwavo-queue-badge sidebar-link-full-badge">
-                    {item.badge}
-                  </span>
-                ) : null}
-              </NavLink>
-            </li>
+                      {item.badge ? (
+                        <span className="badge ms-auto aiwavo-queue-badge sidebar-link-full-badge">
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
 
           {isSuperAdmin && isSuperAdmin() && (
-            <li className="sidebar-item">
-              <NavLink
-                to="/admin"
-                className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-                onClick={handleLinkClick}
-                title={!isOpen ? 'Super Admin' : undefined}
-              >
-                <div className="sidebar-link-icon-wrap">
-                  <i className="bi bi-shield-lock-fill text-warning"></i>
-                </div>
-                <span className="sidebar-link-full-text text-warning">Super Admin</span>
-                <span className="sidebar-link-mini-text text-warning">Admin</span>
-              </NavLink>
-            </li>
+            <div className="sidebar-group">
+              {isOpen && <div className="sidebar-section-heading">ADMINISTRATION</div>}
+              <ul className="sidebar-group-list">
+                <li className="sidebar-item">
+                  <NavLink
+                    to="/admin"
+                    className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+                    onClick={handleLinkClick}
+                    title={!isOpen ? 'Super Admin' : undefined}
+                  >
+                    <div className="sidebar-link-icon-wrap">
+                      <i className="bi bi-shield-lock text-warning"></i>
+                    </div>
+                    <span className="sidebar-link-full-text text-warning">Super Admin</span>
+                    <span className="sidebar-link-mini-text text-warning">Admin</span>
+                  </NavLink>
+                </li>
+              </ul>
+            </div>
           )}
-        </ul>
+        </div>
 
         {/* Dynamic Workspace Plan Card (Synchronized with Database) */}
         {(!isSuperAdmin || !isSuperAdmin()) && (() => {
@@ -280,6 +329,18 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
           );
         })()}
       </div>
+
+      {/* Sticky Legal Footer */}
+      {isOpen && (
+        <div className="sidebar-legal-footer">
+          <div className="sidebar-legal-links">
+            <NavLink to="/privacy" onClick={handleLinkClick}>Privacy Policy</NavLink>
+            <span>•</span>
+            <NavLink to="/terms" onClick={handleLinkClick}>Terms &amp; Conditions</NavLink>
+          </div>
+          <div className="sidebar-legal-copy">© 2026 Aiveexa</div>
+        </div>
+      )}
     </aside>
   );
 }
