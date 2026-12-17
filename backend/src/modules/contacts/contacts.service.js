@@ -180,7 +180,7 @@ export async function listContacts(businessId, { page = 1, limit = 20, search = 
   };
 }
 
-export async function createContact(businessId, { phone, name, email, countryCode = '91', tags = [], customFields = {}, consentProof = 'Manual creation by staff' }, user = null) {
+export async function createContact(businessId, { phone, name, email, countryCode = '91', tags = [], groupIds = [], customFields = {}, consentProof = 'Manual creation by staff' }, user = null) {
   const norm = normalizePhone(phone, countryCode);
   if (!norm.isValid) {
     const error = new Error(`Invalid phone number format: ${norm.error}`);
@@ -200,6 +200,13 @@ export async function createContact(businessId, { phone, name, email, countryCod
   }
 
   const assignedUserId = user?.role === 'agent' ? user.id : null;
+  const normalizedTags = (Array.isArray(tags) ? tags : String(tags || '').split(','))
+    .map(t => String(t || '').trim())
+    .filter(Boolean);
+  const normalizedGroupIds = (Array.isArray(groupIds) ? groupIds : [])
+    .map(g => Number(g))
+    .filter(g => Number.isFinite(g) && g > 0);
+  const safeConsentProof = String(consentProof || '').trim() || 'Manual creation by staff';
 
   if (isUsingFallback()) {
     const store = getMemoryStore();
@@ -227,9 +234,27 @@ export async function createContact(businessId, { phone, name, email, countryCod
       consent_status: 'opted_in',
       consent_source: 'manual_entry',
       consent_category: 'promotional',
-      proof_notes: consentProof,
+      proof_notes: safeConsentProof,
       created_at: new Date()
     });
+
+    // Attach optional tags
+    for (const tagName of normalizedTags) {
+      let tagObj = (store.tags || []).find(t => Number(t.business_id) === Number(businessId) && t.name.toLowerCase() === tagName.toLowerCase());
+      if (!tagObj) {
+        tagObj = { id: (store.tags?.length || 0) + 1, business_id: Number(businessId), name: tagName, color: '#10b981' };
+        store.tags.push(tagObj);
+      }
+      store.contact_tags.push({ contact_id: newId, tag_id: tagObj.id });
+    }
+
+    // Attach optional groups
+    for (const gId of normalizedGroupIds) {
+      store.contact_group_members = store.contact_group_members || [];
+      if (!store.contact_group_members.some(m => Number(m.group_id) === gId && Number(m.contact_id) === newId)) {
+        store.contact_group_members.push({ group_id: gId, contact_id: newId, added_at: new Date() });
+      }
+    }
 
     return newContact;
   }
@@ -245,8 +270,32 @@ export async function createContact(businessId, { phone, name, email, countryCod
   await executeQuery(
     `INSERT INTO contact_consents (business_id, contact_id, consent_status, consent_source, consent_category, proof_notes)
      VALUES (?, ?, 'opted_in', 'manual_entry', 'promotional', ?)`,
-    [businessId, contactId, consentProof]
+    [businessId, contactId, safeConsentProof]
   );
+
+  // Attach optional tags
+  for (const tagName of normalizedTags) {
+    const tagRows = await executeQuery('SELECT id FROM tags WHERE business_id = ? AND name = ?', [businessId, tagName]);
+    let tagId;
+    if (tagRows.length > 0) {
+      tagId = tagRows[0].id;
+    } else {
+      const createTagRes = await executeQuery('INSERT INTO tags (business_id, name, color) VALUES (?, ?, ?)', [businessId, tagName, '#10b981']);
+      tagId = createTagRes.insertId;
+    }
+    await executeQuery('INSERT IGNORE INTO contact_tags (contact_id, tag_id) VALUES (?, ?)', [contactId, tagId]);
+  }
+
+  // Attach optional groups (only groups belonging to this business)
+  if (normalizedGroupIds.length > 0) {
+    const validGroups = await executeQuery(
+      'SELECT id FROM contact_groups WHERE business_id = ? AND id IN (?)',
+      [businessId, normalizedGroupIds]
+    );
+    for (const g of validGroups) {
+      await executeQuery('INSERT IGNORE INTO contact_group_members (group_id, contact_id) VALUES (?, ?)', [g.id, contactId]);
+    }
+  }
 
   return { id: contactId, phone: cleanPhone, name, email };
 }

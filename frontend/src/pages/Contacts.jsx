@@ -13,6 +13,7 @@ export default function Contacts() {
   const onToggleSidebar = outletContext?.onToggleSidebar;
   const [contacts, setContacts] = useState([]);
   const [tags, setTags] = useState([]);
+  const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
@@ -37,7 +38,8 @@ export default function Contacts() {
     name: '',
     phone: '',
     email: '',
-    consentProof: 'Explicit opt-in received from customer'
+    tag: '',
+    groupIds: []
   });
   const [submitting, setSubmitting] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState({ type: '', text: '' });
@@ -68,9 +70,10 @@ export default function Contacts() {
     fetchImportJobs();
   }, [importPage, importLimit]);
 
-  // Fetch available tags once on mount
+  // Fetch available tags & groups once on mount
   useEffect(() => {
     fetchTags();
+    fetchGroups();
   }, []);
 
   const fetchContacts = async () => {
@@ -129,6 +132,15 @@ export default function Contacts() {
     }
   };
 
+  const fetchGroups = async () => {
+    try {
+      const res = await api.get('/contact-groups');
+      if (res.data?.success) setGroups(res.data.data || []);
+    } catch (err) {
+      console.error('Failed to load contact groups', err);
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (contactsPage !== 1) {
@@ -144,11 +156,20 @@ export default function Contacts() {
     setFeedbackMsg({ type: '', text: '' });
 
     try {
-      await api.post('/contacts', newContact);
+      const payload = {
+        name: newContact.name,
+        phone: newContact.phone,
+        email: newContact.email,
+        tags: newContact.tag ? newContact.tag.split(',').map(t => t.trim()).filter(Boolean) : [],
+        groupIds: newContact.groupIds || []
+      };
+      await api.post('/contacts', payload);
       setShowAddModal(false);
-      setNewContact({ name: '', phone: '', email: '', consentProof: 'Explicit opt-in received from customer' });
-      setFeedbackMsg({ type: 'success', text: 'Contact created and verifiable consent recorded!' });
+      setNewContact({ name: '', phone: '', email: '', tag: '', groupIds: [] });
+      setFeedbackMsg({ type: 'success', text: 'Contact created successfully!' });
       fetchContacts();
+      fetchTags();
+      fetchGroups();
     } catch (err) {
       setFeedbackMsg({ type: 'danger', text: err.response?.data?.error?.message || 'Failed to create contact' });
     } finally {
@@ -1146,17 +1167,58 @@ export default function Contacts() {
                     </div>
 
                     <div className="mb-3">
-                      <label className="form-label small fw-semibold text-danger">Compliance Consent Evidence *</label>
-                      <textarea
+                      <label className="form-label small fw-semibold">Contact Tag (Optional)</label>
+                      <input
+                        type="text"
                         className="form-control"
-                        rows="2"
-                        value={newContact.consentProof}
-                        onChange={(e) => setNewContact({ ...newContact, consentProof: e.target.value })}
-                        required
-                      ></textarea>
-                      <div className="form-text text-muted small">
-                        WhatsApp rules require explicit consent evidence (e.g., website opt-in checkbox, store loyalty card).
-                      </div>
+                        placeholder="e.g. vip, lead, festival (comma separated)"
+                        value={newContact.tag}
+                        onChange={(e) => setNewContact({ ...newContact, tag: e.target.value })}
+                      />
+                      {tags.length > 0 && (
+                        <div className="d-flex flex-wrap gap-1 mt-2">
+                          {tags.slice(0, 10).map((t) => (
+                            <button
+                              key={t.id || t.name}
+                              type="button"
+                              onClick={() => setNewContact({ ...newContact, tag: t.name })}
+                              className={`badge border text-decoration-none ${newContact.tag?.toLowerCase() === t.name.toLowerCase() ? 'bg-primary text-white border-primary' : 'bg-light text-dark border-secondary-subtle'}`}
+                              style={{ cursor: 'pointer' }}
+                            >
+                              {t.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="form-label small fw-semibold">Add to Groups (Optional)</label>
+                      {groups.length === 0 ? (
+                        <div className="form-text small text-muted">No contact groups available yet.</div>
+                      ) : (
+                        <div className="border rounded-3 p-2 bg-light" style={{ maxHeight: '140px', overflowY: 'auto' }}>
+                          {groups.map((g) => {
+                            const checked = (newContact.groupIds || []).includes(g.id);
+                            return (
+                              <label key={g.id} className="d-flex align-items-center gap-2 py-1 px-2 rounded small mb-0" style={{ cursor: 'pointer' }}>
+                                <input
+                                  type="checkbox"
+                                  className="form-check-input mt-0"
+                                  checked={checked}
+                                  onChange={() => {
+                                    const next = checked
+                                      ? newContact.groupIds.filter((id) => id !== g.id)
+                                      : [...(newContact.groupIds || []), g.id];
+                                    setNewContact({ ...newContact, groupIds: next });
+                                  }}
+                                />
+                                <span className="fw-medium text-dark">{g.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1165,7 +1227,7 @@ export default function Contacts() {
                       Cancel
                     </button>
                     <button type="submit" disabled={submitting} className="btn btn-cf-primary">
-                      {submitting ? 'Saving...' : 'Add & Verify Consent'}
+                      {submitting ? 'Saving...' : 'Save Contact'}
                     </button>
                   </div>
                 </form>
