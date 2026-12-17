@@ -317,49 +317,6 @@ export default function TeamManagement() {
                     </span>
                   </td>
                 </tr>
-
-                {/* Row 4: Agent */}
-                <tr>
-                  <td>
-                    <span className="role-pill pill-agent">Agent</span>
-                  </td>
-                  <td>
-                    <span className="perm-cell perm-limited">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                      </svg>
-                      View Only
-                    </span>
-                  </td>
-                  <td>
-                    <span className="perm-cell perm-limited">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                      </svg>
-                      View Only
-                    </span>
-                  </td>
-                  <td>
-                    <span className="perm-cell perm-denied">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                      No Access
-                    </span>
-                  </td>
-                  <td>
-                    <span className="perm-cell perm-denied">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                      No Access
-                    </span>
-                  </td>
-                </tr>
               </tbody>
             </table>
           </div>
