@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { decodeId } from '../utils/idHash';
 import { formatMessagingTier } from '../utils/whatsappFormat';
+import AiwavoHeader from '../components/AiwavoHeader';
 import {
   ResponsiveContainer,
   PieChart,
@@ -22,6 +23,8 @@ export default function WhatsAppAccountDetail() {
   const { id: rawId } = useParams();
   const id = decodeId(rawId);
   const navigate = useNavigate();
+  const outletContext = useOutletContext();
+  const onToggleSidebar = outletContext?.onToggleSidebar;
   const { user, isSuperAdmin } = useAuth();
   const canManage = isSuperAdmin ? isSuperAdmin() : (user?.role === 'superadmin' || user?.role === 'owner');
 
@@ -236,14 +239,21 @@ export default function WhatsAppAccountDetail() {
   const isConnected = account.status === 'connected';
 
   return (
-    <div>
-      {/* Back Navigation Bar */}
-      <div className="mb-3">
-        <Link to="/whatsapp" className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 shadow-xs">
-          <i className="bi bi-arrow-left"></i>
-          <span>Back to All Connected WhatsApp Numbers</span>
-        </Link>
-      </div>
+    <div className="aiwavo-dashboard-container">
+      <AiwavoHeader
+        title="WhatsApp Account Details"
+        subtitle={account.phone_number || account.display_name || 'Connected WhatsApp Business Number'}
+        onToggleSidebar={onToggleSidebar}
+      />
+
+      <div className="aiwavo-dashboard-body">
+        {/* Back Navigation Bar */}
+        <div className="mb-3">
+          <Link to="/whatsapp" className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 shadow-xs">
+            <i className="bi bi-arrow-left"></i>
+            <span>Back to All Connected WhatsApp Numbers</span>
+          </Link>
+        </div>
 
       {feedback.text && (
         <div className={`alert alert-${feedback.type} alert-dismissible fade show mb-4 shadow-sm`} role="alert">
@@ -792,6 +802,7 @@ export default function WhatsAppAccountDetail() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { encodeId, decodeId } from '../utils/idHash';
+import AiwavoHeader from '../components/AiwavoHeader';
 import {
   ResponsiveContainer,
   PieChart,
@@ -29,6 +30,8 @@ export default function ContactDetail() {
   const { id: rawId } = useParams();
   const id = decodeId(rawId);
   const navigate = useNavigate();
+  const outletContext = useOutletContext();
+  const onToggleSidebar = outletContext?.onToggleSidebar;
   const { user, isSuperAdmin } = useAuth();
   const canDelete = Boolean((isSuperAdmin && isSuperAdmin()) || user?.role === 'superadmin' || user?.role === 'owner');
 
@@ -234,7 +237,13 @@ export default function ContactDetail() {
   }
 
   return (
-    <div className="contact-detail-page pb-5">
+    <div className="aiwavo-dashboard-container">
+      <AiwavoHeader
+        title="Contact Details"
+        subtitle={data?.contact?.name || data?.contact?.phone || 'Contact Profile'}
+        onToggleSidebar={onToggleSidebar}
+      />
+      <div className="contact-detail-page aiwavo-dashboard-body pb-5">
       {/* Toast Alert */}
       {toastMsg && (
         <div
@@ -877,6 +886,7 @@ export default function ContactDetail() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
