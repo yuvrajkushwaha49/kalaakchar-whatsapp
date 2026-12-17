@@ -33,9 +33,12 @@ export default function AdminBusinessDetail() {
   const [newPassword, setNewPassword] = useState('');
   const [resettingPass, setResettingPass] = useState(false);
 
-  // Number Matrix Pre-Approval State
+  // Number Matrix Pre-Approval & Limit Controls
   const [newAllowedNumber, setNewAllowedNumber] = useState('');
   const [savingAllowedNumbers, setSavingAllowedNumbers] = useState(false);
+  const [maxNumbersInput, setMaxNumbersInput] = useState('');
+  const [enforceMatrix, setEnforceMatrix] = useState(true);
+  const [savingNumberPolicy, setSavingNumberPolicy] = useState(false);
 
   const fetchTenantDetail = async () => {
     try {
@@ -54,6 +57,8 @@ export default function AdminBusinessDetail() {
           status: b.status || 'active',
           allowedNumbersInput: Array.isArray(b.allowed_phone_numbers) ? b.allowed_phone_numbers.join(', ') : ''
         });
+        setMaxNumbersInput(b.max_whatsapp_numbers !== null && b.max_whatsapp_numbers !== undefined ? String(b.max_whatsapp_numbers) : '');
+        setEnforceMatrix(b.enforce_number_matrix === undefined || b.enforce_number_matrix === null ? true : Boolean(b.enforce_number_matrix));
       }
       if (resPlans.data?.success) {
         setPlans(resPlans.data.data);
@@ -190,6 +195,58 @@ export default function AdminBusinessDetail() {
       });
     } finally {
       setSavingAllowedNumbers(false);
+    }
+  };
+
+  const handleToggleNumberMatrix = async () => {
+    const nextVal = !enforceMatrix;
+    try {
+      setSavingNumberPolicy(true);
+      await api.patch(`/admin/businesses/${id}`, {
+        enforce_number_matrix: nextVal
+      });
+      setEnforceMatrix(nextVal);
+      setFeedback({
+        type: 'success',
+        text: nextVal
+          ? 'Number Matrix ON: Only pre-approved numbers can be connected by this business.'
+          : 'Number Matrix OFF: This business can connect any verified WhatsApp number up to its max limit.'
+      });
+      await fetchTenantDetail();
+    } catch (err) {
+      setFeedback({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to update Number Matrix setting.'
+      });
+    } finally {
+      setSavingNumberPolicy(false);
+    }
+  };
+
+  const handleSaveMaxNumbers = async (e, resetToDefault = false) => {
+    if (e) e.preventDefault();
+    try {
+      setSavingNumberPolicy(true);
+      const val = resetToDefault || !String(maxNumbersInput).trim()
+        ? null
+        : Math.max(1, parseInt(maxNumbersInput, 10) || 1);
+      await api.patch(`/admin/businesses/${id}`, {
+        max_whatsapp_numbers: val
+      });
+      setFeedback({
+        type: 'success',
+        text: val === null
+          ? 'WhatsApp number limit reset to Subscription Plan default.'
+          : `Max WhatsApp numbers limit set to ${val} for this business.`
+      });
+      await fetchTenantDetail();
+    } catch (err) {
+      setFeedback({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to update max WhatsApp numbers limit.'
+      });
+    } finally {
+      setSavingNumberPolicy(false);
     }
   };
 
@@ -589,49 +646,111 @@ export default function AdminBusinessDetail() {
                 </div>
               </div>
 
-              {/* Pre-Approved / Allowed Numbers (Number Matrix) */}
-              <div className="mt-4">
-                <span className="tenant-info-label d-block mb-2">Allowed / Pre-Approved Phone Numbers (Number Matrix)</span>
-                <form className="d-flex gap-2 mb-3" onSubmit={handleAddAllowedNumber}>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm"
-                    placeholder="Enter Phone Number or ID (e.g. +919876543210)"
-                    value={newAllowedNumber}
-                    onChange={(e) => setNewAllowedNumber(e.target.value)}
-                    disabled={savingAllowedNumbers}
-                  />
+              {/* WhatsApp Number Limit & Number Matrix Governance */}
+              <div className="mt-4 p-3 rounded-3 border bg-light">
+                <div className="d-flex align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
+                  <div>
+                    <div className="fw-bold text-dark small">Number Matrix Restriction</div>
+                    <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                      {enforceMatrix
+                        ? 'ON — Client can only connect pre-approved numbers listed below.'
+                        : 'OFF — Client can connect any verified number up to their max limit.'}
+                    </div>
+                  </div>
+                  <div className="form-check form-switch m-0">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      role="switch"
+                      id="overviewMatrixToggle"
+                      style={{ width: '2.6rem', height: '1.35rem', cursor: 'pointer' }}
+                      checked={enforceMatrix}
+                      disabled={savingNumberPolicy}
+                      onChange={handleToggleNumberMatrix}
+                    />
+                  </div>
+                </div>
+
+                <form className="d-flex align-items-end gap-2 flex-wrap" onSubmit={(e) => handleSaveMaxNumbers(e, false)}>
+                  <div className="flex-grow-1" style={{ minWidth: '180px' }}>
+                    <label className="tenant-info-label d-block mb-1">
+                      Max WhatsApp Numbers Allowed
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="form-control form-control-sm"
+                      placeholder={`Plan default (${subscription?.max_whatsapp_numbers || 1})`}
+                      value={maxNumbersInput}
+                      onChange={(e) => setMaxNumbersInput(e.target.value)}
+                      disabled={savingNumberPolicy}
+                    />
+                  </div>
                   <button
                     type="submit"
-                    className="btn btn-success btn-sm text-nowrap"
-                    disabled={savingAllowedNumbers || !newAllowedNumber.trim()}
+                    className="btn btn-primary btn-sm text-nowrap"
+                    disabled={savingNumberPolicy}
                   >
-                    <i className="bi bi-plus-lg me-1"></i>
-                    {savingAllowedNumbers ? 'Adding...' : 'Add Number'}
+                    {savingNumberPolicy ? 'Saving...' : 'Save Limit'}
                   </button>
+                  {maxNumbersInput !== '' && (
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary btn-sm text-nowrap"
+                      disabled={savingNumberPolicy}
+                      onClick={() => handleSaveMaxNumbers(null, true)}
+                    >
+                      Plan Default
+                    </button>
+                  )}
                 </form>
-                {(!business.allowed_phone_numbers || business.allowed_phone_numbers.length === 0) ? (
-                  <span className="text-muted small">No specific number restriction configured (Any verified number allowed).</span>
-                ) : (
-                  <div className="d-flex flex-wrap gap-2">
-                    {business.allowed_phone_numbers.map((num, idx) => (
-                      <span key={idx} className="tenant-number-pill d-inline-flex align-items-center gap-2">
-                        <i className="bi bi-shield-lock-fill text-success"></i>
-                        <span>{num}</span>
-                        <button
-                          type="button"
-                          className="btn btn-link btn-sm p-0 text-danger lh-1"
-                          title={`Remove ${num}`}
-                          disabled={savingAllowedNumbers}
-                          onClick={() => handleRemoveAllowedNumber(num)}
-                        >
-                          <i className="bi bi-x-circle-fill"></i>
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
+
+              {/* Pre-Approved / Allowed Numbers (Number Matrix) */}
+              {enforceMatrix && (
+                <div className="mt-4">
+                  <span className="tenant-info-label d-block mb-2">Allowed / Pre-Approved Phone Numbers (Number Matrix)</span>
+                  <form className="d-flex gap-2 mb-3" onSubmit={handleAddAllowedNumber}>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      placeholder="Enter Phone Number or ID (e.g. +919876543210)"
+                      value={newAllowedNumber}
+                      onChange={(e) => setNewAllowedNumber(e.target.value)}
+                      disabled={savingAllowedNumbers}
+                    />
+                    <button
+                      type="submit"
+                      className="btn btn-success btn-sm text-nowrap"
+                      disabled={savingAllowedNumbers || !newAllowedNumber.trim()}
+                    >
+                      <i className="bi bi-plus-lg me-1"></i>
+                      {savingAllowedNumbers ? 'Adding...' : 'Add Number'}
+                    </button>
+                  </form>
+                  {(!business.allowed_phone_numbers || business.allowed_phone_numbers.length === 0) ? (
+                    <span className="text-muted small">No numbers added yet. Add a number above or turn OFF Number Matrix to allow any number.</span>
+                  ) : (
+                    <div className="d-flex flex-wrap gap-2">
+                      {business.allowed_phone_numbers.map((num, idx) => (
+                        <span key={idx} className="tenant-number-pill d-inline-flex align-items-center gap-2">
+                          <i className="bi bi-shield-lock-fill text-success"></i>
+                          <span>{num}</span>
+                          <button
+                            type="button"
+                            className="btn btn-link btn-sm p-0 text-danger lh-1"
+                            title={`Remove ${num}`}
+                            disabled={savingAllowedNumbers}
+                            onClick={() => handleRemoveAllowedNumber(num)}
+                          >
+                            <i className="bi bi-x-circle-fill"></i>
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -715,47 +834,92 @@ export default function AdminBusinessDetail() {
             <div className="tenant-card-header">
               <h2 className="tenant-card-title">
                 <i className="bi bi-diagram-3-fill text-primary"></i>
-                <span>Pre-Approved Number Matrix ({(business.allowed_phone_numbers || []).length})</span>
+                <span>Number Matrix &amp; Max Limit ({whatsappAccounts.length} / {business.max_whatsapp_numbers || subscription?.max_whatsapp_numbers || 1} Used)</span>
               </h2>
+              <div className="d-flex align-items-center gap-2">
+                <span className="small fw-semibold text-secondary">Number Matrix:</span>
+                <div className="form-check form-switch m-0">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    role="switch"
+                    id="tabMatrixToggle"
+                    style={{ width: '2.5rem', height: '1.3rem', cursor: 'pointer' }}
+                    checked={enforceMatrix}
+                    disabled={savingNumberPolicy}
+                    onChange={handleToggleNumberMatrix}
+                  />
+                </div>
+                <span className={`badge ${enforceMatrix ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
+                  {enforceMatrix ? 'ON' : 'OFF'}
+                </span>
+              </div>
             </div>
-            <form className="d-flex gap-2 mb-3" onSubmit={handleAddAllowedNumber}>
+
+            <form className="d-flex align-items-center gap-2 mb-3 flex-wrap" onSubmit={(e) => handleSaveMaxNumbers(e, false)}>
+              <label className="small fw-semibold text-dark mb-0">Max Numbers Allowed:</label>
               <input
-                type="text"
+                type="number"
+                min="1"
                 className="form-control form-control-sm"
-                style={{ maxWidth: '360px' }}
-                placeholder="Enter Phone Number or ID (e.g. +919876543210)"
-                value={newAllowedNumber}
-                onChange={(e) => setNewAllowedNumber(e.target.value)}
-                disabled={savingAllowedNumbers}
+                style={{ maxWidth: '150px' }}
+                placeholder={`Default (${subscription?.max_whatsapp_numbers || 1})`}
+                value={maxNumbersInput}
+                onChange={(e) => setMaxNumbersInput(e.target.value)}
+                disabled={savingNumberPolicy}
               />
-              <button
-                type="submit"
-                className="btn btn-success btn-sm text-nowrap"
-                disabled={savingAllowedNumbers || !newAllowedNumber.trim()}
-              >
-                <i className="bi bi-plus-lg me-1"></i>
-                {savingAllowedNumbers ? 'Adding...' : 'Add Number'}
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingNumberPolicy}>
+                {savingNumberPolicy ? 'Saving...' : 'Save Limit'}
               </button>
             </form>
-            {(!business.allowed_phone_numbers || business.allowed_phone_numbers.length === 0) ? (
-              <span className="text-muted small">No numbers pre-approved in Number Matrix yet.</span>
+
+            {enforceMatrix ? (
+              <>
+                <form className="d-flex gap-2 mb-3" onSubmit={handleAddAllowedNumber}>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    style={{ maxWidth: '360px' }}
+                    placeholder="Enter Phone Number or ID (e.g. +919876543210)"
+                    value={newAllowedNumber}
+                    onChange={(e) => setNewAllowedNumber(e.target.value)}
+                    disabled={savingAllowedNumbers}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-success btn-sm text-nowrap"
+                    disabled={savingAllowedNumbers || !newAllowedNumber.trim()}
+                  >
+                    <i className="bi bi-plus-lg me-1"></i>
+                    {savingAllowedNumbers ? 'Adding...' : 'Add Number'}
+                  </button>
+                </form>
+                {(!business.allowed_phone_numbers || business.allowed_phone_numbers.length === 0) ? (
+                  <span className="text-muted small">No numbers pre-approved in Number Matrix yet.</span>
+                ) : (
+                  <div className="d-flex flex-wrap gap-2">
+                    {business.allowed_phone_numbers.map((num, idx) => (
+                      <span key={idx} className="tenant-number-pill d-inline-flex align-items-center gap-2">
+                        <i className="bi bi-shield-lock-fill text-success"></i>
+                        <span>{num}</span>
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-0 text-danger lh-1"
+                          title={`Remove ${num}`}
+                          disabled={savingAllowedNumbers}
+                          onClick={() => handleRemoveAllowedNumber(num)}
+                        >
+                          <i className="bi bi-x-circle-fill"></i>
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
-              <div className="d-flex flex-wrap gap-2">
-                {business.allowed_phone_numbers.map((num, idx) => (
-                  <span key={idx} className="tenant-number-pill d-inline-flex align-items-center gap-2">
-                    <i className="bi bi-shield-lock-fill text-success"></i>
-                    <span>{num}</span>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 text-danger lh-1"
-                      title={`Remove ${num}`}
-                      disabled={savingAllowedNumbers}
-                      onClick={() => handleRemoveAllowedNumber(num)}
-                    >
-                      <i className="bi bi-x-circle-fill"></i>
-                    </button>
-                  </span>
-                ))}
+              <div className="alert alert-info py-2 px-3 small mb-0">
+                <i className="bi bi-info-circle me-1"></i>
+                Number Matrix is currently <strong>OFF</strong> for this business — they can connect any verified WhatsApp number up to their max limit ({business.max_whatsapp_numbers || subscription?.max_whatsapp_numbers || 1}).
               </div>
             )}
           </div>

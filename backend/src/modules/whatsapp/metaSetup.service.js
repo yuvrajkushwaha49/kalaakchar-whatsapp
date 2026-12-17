@@ -336,23 +336,37 @@ export async function checkClientReadiness(businessId) {
   const numBusinessId = Number(businessId);
 
   let allowedList = [];
+  let enforceNumberMatrix = true;
+  let maxWhatsappNumbers = null;
   if (isUsingFallback()) {
     const store = getMemoryStore();
     const biz = (store.businesses || []).find(b => b.id === numBusinessId);
     if (biz?.allowed_phone_numbers) {
       try { allowedList = JSON.parse(biz.allowed_phone_numbers); } catch (_) { allowedList = String(biz.allowed_phone_numbers).split(',').map(s => s.trim()).filter(Boolean); }
     }
+    if (biz && biz.enforce_number_matrix !== undefined && biz.enforce_number_matrix !== null) {
+      enforceNumberMatrix = Boolean(Number(biz.enforce_number_matrix));
+    }
+    if (biz?.max_whatsapp_numbers) {
+      maxWhatsappNumbers = Number(biz.max_whatsapp_numbers);
+    }
   } else {
     try {
-      const bizRows = await executeQuery('SELECT allowed_phone_numbers FROM businesses WHERE id = ?', [numBusinessId]);
+      const bizRows = await executeQuery('SELECT allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix FROM businesses WHERE id = ?', [numBusinessId]);
       const rawAllowed = bizRows?.[0]?.allowed_phone_numbers;
       if (rawAllowed) {
         try { allowedList = typeof rawAllowed === 'string' ? JSON.parse(rawAllowed) : rawAllowed; } catch (_) { allowedList = String(rawAllowed).split(',').map(s => s.trim()).filter(Boolean); }
       }
+      if (bizRows?.[0]?.enforce_number_matrix !== undefined && bizRows?.[0]?.enforce_number_matrix !== null) {
+        enforceNumberMatrix = Boolean(Number(bizRows[0].enforce_number_matrix));
+      }
+      if (bizRows?.[0]?.max_whatsapp_numbers) {
+        maxWhatsappNumbers = Number(bizRows[0].max_whatsapp_numbers);
+      }
     } catch (_) {}
   }
 
-  const hasAllocatedNumbers = Array.isArray(allowedList) && allowedList.length > 0;
+  const hasAllocatedNumbers = !enforceNumberMatrix || (Array.isArray(allowedList) && allowedList.length > 0);
   const appId = platformReadiness.appId || platformReadiness.metaAppId || platformReadiness.platformApp?.appId;
   const configId = platformReadiness.configId || platformReadiness.embeddedSignupConfigId || platformReadiness.platformApp?.configId;
 
@@ -364,6 +378,8 @@ export async function checkClientReadiness(businessId) {
     configId,
     embeddedSignupConfigId: configId,
     hasAllocatedNumbers,
+    enforceNumberMatrix,
+    maxWhatsappNumbers,
     allowedPhoneNumbers: allowedList,
     allocationWarning: !hasAllocatedNumbers
       ? 'No WhatsApp numbers have been allocated to this business by the Super Admin in the Number Allocation & Approval Matrix. Please allocate an approved phone number first before connecting.'

@@ -572,7 +572,12 @@ export async function getBusinessDetail(businessId) {
     }
 
     return {
-      business: { ...biz, allowed_phone_numbers: allowed },
+      business: {
+      ...biz,
+      allowed_phone_numbers: allowed,
+      max_whatsapp_numbers: biz.max_whatsapp_numbers ?? null,
+      enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? true : Boolean(Number(biz.enforce_number_matrix))
+    },
       owner,
       users,
       subscription: sub ? {
@@ -698,7 +703,12 @@ export async function getBusinessDetail(businessId) {
   } catch (_) {}
 
   return {
-    business: { ...biz, allowed_phone_numbers: allowed },
+    business: {
+      ...biz,
+      allowed_phone_numbers: allowed,
+      max_whatsapp_numbers: biz.max_whatsapp_numbers ?? null,
+      enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? true : Boolean(Number(biz.enforce_number_matrix))
+    },
     owner,
     users: users || [],
     subscription,
@@ -716,7 +726,7 @@ export async function getBusinessDetail(businessId) {
 /**
  * Super Admin: Update Business Governance Settings (name, timezone, status, allowed numbers)
  */
-export async function updateBusinessGovernance(businessId, { name, timezone, status, allowed_phone_numbers }) {
+export async function updateBusinessGovernance(businessId, { name, timezone, status, allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix }) {
   const bId = Number(businessId);
   if (isUsingFallback()) {
     const store = getMemoryStore();
@@ -726,6 +736,13 @@ export async function updateBusinessGovernance(businessId, { name, timezone, sta
     if (timezone) b.timezone = timezone;
     if (status) b.status = status;
     if (allowed_phone_numbers !== undefined) b.allowed_phone_numbers = allowed_phone_numbers;
+    if (max_whatsapp_numbers !== undefined) {
+      b.max_whatsapp_numbers = max_whatsapp_numbers === null || max_whatsapp_numbers === '' ? null : Math.max(1, parseInt(max_whatsapp_numbers, 10) || 1);
+    }
+    if (enforce_number_matrix !== undefined) {
+      b.enforce_number_matrix = Boolean(enforce_number_matrix);
+    }
+    saveMemoryStore();
     return getBusinessDetail(bId);
   }
 
@@ -737,6 +754,17 @@ export async function updateBusinessGovernance(businessId, { name, timezone, sta
   if (allowed_phone_numbers !== undefined) {
     updates.push('allowed_phone_numbers = ?');
     params.push(JSON.stringify(allowed_phone_numbers));
+  }
+  if (max_whatsapp_numbers !== undefined) {
+    const parsedMax = max_whatsapp_numbers === null || max_whatsapp_numbers === ''
+      ? null
+      : Math.max(1, parseInt(max_whatsapp_numbers, 10) || 1);
+    updates.push('max_whatsapp_numbers = ?');
+    params.push(parsedMax);
+  }
+  if (enforce_number_matrix !== undefined) {
+    updates.push('enforce_number_matrix = ?');
+    params.push(enforce_number_matrix ? 1 : 0);
   }
 
   if (updates.length > 0) {

@@ -63,6 +63,74 @@ export function isNumberAllocatedToTenant(candidateId, candidatePhone, allowedLi
 }
 
 /**
+ * Resolve per-business WhatsApp number governance: allowed list, matrix toggle, and max number limit
+ */
+async function getBusinessNumberGovernance(businessId) {
+  const numBizId = Number(businessId);
+  let allowedList = [];
+  let enforceNumberMatrix = true;
+  let maxWhatsappNumbers = null;
+  let currentAccountCount = 0;
+
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    const biz = (store.businesses || []).find(b => b.id === numBizId);
+    if (biz?.allowed_phone_numbers) {
+      try { allowedList = typeof biz.allowed_phone_numbers === 'string' ? JSON.parse(biz.allowed_phone_numbers) : biz.allowed_phone_numbers; } catch (_) { allowedList = String(biz.allowed_phone_numbers).split(',').map(s => s.trim()).filter(Boolean); }
+    }
+    if (biz && biz.enforce_number_matrix !== undefined && biz.enforce_number_matrix !== null) {
+      enforceNumberMatrix = Boolean(Number(biz.enforce_number_matrix));
+    }
+    if (biz?.max_whatsapp_numbers) {
+      maxWhatsappNumbers = Number(biz.max_whatsapp_numbers);
+    } else {
+      const sub = (store.subscriptions || []).find(s => Number(s.business_id) === numBizId);
+      const plan = sub ? (store.subscription_plans || []).find(p => p.id === sub.plan_id) : null;
+      maxWhatsappNumbers = plan?.max_whatsapp_numbers || 1;
+    }
+    currentAccountCount = (store.whatsapp_accounts || []).filter(a => Number(a.business_id) === numBizId).length;
+  } else {
+    const bizRows = await executeQuery(
+      'SELECT allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix FROM businesses WHERE id = ? LIMIT 1',
+      [numBizId]
+    );
+    const row = bizRows?.[0];
+    if (row?.allowed_phone_numbers) {
+      try { allowedList = typeof row.allowed_phone_numbers === 'string' ? JSON.parse(row.allowed_phone_numbers) : row.allowed_phone_numbers; } catch (_) { allowedList = String(row.allowed_phone_numbers).split(',').map(s => s.trim()).filter(Boolean); }
+    }
+    if (row && row.enforce_number_matrix !== undefined && row.enforce_number_matrix !== null) {
+      enforceNumberMatrix = Boolean(Number(row.enforce_number_matrix));
+    }
+    if (row?.max_whatsapp_numbers) {
+      maxWhatsappNumbers = Number(row.max_whatsapp_numbers);
+    } else {
+      try {
+        const subRows = await executeQuery(
+          `SELECT p.max_whatsapp_numbers
+           FROM subscriptions s
+           JOIN subscription_plans p ON s.plan_id = p.id
+           WHERE s.business_id = ? AND s.status = 'active'
+           ORDER BY s.id DESC LIMIT 1`,
+          [numBizId]
+        );
+        maxWhatsappNumbers = Number(subRows?.[0]?.max_whatsapp_numbers || 1);
+      } catch (_) {
+        maxWhatsappNumbers = 1;
+      }
+    }
+    const cntRows = await executeQuery('SELECT COUNT(*) as cnt FROM whatsapp_accounts WHERE business_id = ?', [numBizId]);
+    currentAccountCount = Number(cntRows?.[0]?.cnt || 0);
+  }
+
+  return {
+    allowedList: Array.isArray(allowedList) ? allowedList : [],
+    enforceNumberMatrix,
+    maxWhatsappNumbers: Math.max(1, Number(maxWhatsappNumbers) || 1),
+    currentAccountCount
+  };
+}
+
+/**
  * Complete Meta Embedded Signup Onboarding
  * 1. Exchanges OAuth Code for System/User Access Token
  * 2. Fetches WABA & Phone details from Meta Graph API
@@ -214,30 +282,33 @@ export async function completeEmbeddedSignup(businessId, payload = {}) {
   const displayName = phoneDetails.verified_name || phoneDetails.display_phone_number || businessName || 'Official WhatsApp Account';
   const phoneNumber = phoneDetails.display_phone_number || (targetPhoneId ? `+${targetPhoneId}` : 'Verified WhatsApp Account');
 
-  // Security Gate: Verify this WhatsApp number is allocated to this business in the Super Admin Number Allocation Matrix
-  let allowedList = [];
-  if (isUsingFallback()) {
-    const store = getMemoryStore();
-    const biz = (store.businesses || []).find(b => b.id === numBusinessId);
-    if (biz?.allowed_phone_numbers) {
-      try { allowedList = JSON.parse(biz.allowed_phone_numbers); } catch (_) { allowedList = String(biz.allowed_phone_numbers).split(',').map(s => s.trim()).filter(Boolean); }
-    }
-  } else {
-    const bizRows = await executeQuery('SELECT allowed_phone_numbers FROM businesses WHERE id = ?', [numBusinessId]);
-    const rawAllowed = bizRows?.[0]?.allowed_phone_numbers;
-    if (rawAllowed) {
-      try { allowedList = JSON.parse(rawAllowed); } catch (_) { allowedList = String(rawAllowed).split(',').map(s => s.trim()).filter(Boolean); }
+  // Security Gate: Verify Number Matrix & Max WhatsApp Number Limit for this business
+  const gov = await getBusinessNumberGovernance(numBusinessId);
+
+  if (gov.enforceNumberMatrix) {
+    const hasAllocatedNumbers = gov.allowedList.length > 0;
+    const isAllowed = hasAllocatedNumbers && isNumberAllocatedToTenant(targetPhoneId, phoneNumber, gov.allowedList);
+
+    if (!isAllowed) {
+      const errMsg = !hasAllocatedNumbers
+        ? 'No WhatsApp numbers have been allocated to your business by the Super Admin in the Number Allocation & Approval Matrix. Please contact your Super Admin to allocate this number first.'
+        : `The WhatsApp phone number (${phoneNumber}) has not been allocated to your business by the Super Admin in the Number Allocation & Approval Matrix.`;
+      const err = new Error(errMsg);
+      err.statusCode = 403;
+      throw err;
     }
   }
 
-  const hasAllocatedNumbers = Array.isArray(allowedList) && allowedList.length > 0;
-  const isAllowed = hasAllocatedNumbers && isNumberAllocatedToTenant(targetPhoneId, phoneNumber, allowedList);
-
-  if (!isAllowed) {
-    const errMsg = !hasAllocatedNumbers
-      ? 'No WhatsApp numbers have been allocated to your business by the Super Admin in the Number Allocation & Approval Matrix. Please contact your Super Admin to allocate this number first.'
-      : `The WhatsApp phone number (${phoneNumber}) has not been allocated to your business by the Super Admin in the Number Allocation & Approval Matrix.`;
-    const err = new Error(errMsg);
+  // Enforce Max WhatsApp Numbers limit (only when adding a new phone_number_id)
+  let alreadyExistsForTenant = false;
+  if (targetPhoneId) {
+    const existingRows = isUsingFallback()
+      ? (getMemoryStore().whatsapp_accounts || []).filter(a => Number(a.business_id) === numBusinessId && String(a.phone_number_id) === String(targetPhoneId))
+      : await executeQuery('SELECT id FROM whatsapp_accounts WHERE business_id = ? AND phone_number_id = ? LIMIT 1', [numBusinessId, targetPhoneId]);
+    alreadyExistsForTenant = existingRows.length > 0;
+  }
+  if (!alreadyExistsForTenant && gov.currentAccountCount >= gov.maxWhatsappNumbers) {
+    const err = new Error(`Maximum WhatsApp number limit (${gov.maxWhatsappNumbers}) reached for this workspace. Contact your Super Admin to increase the limit.`);
     err.statusCode = 403;
     throw err;
   }
@@ -2284,29 +2355,9 @@ export async function discoverSystemUserAccounts(businessId, payload = {}, reque
     otherAccounts = (allAccounts || []).filter(a => a.business_id && a.business_id !== numBusinessId);
   }
 
-  // 3. Fetch SuperAdmin pre-approved allowed_phone_numbers for this business
-  let allowedList = [];
-  if (isUsingFallback()) {
-    const store = getMemoryStore();
-    const biz = (store.businesses || []).find(b => b.id === numBusinessId);
-    if (biz?.allowed_phone_numbers) {
-      try {
-        allowedList = typeof biz.allowed_phone_numbers === 'string' ? JSON.parse(biz.allowed_phone_numbers) : biz.allowed_phone_numbers;
-      } catch (_) {
-        allowedList = String(biz.allowed_phone_numbers).split(',').map(s => s.trim()).filter(Boolean);
-      }
-    }
-  } else {
-    const bizRows = await executeQuery('SELECT allowed_phone_numbers FROM businesses WHERE id = ?', [numBusinessId]);
-    const rawAllowed = bizRows?.[0]?.allowed_phone_numbers;
-    if (rawAllowed) {
-      try {
-        allowedList = typeof rawAllowed === 'string' ? JSON.parse(rawAllowed) : rawAllowed;
-      } catch (_) {
-        allowedList = String(rawAllowed).split(',').map(s => s.trim()).filter(Boolean);
-      }
-    }
-  }
+  // 3. Fetch SuperAdmin pre-approved allowed_phone_numbers & enforce_number_matrix toggle
+  const gov = await getBusinessNumberGovernance(numBusinessId);
+  const allowedList = gov.allowedList;
 
   const existingPhoneMap = new Map();
   for (const acc of tenantAccounts) {
@@ -2342,6 +2393,11 @@ export async function discoverSystemUserAccounts(businessId, payload = {}, reque
 
     // If account already exists and is active, it is allowed!
     if (myExisting && myExisting.admin_status !== 'DEACTIVE') {
+      return true;
+    }
+
+    // If Number Matrix restriction is OFF for this business, allow any unallocated number
+    if (!gov.enforceNumberMatrix) {
       return true;
     }
 
@@ -2436,23 +2492,10 @@ export async function bulkConnectSystemUserAccounts(businessId, payload = {}, re
     throw err;
   }
 
-  // Security gate: strictly verify that selected numbers are allocated to this business in the Super Admin Number Allocation Matrix
+  // Security gate: check enforce_number_matrix toggle & max_whatsapp_numbers limit
   await ensureAllowedNumbersColumn();
-
-  let allowedList = [];
-  if (isUsingFallback()) {
-    const store = getMemoryStore();
-    const biz = (store.businesses || []).find(b => b.id === numBusinessId);
-    if (biz?.allowed_phone_numbers) {
-      try { allowedList = JSON.parse(biz.allowed_phone_numbers); } catch (_) { allowedList = String(biz.allowed_phone_numbers).split(',').map(s => s.trim()).filter(Boolean); }
-    }
-  } else {
-    const bizRows = await executeQuery('SELECT allowed_phone_numbers FROM businesses WHERE id = ?', [numBusinessId]);
-    const rawAllowed = bizRows?.[0]?.allowed_phone_numbers;
-    if (rawAllowed) {
-      try { allowedList = JSON.parse(rawAllowed); } catch (_) { allowedList = String(rawAllowed).split(',').map(s => s.trim()).filter(Boolean); }
-    }
-  }
+  const gov = await getBusinessNumberGovernance(numBusinessId);
+  const allowedList = gov.allowedList;
 
   let tenantAccounts = [];
   let otherAccounts = [];
@@ -2488,6 +2531,7 @@ export async function bulkConnectSystemUserAccounts(businessId, payload = {}, re
     });
     if (myExisting && myExisting.admin_status === 'DEACTIVE') return false;
     if (myExisting && myExisting.admin_status !== 'DEACTIVE') return true;
+    if (!gov.enforceNumberMatrix) return true;
 
     return isNumberAllocatedToTenant(idStr, candPhone, allowedList);
   };
@@ -2500,6 +2544,19 @@ export async function bulkConnectSystemUserAccounts(businessId, payload = {}, re
       ? 'No WhatsApp numbers have been allocated to this business by the Super Admin in the Number Allocation & Approval Matrix. Please allocate an approved number first.'
       : `WhatsApp number ${rejectedPhone} is not allocated to this business in the Super Admin Number Allocation Matrix.`;
     const err = new Error(errMsg);
+    err.statusCode = 403;
+    throw err;
+  }
+
+  // Enforce Max WhatsApp Numbers Limit
+  const newPhonesCount = selectedPhones.filter(p => {
+    const pid = String(p.phoneNumberId || p.id || '');
+    return !tenantAccounts.some(ta => String(ta.phone_number_id) === pid);
+  }).length;
+  if (tenantAccounts.length + newPhonesCount > gov.maxWhatsappNumbers) {
+    const err = new Error(
+      `Maximum WhatsApp number limit (${gov.maxWhatsappNumbers}) exceeded. Currently connected: ${tenantAccounts.length}. Contact your Super Admin to increase the limit.`
+    );
     err.statusCode = 403;
     throw err;
   }
