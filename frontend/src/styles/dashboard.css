@@ -15712,3 +15712,71 @@ body .wbp-card {
 body .wa-actions-row-1 {
   grid-template-columns: repeat(3, 1fr);
 }
+
+/* =========================================================
+   LEFT SIDEBAR WAVE BACKGROUND & DARK GLASS THEME
+   ========================================================= */
+body .sidebar {
+  background-color: #02081a;
+  background-image: url('../assets/sidebar-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: #e2e8f0;
+  border-right: 1px solid rgba(56, 189, 248, 0.18);
+}
+
+body .sidebar-brand {
+  background: rgba(2, 8, 26, 0.35);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+body .sidebar-brand-logo-full {
+  background: rgba(255, 255, 255, 0.94);
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+
+body .sidebar-close-btn {
+  color: #cbd5e1;
+}
+
+body .sidebar-link {
+  color: #cbd5e1;
+}
+
+body .sidebar-link:hover {
+  background: rgba(56, 189, 248, 0.14);
+  color: #ffffff;
+}
+
+body .sidebar-link.active {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.32) 0%, rgba(37, 99, 235, 0.18) 100%);
+  color: #ffffff;
+  border-left: 3px solid #38bdf8;
+}
+
+body .sidebar-link.active .sidebar-link-icon-wrap,
+body .sidebar-link:hover .sidebar-link-icon-wrap {
+  color: #38bdf8;
+}
+
+body .sidebar-pro-card {
+  background: rgba(10, 20, 48, 0.68);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: #f8fafc;
+}
+
+body .sidebar-pro-header {
+  color: #f8fafc;
+}
+
+body .sidebar-pro-valid,
+body .sidebar-pro-text {
+  color: #94a3b8;
+}
+
+body .sidebar-pro-progress-bg {
+  background: rgba(148, 163, 184, 0.22);
+}
