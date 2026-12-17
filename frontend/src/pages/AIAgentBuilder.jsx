@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
@@ -29,6 +29,9 @@ export default function AIAgentBuilder() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState('');
   const [creatingAgent, setCreatingAgent] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  const recognitionRef = useRef(null);
   const [createForm, setCreateForm] = useState({
     description: '',
     website: '',
@@ -100,6 +103,93 @@ export default function AIAgentBuilder() {
       }));
     }
   }, [selectedAgent]);
+
+  useEffect(() => {
+    if (!showCreateModal) {
+      stopVoiceInput();
+      return;
+    }
+    const onKeyDown = (e) => {
+      if (e.ctrlKey && e.shiftKey && e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        startVoiceInput();
+      }
+    };
+    const onKeyUp = (e) => {
+      if (e.code === 'Space' && isListening) {
+        stopVoiceInput();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [showCreateModal, isListening]);
+
+  function startVoiceInput() {
+    setVoiceError('');
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError('Voice input is not supported in this browser. Please use Chrome or Edge.');
+      return;
+    }
+    if (isListening && recognitionRef.current) return;
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = true;
+      recognition.continuous = true;
+
+      let finalTranscript = '';
+      recognition.onstart = () => setIsListening(true);
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript + ' ';
+            setCreateForm(prev => ({
+              ...prev,
+              description: (prev.description ? prev.description.trimEnd() + ' ' : '') + transcript.trim()
+            }));
+          } else {
+            interim += transcript;
+          }
+        }
+      };
+      recognition.onerror = (err) => {
+        setIsListening(false);
+        if (err.error === 'not-allowed') {
+          setVoiceError('Microphone permission denied. Please allow mic access in browser settings.');
+        } else if (err.error !== 'aborted') {
+          setVoiceError(`Voice input error: ${err.error}`);
+        }
+      };
+      recognition.onend = () => {
+        setIsListening(false);
+        recognitionRef.current = null;
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      setIsListening(false);
+      setVoiceError('Unable to start microphone.');
+    }
+  }
+
+  function stopVoiceInput() {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (_) {}
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  }
 
   async function loadInitial() {
     setLoading(true);
@@ -1099,13 +1189,30 @@ export default function AIAgentBuilder() {
                   <div className="mb-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <label className="form-label small fw-bold mb-0 text-dark">Describe your agent</label>
-                      <span
-                        className="badge rounded-pill px-2 py-1 fw-semibold"
-                        style={{ background: 'var(--brand-tint, #EFF6FF)', color: 'var(--brand-primary, #0066FF)', fontSize: 11 }}
+                      <button
+                        type="button"
+                        onMouseDown={startVoiceInput}
+                        onMouseUp={stopVoiceInput}
+                        onMouseLeave={() => { if (isListening) stopVoiceInput(); }}
+                        onTouchStart={(e) => { e.preventDefault(); startVoiceInput(); }}
+                        onTouchEnd={(e) => { e.preventDefault(); stopVoiceInput(); }}
+                        title="Hold to speak or press Ctrl+Shift+Space"
+                        className="btn btn-sm rounded-pill px-2 py-1 fw-semibold border-0"
+                        style={{
+                          background: isListening ? '#FEE2E2' : 'var(--brand-tint, #EFF6FF)',
+                          color: isListening ? '#DC2626' : 'var(--brand-primary, #0066FF)',
+                          fontSize: 11
+                        }}
                       >
-                        <i className="bi bi-mic-fill me-1"></i>Hold to talk
-                      </span>
+                        <i className={`bi ${isListening ? 'bi-record-circle-fill' : 'bi-mic-fill'} me-1`}></i>
+                        {isListening ? 'Listening... Release to stop' : 'Hold to talk'}
+                      </button>
                     </div>
+                    {voiceError && (
+                      <div className="text-danger small mb-1" style={{ fontSize: 11.5 }}>
+                        <i className="bi bi-exclamation-circle me-1"></i>{voiceError}
+                      </div>
+                    )}
                     <textarea
                       className="form-control rounded-3"
                       rows={3}
