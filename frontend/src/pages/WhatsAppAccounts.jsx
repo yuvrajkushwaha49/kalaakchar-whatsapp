@@ -878,92 +878,10 @@ export default function WhatsAppAccounts() {
                           <span className="wa-status-dot"></span>
                           <span>{isConnected ? 'Connected' : 'Disconnected'}</span>
                         </span>
-
-                        <div className="dropdown">
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-link text-muted p-0"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                            title="More options"
-                          >
-                            <i className="bi bi-three-dots-vertical fs-5"></i>
-                          </button>
-                          <ul className="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li>
-                              <Link to={`/whatsapp/accounts/${acc.id}`} className="dropdown-item small">
-                                <i className="bi bi-eye me-2 text-primary"></i> View Credentials
-                              </Link>
-                            </li>
-                            {isSuperAdmin() && (
-                              <li>
-                                <button
-                                  type="button"
-                                  className="dropdown-item small text-primary"
-                                  onClick={() => openTestModal(acc.id)}
-                                >
-                                  <i className="bi bi-send me-2"></i> Send Test Message
-                                </button>
-                              </li>
-                            )}
-                            <li><hr className="dropdown-divider" /></li>
-                            <li>
-                              <button
-                                type="button"
-                                className="dropdown-item small text-warning"
-                                onClick={() => setDisconnectModal(acc)}
-                              >
-                                <i className="bi bi-power me-2"></i> Disconnect
-                              </button>
-                            </li>
-                            <li>
-                              <button
-                                type="button"
-                                className="dropdown-item small text-danger"
-                                onClick={() => setDeleteModal(acc)}
-                              >
-                                <i className="bi bi-trash3 me-2"></i> Delete
-                              </button>
-                            </li>
-                          </ul>
-                        </div>
                       </div>
                     </div>
 
-                    {/* WABA ID and Phone Number ID Boxes */}
-                    <div className="wa-ids-grid">
-                      <div className="wa-id-field">
-                        <span className="wa-id-label">WABA ID</span>
-                        <div className="wa-id-box">
-                          <span className="wa-id-value">{acc.waba_id}</span>
-                          <button
-                            type="button"
-                            className="wa-copy-btn"
-                            onClick={() => handleCopy(acc.waba_id, 'WABA ID')}
-                            title="Copy WABA ID"
-                          >
-                            <i className="bi bi-clipboard"></i>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="wa-id-field">
-                        <span className="wa-id-label">Phone Number ID</span>
-                        <div className="wa-id-box">
-                          <span className="wa-id-value">{acc.phone_number_id}</span>
-                          <button
-                            type="button"
-                            className="wa-copy-btn"
-                            onClick={() => handleCopy(acc.phone_number_id, 'Phone Number ID')}
-                            title="Copy Phone Number ID"
-                          >
-                            <i className="bi bi-clipboard"></i>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Pills Row: Quality, Tier, Webhook */}
+                    {/* Pills Row: Quality, Tier */}
                     <div className="wa-badges-row">
                       <span className="wa-badge-quality">
                         <i className="bi bi-shield-check"></i> Quality: {acc.quality_rating || 'GREEN'}
@@ -971,38 +889,17 @@ export default function WhatsAppAccounts() {
                       <span className="wa-badge-tier">
                         <i className="bi bi-speedometer2"></i> Tier: {acc.messaging_limit_tier || 'TIER_250'}
                       </span>
-                      <span className="wa-badge-webhook">
-                        <i className="bi bi-link-45deg"></i> Webhook: Subscribed
-                      </span>
                     </div>
 
-                    {/* Dates & Verified Row */}
+                    {/* Dates Row */}
                     <div className="wa-dates-row">
                       <span>
                         <i className="bi bi-calendar3 me-1"></i> Connected: {formatConnectedDate(acc.created_at)}
                       </span>
-                      <span className="text-success fw-semibold">
-                        <i className="bi bi-check-circle me-1"></i> Verified: Yes
-                      </span>
                     </div>
 
-                    {/* Action Buttons: Row 1 (4 buttons) */}
+                    {/* Action Buttons: Row 1 (3 buttons) */}
                     <div className="wa-actions-row-1">
-                      <button
-                        type="button"
-                        className="wa-btn-verify"
-                        onClick={() => handleVerifyAccount(acc.id)}
-                        disabled={verifyingId === acc.id}
-                        title="Verify connection health check with Meta"
-                      >
-                        {verifyingId === acc.id ? (
-                          <span className="spinner-border spinner-border-sm" role="status"></span>
-                        ) : (
-                          <i className="bi bi-shield-check"></i>
-                        )}
-                        <span>Verify Status</span>
-                      </button>
-
                       <button
                         type="button"
                         className="wa-btn-sync"

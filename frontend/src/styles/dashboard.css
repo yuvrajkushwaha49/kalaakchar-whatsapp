@@ -15708,3 +15708,7 @@ body .wbp-card {
   margin-bottom: var(--app-section-margin);
   border-radius: var(--app-card-radius);
 }
+
+body .wa-actions-row-1 {
+  grid-template-columns: repeat(3, 1fr);
+}
