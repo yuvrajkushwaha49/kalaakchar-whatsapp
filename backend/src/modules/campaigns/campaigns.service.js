@@ -327,7 +327,7 @@ export async function createCampaign(businessId, { name, purpose, whatsappAccoun
   const result = await executeQuery(
     `INSERT INTO campaigns (business_id, whatsapp_account_id, template_id, created_by, name, purpose, status, total_recipients, variable_mappings, scheduled_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [businessId, primaryAccountId, templateId, userId || null, name, purpose, initialStatus, audience.estimatedCount, JSON.stringify(enrichedMappings), parsedScheduledAt]
+    [businessId, primaryAccountId, templateId, userId || null, name, purpose || null, initialStatus, audience.estimatedCount, JSON.stringify(enrichedMappings), parsedScheduledAt]
   );
   const campaignId = result.insertId;
 

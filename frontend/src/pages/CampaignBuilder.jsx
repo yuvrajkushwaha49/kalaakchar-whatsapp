@@ -37,7 +37,7 @@ export default function CampaignBuilder() {
 
   // Form State
   const [campaignName, setCampaignName] = useState('');
-  const [purpose, setPurpose] = useState('Festive & Promotional Broadcast');
+  const [purpose, setPurpose] = useState('');
   const [selectedAccountIds, setSelectedAccountIds] = useState([]);
   const [selectedTagIds, setSelectedTagIds] = useState([]);
   const [templateId, setTemplateId] = useState('');
@@ -981,12 +981,15 @@ export default function CampaignBuilder() {
               </div>
 
               <div className="col-12 col-md-6">
-                <label className="cc-form-label">Campaign Purpose / Category</label>
+                <label className="cc-form-label">
+                  Campaign Purpose / Category <span className="text-muted fw-normal">(Optional)</span>
+                </label>
                 <select
                   className="cc-select"
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                 >
+                  <option value="">-- Optional (None) --</option>
                   <option value="Festive & Promotional Broadcast">Festive & Promotional Broadcast</option>
                   <option value="Product Launch & Announcement">Product Launch & Announcement</option>
                   <option value="Order Updates & Notifications">Order Updates & Notifications</option>
