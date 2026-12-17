@@ -49,11 +49,18 @@ export async function register({ businessName, name, email, password, timezone =
   );
   const userId = userResult.insertId;
 
-  // Assign Free Trial subscription (plan id 1)
-  await executeQuery(
-    'INSERT INTO subscriptions (business_id, plan_id, status, current_period_start) VALUES (?, 1, "active", NOW())',
-    [businessId]
-  );
+  // Assign default subscription safely (preferring plan_id 1 or first available plan)
+  try {
+    const planRows = await executeQuery(
+      'SELECT id FROM subscription_plans ORDER BY (id = 1) DESC, id ASC LIMIT 1'
+    );
+    if (planRows && planRows[0]?.id) {
+      await executeQuery(
+        'INSERT INTO subscriptions (business_id, plan_id, status, current_period_start) VALUES (?, ?, "active", NOW())',
+        [businessId, planRows[0].id]
+      );
+    }
+  } catch (_) {}
 
   const token = signAccessToken({ userId, businessId, role: 'owner' });
   const refreshToken = signRefreshToken({ userId });
