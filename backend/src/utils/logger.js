@@ -3,7 +3,23 @@
  * Masking sensitive parameters like passwords, tokens, API secrets
  */
 
-const SENSITIVE_KEYS = ['password', 'password_hash', 'access_token', 'refresh_token', 'token', 'secret', 'authorization'];
+const SENSITIVE_KEYS = [
+  'password',
+  'password_hash',
+  'access_token',
+  'refresh_token',
+  'token',
+  'secret',
+  'authorization',
+  'api_key',
+  'apikey',
+  'gemini_api_key',
+  'oauth',
+  'private_key',
+  'x-hub-signature',
+  'encrypted_access_token',
+  'encrypted_refresh_token'
+];
 
 function sanitize(obj) {
   if (!obj || typeof obj !== 'object') return obj;

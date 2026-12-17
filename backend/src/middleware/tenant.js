@@ -10,10 +10,26 @@ export function requireTenant(req, res, next) {
     });
   }
 
-  // If explicit tenant header is provided, use it
+  // Only superadmin may explicitly switch tenant context via x-tenant-id header
   const targetBusinessHeader = req.headers['x-tenant-id'];
   if (targetBusinessHeader) {
-    req.businessId = Number(targetBusinessHeader);
+    if (req.user.role !== 'superadmin') {
+      return res.status(403).json({
+        success: false,
+        error: {
+          message: 'Forbidden: Cross-tenant header override is not permitted for your role.',
+          code: 'FORBIDDEN_TENANT_OVERRIDE'
+        }
+      });
+    }
+    const parsedHeader = Number(targetBusinessHeader);
+    if (!Number.isInteger(parsedHeader) || parsedHeader <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: { message: 'Invalid x-tenant-id header.', code: 'INVALID_TENANT_ID' }
+      });
+    }
+    req.businessId = parsedHeader;
     return next();
   }
 
@@ -23,9 +39,15 @@ export function requireTenant(req, res, next) {
     return next();
   }
 
-  // Fallback to Business #1 if businessId is missing to prevent breaking UI with 403
+  // Non-superadmin users MUST have an authenticated business_id from the database
   if (!req.businessId) {
-    req.businessId = 1;
+    return res.status(403).json({
+      success: false,
+      error: {
+        message: 'Forbidden: No tenant workspace is associated with your account.',
+        code: 'NO_TENANT_ASSIGNED'
+      }
+    });
   }
 
   next();

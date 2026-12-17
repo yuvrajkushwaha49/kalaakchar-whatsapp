@@ -8,7 +8,13 @@ const TAG_LENGTH = 16;
  * Derive 32-byte encryption key safely from environment secret
  */
 function getEncryptionKey() {
-  const secret = process.env.META_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET || 'default_super_secure_encryption_key_32bytes!';
+  const secret = process.env.META_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('CRITICAL: META_TOKEN_ENCRYPTION_KEY or JWT_SECRET must be set in production.');
+    }
+    return crypto.createHash('sha256').update('dev_only_ephemeral_encryption_key_32bytes!').digest();
+  }
   return crypto.createHash('sha256').update(String(secret)).digest();
 }
 
