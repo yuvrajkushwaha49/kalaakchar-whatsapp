@@ -621,8 +621,7 @@ export default function TeamManagement() {
                         onChange={(e) => setInviteData({ ...inviteData, role: e.target.value })}
                       >
                         <option value="admin">Admin (Manage integrations & campaigns)</option>
-                        <option value="marketer">Marketing (Create & launch campaigns)</option>
-                        <option value="agent">Agent (Support & read-only)</option>
+                        <option value="marketer">Marketing (Create &amp; launch campaigns)</option>
                       </select>
                     </div>
 
