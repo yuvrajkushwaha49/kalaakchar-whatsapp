@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getSocket } from '../services/socket';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 
 export default function FloatingLiveProgress() {
   const location = useLocation();
@@ -311,7 +312,7 @@ export default function FloatingLiveProgress() {
 
             {/* View Full Page */}
             <Link
-              to={isCampaign ? `/campaigns/${currentJob.id}` : '/imports'}
+              to={isCampaign ? `/campaigns/${encodeId(currentJob.id)}` : '/imports'}
               className="cf-floating-btn"
               title="Open full page"
             >

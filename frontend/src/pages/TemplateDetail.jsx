@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { decodeId } from '../utils/idHash';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
 
 export default function TemplateDetail() {
-  const { id } = useParams();
+  const { id: rawId } = useParams();
+  const id = decodeId(rawId);
   const navigate = useNavigate();
   const { user, isSuperAdmin } = useAuth();
   const isAgent = user?.role === 'agent';

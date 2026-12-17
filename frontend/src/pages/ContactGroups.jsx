@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
 
@@ -451,7 +452,7 @@ export default function ContactGroups() {
                   activeGroupDetail.members.map(member => (
                     <tr key={member.id}>
                       <td>
-                        <Link to={`/contacts/${member.id}`} className="fw-semibold text-dark text-decoration-none">
+                        <Link to={`/contacts/${encodeId(member.id)}`} className="fw-semibold text-dark text-decoration-none">
                           {member.name || 'Anonymous Customer'}
                         </Link>
                       </td>

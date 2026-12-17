@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 import AiwavoHeader from '../components/AiwavoHeader';
 
 export default function CampaignBuilder() {
@@ -753,7 +754,7 @@ export default function CampaignBuilder() {
       }
 
       // 3. Navigate to campaign report page
-      navigate(`/campaigns/${campaignId}`);
+      navigate(`/campaigns/${encodeId(campaignId)}`);
     } catch (err) {
       setError(err.response?.data?.error?.message || err.response?.data?.message || 'Failed to process campaign broadcast');
     } finally {

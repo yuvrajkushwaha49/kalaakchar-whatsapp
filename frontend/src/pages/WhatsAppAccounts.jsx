@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 import WhatsAppConnectButton from '../components/WhatsAppConnectButton';
 import MetaSetupWizardModal from '../components/MetaSetupWizardModal';
 import SystemUserBulkConnectModal from '../components/SystemUserBulkConnectModal';
@@ -921,7 +922,7 @@ export default function WhatsAppAccounts() {
                       </Link>
 
                       <Link
-                        to={`/whatsapp/accounts/${acc.id}`}
+                        to={`/whatsapp/accounts/${encodeId(acc.id)}`}
                         className="wa-btn-details"
                         title="View Details & Credentials"
                       >

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { decodeId } from '../utils/idHash';
 import {
   ResponsiveContainer,
   PieChart,
@@ -17,7 +18,8 @@ import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 
 export default function WhatsAppAccountDetail() {
-  const { id } = useParams();
+  const { id: rawId } = useParams();
+  const id = decodeId(rawId);
   const navigate = useNavigate();
   const { user, isSuperAdmin } = useAuth();
   const canManage = isSuperAdmin ? isSuperAdmin() : (user?.role === 'superadmin' || user?.role === 'owner');

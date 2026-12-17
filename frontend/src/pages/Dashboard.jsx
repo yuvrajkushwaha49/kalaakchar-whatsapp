@@ -13,6 +13,7 @@ import {
   CartesianGrid
 } from 'recharts';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 import { useAuth } from '../hooks/useAuth';
 import AiwavoHeader from '../components/AiwavoHeader';
 import iconImg from '../assets/icon.png';
@@ -1105,10 +1106,10 @@ export default function Dashboard() {
                       <div
                         key={`sched-${camp.id || idx}`}
                         className="aiwavo-list-item aiwavo-clickable-item"
-                        onClick={() => (camp.id ? navigate(`/campaigns/${camp.id}`) : navigate('/campaigns'))}
+                        onClick={() => (camp.id ? navigate(`/campaigns/${encodeId(camp.id)}`) : navigate('/campaigns'))}
                         role="button"
                         tabIndex={0}
-                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (camp.id ? navigate(`/campaigns/${camp.id}`) : navigate('/campaigns'))}
+                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (camp.id ? navigate(`/campaigns/${encodeId(camp.id)}`) : navigate('/campaigns'))}
                         title={`View ${camp.name} details`}
                       >
                         <div className="aiwavo-list-left">
@@ -1257,11 +1258,11 @@ export default function Dashboard() {
                           <tr
                             key={`camp-row-${c.id || idx}`}
                             className={!isAgent ? 'aiwavo-clickable-row' : ''}
-                            onClick={() => (!isAgent ? (c.id ? navigate(`/campaigns/${c.id}`) : navigate('/campaigns')) : null)}
+                            onClick={() => (!isAgent ? (c.id ? navigate(`/campaigns/${encodeId(c.id)}`) : navigate('/campaigns')) : null)}
                             role={!isAgent ? 'button' : undefined}
                             tabIndex={!isAgent ? 0 : undefined}
                             style={isAgent ? { cursor: 'default' } : undefined}
-                            onKeyDown={(e) => (!isAgent && (e.key === 'Enter' || e.key === ' ')) && (c.id ? navigate(`/campaigns/${c.id}`) : navigate('/campaigns'))}
+                            onKeyDown={(e) => (!isAgent && (e.key === 'Enter' || e.key === ' ')) && (c.id ? navigate(`/campaigns/${encodeId(c.id)}`) : navigate('/campaigns'))}
                             title={!isAgent ? `View ${c.name} details` : undefined}
                           >
                             <td className="aiwavo-campaign-name-cell">

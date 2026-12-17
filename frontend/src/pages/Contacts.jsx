@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
 
@@ -569,7 +570,7 @@ export default function Contacts() {
                             </Link>
 
                             <Link
-                              to={`/contacts/${c.id}`}
+                              to={`/contacts/${encodeId(c.id)}`}
                               className="cnt-btn-view"
                               title="View Contact Profile & History"
                             >

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { encodeId } from '../../utils/idHash';
 import AiwavoHeader from '../../components/AiwavoHeader';
 
 export default function AdminTenants() {
@@ -187,7 +188,7 @@ export default function AdminTenants() {
                         <div
                           className="fw-semibold text-dark cursor-pointer text-primary-hover"
                           role="button"
-                          onClick={() => navigate(`/admin/businesses/${b.id}`)}
+                          onClick={() => navigate(`/admin/businesses/${encodeId(b.id)}`)}
                           title="Click to view business details"
                         >
                           {b.name} <i className="bi bi-arrow-up-right small text-muted"></i>
@@ -219,7 +220,7 @@ export default function AdminTenants() {
                       </td>
                       <td className="text-end">
                         <button
-                          onClick={() => navigate(`/admin/businesses/${b.id}`)}
+                          onClick={() => navigate(`/admin/businesses/${encodeId(b.id)}`)}
                           className="btn btn-sm btn-outline-primary me-2"
                           title="View Business Details & Settings"
                         >

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 import AiwavoHeader from '../components/AiwavoHeader';
 import ResendCampaignModal from '../components/ResendCampaignModal';
 import { useAuth } from '../hooks/useAuth';
@@ -58,7 +59,7 @@ export default function CampaignList() {
 
   const handleDuplicate = (camp) => {
     if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(`${window.location.origin}/campaigns/${camp.id}`);
+      navigator.clipboard.writeText(`${window.location.origin}/campaigns/${encodeId(camp.id)}`);
     }
     alert(`Campaign "${camp.name}" link copied to clipboard.`);
   };
@@ -351,7 +352,7 @@ export default function CampaignList() {
                         <td>
                           <div className="mc-actions-group">
                             <Link
-                              to={`/campaigns/${camp.id}`}
+                              to={`/campaigns/${encodeId(camp.id)}`}
                               className="mc-action-btn-blue"
                               title="View Details"
                             >

@@ -15,6 +15,7 @@ import {
   CartesianGrid
 } from 'recharts';
 import api from '../../services/api';
+import { encodeId } from '../../utils/idHash';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function AdminOverview() {
@@ -685,7 +686,7 @@ export default function AdminOverview() {
                       <tr key={biz.id || idx}>
                         <td
                           className="fw-semibold text-dark admin-kpi-clickable"
-                          onClick={() => biz.id && navigate(`/admin/businesses/${biz.id}`)}
+                          onClick={() => biz.id && navigate(`/admin/businesses/${encodeId(biz.id)}`)}
                           title="Click to view tenant governance details"
                         >
                           {biz.name} <i className="bi bi-arrow-up-right text-muted admin-mini-arrow-icon"></i>

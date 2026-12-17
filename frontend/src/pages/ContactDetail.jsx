@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { encodeId, decodeId } from '../utils/idHash';
 import {
   ResponsiveContainer,
   PieChart,
@@ -25,7 +26,8 @@ const PIE_COLORS = {
 };
 
 export default function ContactDetail() {
-  const { id } = useParams();
+  const { id: rawId } = useParams();
+  const id = decodeId(rawId);
   const navigate = useNavigate();
   const { user, isSuperAdmin } = useAuth();
   const canDelete = Boolean((isSuperAdmin && isSuperAdmin()) || user?.role === 'superadmin' || user?.role === 'owner');
@@ -756,7 +758,7 @@ export default function ContactDetail() {
                               </td>
                               <td className="text-end">
                                 <Link
-                                  to={`/campaigns/${ch.campaign_id}`}
+                                  to={`/campaigns/${encodeId(ch.campaign_id)}`}
                                   className="btn btn-sm btn-outline-secondary"
                                   title="View Campaign Details"
                                 >

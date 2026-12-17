@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { encodeId, decodeId } from '../utils/idHash';
 import {
   ResponsiveContainer,
   PieChart,
@@ -28,7 +29,8 @@ const PIE_COLORS = {
 };
 
 export default function CampaignDetail() {
-  const { id } = useParams();
+  const { id: rawId } = useParams();
+  const id = decodeId(rawId);
   const navigate = useNavigate();
   const outletContext = useOutletContext();
   const onToggleSidebar = outletContext?.onToggleSidebar;
@@ -45,7 +47,7 @@ export default function CampaignDetail() {
   const handleResendSuccess = (result) => {
     setToastMsg(result?.message || 'Campaign successfully re-dispatched!');
     if (result?.data?.campaignId && result.data.campaignId !== Number(id)) {
-      navigate(`/campaigns/${result.data.campaignId}`);
+      navigate(`/campaigns/${encodeId(result.data.campaignId)}`);
     } else {
       fetchCampaignDetails();
     }

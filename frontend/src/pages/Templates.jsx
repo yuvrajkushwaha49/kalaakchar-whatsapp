@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
+import { encodeId } from '../utils/idHash';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
 
@@ -782,7 +783,7 @@ export default function Templates() {
                     {/* Header: Name and Status */}
                     <div className="mt-card-header">
                       <Link
-                        to={`/templates/${tpl.id}`}
+                        to={`/templates/${encodeId(tpl.id)}`}
                         className="mt-tpl-name"
                         title={tpl.name}
                       >
@@ -879,7 +880,7 @@ export default function Templates() {
                     </button>
 
                     <Link
-                      to={`/templates/${tpl.id}`}
+                      to={`/templates/${encodeId(tpl.id)}`}
                       className="mt-btn-studio"
                       title="Open full template studio & parameters"
                     >
@@ -1005,7 +1006,7 @@ export default function Templates() {
                             <i className="bi bi-send-fill me-1"></i> Test
                           </button>
                           <Link
-                            to={`/templates/${tpl.id}`}
+                            to={`/templates/${encodeId(tpl.id)}`}
                             className="btn btn-sm btn-outline-secondary py-1 px-2"
                             title="Open Details & Studio"
                           >
