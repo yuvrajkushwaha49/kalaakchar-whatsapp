@@ -102,8 +102,8 @@ export async function getSetupStatus(businessId) {
     platformConfig = await platformMetaService.getPlatformMetaConfig();
   } catch (_) {}
 
-  const platformAppId = platformConfig?.metaAppId || process.env.META_APP_ID || '1504824461464867';
-  const platformConfigId = platformConfig?.embeddedSignupConfigId || process.env.META_EMBEDDED_SIGNUP_CONFIG_ID || '1162753462966713';
+  const platformAppId = platformConfig?.metaAppId || process.env.META_APP_ID || '';
+  const platformConfigId = platformConfig?.embeddedSignupConfigId || process.env.META_EMBEDDED_SIGNUP_CONFIG_ID || '';
   const platformApiVersion = platformConfig?.graphApiVersion || META_API_VERSION;
 
   const isClientWithCredentials = integration.integration_mode === 'client_owned' &&
@@ -519,11 +519,11 @@ export async function initiateSignup(businessId, redirectOrigin = '') {
 
   const appId = isCustomClientApp && status.clientApp?.appId
     ? status.clientApp.appId
-    : (platformConfig?.metaAppId || process.env.META_APP_ID || '1504824461464867');
+    : (platformConfig?.metaAppId || process.env.META_APP_ID || '');
 
   const configId = isCustomClientApp && status.clientApp?.configId
     ? status.clientApp.configId
-    : (platformConfig?.embeddedSignupConfigId || process.env.META_EMBEDDED_SIGNUP_CONFIG_ID || '1162753462966713');
+    : (platformConfig?.embeddedSignupConfigId || process.env.META_EMBEDDED_SIGNUP_CONFIG_ID || '');
 
   const apiVersion = platformConfig?.graphApiVersion || META_API_VERSION;
   const redirectUri = `${redirectOrigin || process.env.FRONTEND_URL || 'http://localhost:5173'}/whatsapp/callback`;

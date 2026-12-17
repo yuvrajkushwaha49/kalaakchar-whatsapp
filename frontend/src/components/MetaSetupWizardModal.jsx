@@ -111,8 +111,8 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
       });
 
       const initData = initRes.data?.data;
-      const appId = initData?.appId || readiness?.appId || '1504824461464867';
-      const configId = initData?.configId || readiness?.configId || '1162753462966713';
+      const appId = initData?.appId || readiness?.appId || '';
+      const configId = initData?.configId || readiness?.configId || '';
       const state = initData?.state || '';
       const redirectUri = `${window.location.origin}/whatsapp/callback`;
       const scopes = 'whatsapp_business_management,whatsapp_business_messaging';
@@ -261,13 +261,13 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
         redirectOrigin: window.location.origin
       });
       const initData = initRes.data?.data;
-      const appId = initData?.appId || readiness?.appId || '1504824461464867';
-      const configId = initData?.configId || readiness?.configId || '1162753462966713';
+      const appId = initData?.appId || readiness?.appId || '';
+      const configId = initData?.configId || readiness?.configId || '';
       const metaHostedUrl = initData?.metaHostedUrl || `https://business.facebook.com/messaging/whatsapp/onboard/?app_id=${appId}&config_id=${configId}&extras=%7B%22sessionInfoVersion%22%3A%223%22%7D`;
       window.open(metaHostedUrl, '_blank', 'noopener,noreferrer');
     } catch (e) {
-      const fallbackAppId = readiness?.appId || '1504824461464867';
-      const fallbackConfigId = readiness?.configId || '1162753462966713';
+      const fallbackAppId = readiness?.appId || '';
+      const fallbackConfigId = readiness?.configId || '';
       const fallbackUrl = `https://business.facebook.com/messaging/whatsapp/onboard/?app_id=${fallbackAppId}&config_id=${fallbackConfigId}&extras=%7B%22sessionInfoVersion%22%3A%223%22%7D`;
       window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
     }

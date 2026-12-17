@@ -21,8 +21,8 @@ export async function getConnectConfig(businessId) {
     version = platformConfig?.graphApiVersion;
   } catch (_) {}
 
-  if (!appId) appId = process.env.META_APP_ID || '1504824461464867';
-  if (!configId) configId = process.env.META_EMBEDDED_SIGNUP_CONFIG_ID || '1162753462966713';
+  if (!appId) appId = process.env.META_APP_ID || '';
+  if (!configId) configId = process.env.META_EMBEDDED_SIGNUP_CONFIG_ID || '';
   if (!version) version = process.env.WHATSAPP_API_VERSION || 'v21.0';
 
   return {
