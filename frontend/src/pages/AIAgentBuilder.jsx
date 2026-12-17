@@ -28,9 +28,42 @@ export default function AIAgentBuilder() {
   // Create Agent Modal & Info Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newDesc, setNewDesc] = useState('');
+  const [creatingAgent, setCreatingAgent] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    description: '',
+    website: '',
+    businessType: 'E-commerce',
+    specialInstructions: '',
+    agentName: '',
+    greetingMessage: ''
+  });
   const [modelTier, setModelTier] = useState('auto');
+
+  const BUSINESS_TYPES = [
+    'E-commerce',
+    'Service',
+    'Real estate',
+    'Healthcare',
+    'Education',
+    'Travel',
+    'Automotive',
+    'IT Services',
+    'SAAS/Apps',
+    'Gaming',
+    'Entertainment',
+    'Finance and Banking',
+    'Hotel and Lodging',
+    'Beauty, Spa and Salon',
+    'Clothing and Apparel',
+    'Event Planning and Service',
+    'Food and Grocery',
+    'Professional Services',
+    'Public Service',
+    'Non-profit',
+    'Shopping and Retail',
+    'Restaurant',
+    'Other'
+  ];
 
   // Prompt Editor Form
   const [promptSpec, setPromptSpec] = useState({
@@ -128,22 +161,71 @@ export default function AIAgentBuilder() {
 
   async function handleCreateAgent(e) {
     e.preventDefault();
-    if (!newName.trim()) return;
+    const derivedName =
+      createForm.agentName.trim() ||
+      (createForm.website ? createForm.website.replace(/^https?:\/\//i, '').split('/')[0] : '') ||
+      `${createForm.businessType} AI Agent`;
+
+    if (!createForm.description.trim() && !createForm.website.trim() && !createForm.agentName.trim()) {
+      setFeedback({ type: 'warning', text: 'Please describe your agent or provide a website URL.' });
+      return;
+    }
+
+    setCreatingAgent(true);
     try {
+      const combinedRules = [
+        createForm.description.trim(),
+        createForm.specialInstructions.trim() ? `Special Instructions: ${createForm.specialInstructions.trim()}` : '',
+        createForm.greetingMessage.trim() ? `Greeting Message (use verbatim as first message): "${createForm.greetingMessage.trim()}"` : ''
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
       const res = await api.post('/agents', {
-        name: newName.trim(),
-        description: newDesc.trim(),
-        modelTier
+        name: derivedName,
+        description: createForm.description.trim() || `${createForm.businessType} Assistant`,
+        modelTier,
+        promptSpec: {
+          agentIdentity: derivedName,
+          businessIdentity: `${derivedName} (${createForm.businessType})`,
+          businessRules: combinedRules || 'Answer strictly from verified knowledge sources.'
+        }
       });
       const created = res.data?.data;
+
+      // Index website or description as first RAG knowledge page
+      if (created?.id) {
+        if (createForm.website.trim()) {
+          await api.post(`/agents/${created.id}/knowledge`, {
+            sourceType: 'url',
+            sourceName: 'Primary Website',
+            sourceUri: createForm.website.trim()
+          }).catch(() => {});
+        } else if (createForm.description.trim()) {
+          await api.post(`/agents/${created.id}/knowledge`, {
+            sourceType: 'text',
+            sourceName: 'Business Overview',
+            content: createForm.description.trim()
+          }).catch(() => {});
+        }
+      }
+
       setAgents(prev => [created, ...prev]);
       setSelectedAgent(created);
-      setNewName('');
-      setNewDesc('');
+      setCreateForm({
+        description: '',
+        website: '',
+        businessType: 'E-commerce',
+        specialInstructions: '',
+        agentName: '',
+        greetingMessage: ''
+      });
       setShowCreateModal(false);
       setFeedback({ type: 'success', text: `Agent "${created.name}" created with 8-layer enterprise protection.` });
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.error?.message || 'Error creating agent' });
+    } finally {
+      setCreatingAgent(false);
     }
   }
 
@@ -970,38 +1052,164 @@ export default function AIAgentBuilder() {
         )}
       </div>
 
-      {/* Create Agent Modal */}
+      {/* Create Agent Modal — Set up your AI Agent */}
       {showCreateModal && (
-        <div className="modal d-block" style={{ background: 'rgba(15, 23, 42, 0.5)' }}>
-          <div className="modal-dialog modal-dialog-centered">
-            <div className="modal-content border-0 shadow rounded-4">
-              <div className="modal-header border-0 pb-0">
-                <h5 className="modal-title fw-bold">Create New AI Agent</h5>
-                <button className="btn-close" onClick={() => setShowCreateModal(false)}></button>
+        <div className="modal d-block" style={{ background: 'rgba(15, 23, 42, 0.55)', overflowY: 'auto' }}>
+          <div className="modal-dialog modal-dialog-centered modal-lg" style={{ maxWidth: 580 }}>
+            <div className="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+              {/* Top Modal Header */}
+              <div className="modal-header bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+                <div className="d-flex align-items-center gap-2">
+                  <span
+                    className="rounded-2 d-inline-flex align-items-center justify-content-center text-white"
+                    style={{ width: 28, height: 28, background: 'var(--brand-primary, #0066FF)' }}
+                  >
+                    <i className="bi bi-chat-square-text-fill" style={{ fontSize: 13 }}></i>
+                  </span>
+                  <h6 className="modal-title fw-bold mb-0" style={{ color: '#0f172a' }}>
+                    Set up your AI Agent
+                  </h6>
+                </div>
+                <button type="button" className="btn-close" onClick={() => setShowCreateModal(false)}></button>
               </div>
+
               <form onSubmit={handleCreateAgent}>
-                <div className="modal-body">
-                  <div className="mb-3">
-                    <label className="form-label small fw-semibold">Agent Name *</label>
-                    <input className="form-control" placeholder="e.g. TechSky Media Assistant" value={newName} onChange={e => setNewName(e.target.value)} required />
+                <div className="modal-body px-4 py-4" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+                  {/* Centered Icon & Title */}
+                  <div className="text-center mb-4">
+                    <div
+                      className="rounded-3 d-inline-flex align-items-center justify-content-center mb-3"
+                      style={{
+                        width: 48,
+                        height: 48,
+                        background: 'var(--brand-tint, #EFF6FF)',
+                        color: 'var(--brand-primary, #0066FF)',
+                        border: '1px solid #DBEAFE'
+                      }}
+                    >
+                      <i className="bi bi-globe fs-4"></i>
+                    </div>
+                    <h4 className="fw-bold mb-1" style={{ color: '#0f172a' }}>Let's build your agent</h4>
+                    <p className="text-muted small mb-0">
+                      Describe it in your own words, give us your website, or both.
+                    </p>
                   </div>
+
+                  {/* Describe your agent */}
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Description</label>
-                    <input className="form-control" placeholder="Handles support, pricing FAQs &amp; lead capture" value={newDesc} onChange={e => setNewDesc(e.target.value)} />
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <label className="form-label small fw-bold mb-0 text-dark">Describe your agent</label>
+                      <span
+                        className="badge rounded-pill px-2 py-1 fw-semibold"
+                        style={{ background: 'var(--brand-tint, #EFF6FF)', color: 'var(--brand-primary, #0066FF)', fontSize: 11 }}
+                      >
+                        <i className="bi bi-mic-fill me-1"></i>Hold to talk
+                      </span>
+                    </div>
+                    <textarea
+                      className="form-control rounded-3"
+                      rows={3}
+                      placeholder="e.g. We're Glow Studio, a salon in Pune for haircuts, colour and bridal makeup. The agent should answer prices, book appointments, and hand bridal enquiries to our team. Keep replies short and friendly."
+                      value={createForm.description}
+                      onChange={e => setCreateForm({ ...createForm, description: e.target.value })}
+                    />
+                    <div className="form-text" style={{ fontSize: 11.5 }}>
+                      What you sell, who you serve, and what the agent should do. Without a website, this becomes its first knowledge page.
+                    </div>
                   </div>
-                  <div className="mb-2">
-                    <label className="form-label small fw-semibold">Model Router Tier</label>
-                    <select className="form-select" value={modelTier} onChange={e => setModelTier(e.target.value)}>
-                      <option value="auto">Auto (Complexity-based Routing)</option>
-                      <option value="lightweight">Lightweight (Fast FAQ)</option>
-                      <option value="reasoning">Reasoning (Complex Queries)</option>
-                      <option value="tool_calling">Tool Calling (CRM &amp; Actions)</option>
+
+                  {/* Website */}
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-dark mb-1">
+                      Website <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      type="url"
+                      className="form-control rounded-3"
+                      placeholder="https://yourstore.com"
+                      value={createForm.website}
+                      onChange={e => setCreateForm({ ...createForm, website: e.target.value })}
+                    />
+                    <div className="form-text" style={{ fontSize: 11.5 }}>
+                      We'll crawl this to build your agent's knowledge (SSRF-protected).
+                    </div>
+                  </div>
+
+                  {/* Business type */}
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-dark mb-1">Business type</label>
+                    <select
+                      className="form-select rounded-3 bg-light"
+                      value={createForm.businessType}
+                      onChange={e => setCreateForm({ ...createForm, businessType: e.target.value })}
+                    >
+                      {BUSINESS_TYPES.map(bt => (
+                        <option key={bt} value={bt}>{bt}</option>
+                      ))}
                     </select>
+                    <div className="form-text" style={{ fontSize: 11.5 }}>
+                      {createForm.businessType === 'E-commerce'
+                        ? 'Your agent can recommend products and take payment with a checkout link.'
+                        : `Configured with tailored workflows and guardrails for ${createForm.businessType}.`}
+                    </div>
+                  </div>
+
+                  {/* Anything special it should know? */}
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-dark mb-1">Anything special it should know?</label>
+                    <textarea
+                      className="form-control rounded-3"
+                      rows={2}
+                      placeholder="Optional instructions — e.g. Never promise same-day delivery. Always mention the festive 15% off above ₹1,000."
+                      value={createForm.specialInstructions}
+                      onChange={e => setCreateForm({ ...createForm, specialInstructions: e.target.value })}
+                    />
+                  </div>
+
+                  {/* Agent / business name */}
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-dark mb-1">Agent / business name</label>
+                    <input
+                      type="text"
+                      className="form-control rounded-3"
+                      placeholder="How the agent introduces itself"
+                      value={createForm.agentName}
+                      onChange={e => setCreateForm({ ...createForm, agentName: e.target.value })}
+                    />
+                  </div>
+
+                  {/* Greeting message */}
+                  <div className="mb-1">
+                    <label className="form-label small fw-bold text-dark mb-1">Greeting message</label>
+                    <input
+                      type="text"
+                      className="form-control rounded-3"
+                      placeholder="Sent word-for-word as the first message (optional)"
+                      value={createForm.greetingMessage}
+                      onChange={e => setCreateForm({ ...createForm, greetingMessage: e.target.value })}
+                    />
                   </div>
                 </div>
-                <div className="modal-footer border-0 pt-0">
-                  <button type="button" className="btn btn-light rounded-pill px-3" onClick={() => setShowCreateModal(false)}>Cancel</button>
-                  <button type="submit" className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}>Create Agent</button>
+
+                {/* Sticky Footer */}
+                <div className="modal-footer bg-white border-top px-4 py-3 d-flex justify-content-end gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-light rounded-3 px-3"
+                    onClick={() => setShowCreateModal(false)}
+                    disabled={creatingAgent}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn text-white rounded-3 px-4 fw-semibold shadow-sm"
+                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}
+                    disabled={creatingAgent}
+                  >
+                    <i className="bi bi-stars me-2"></i>
+                    {creatingAgent ? 'Creating...' : 'Create agent'}
+                  </button>
                 </div>
               </form>
             </div>
