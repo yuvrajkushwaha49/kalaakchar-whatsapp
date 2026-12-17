@@ -4,7 +4,6 @@ import { useAuth } from '../hooks/useAuth';
 import iconImg from '../assets/icon.png';
 import logoImg from '../assets/logo.png';
 import SwitchClientModal from './SwitchClientModal';
-import '../styles/adminDashboard.css';
 
 export default function AdminSidebar({ isOpen, onClose, onToggle }) {
   const { user, logout } = useAuth();

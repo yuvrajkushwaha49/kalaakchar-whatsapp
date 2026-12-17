@@ -4,7 +4,6 @@ import AiwavoHeader from '../components/AiwavoHeader';
 import WhatsAppBusinessProfile from '../components/WhatsAppBusinessProfile';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
-import '../styles/settings.css';
 
 export default function Settings() {
   const { business } = useAuth();

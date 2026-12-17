@@ -4,7 +4,6 @@ import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import FloatingLiveProgress from '../components/FloatingLiveProgress';
 import AIChatWidget from '../components/chatbot/AIChatWidget';
-import '../styles/switchClientModal.css';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(() => {

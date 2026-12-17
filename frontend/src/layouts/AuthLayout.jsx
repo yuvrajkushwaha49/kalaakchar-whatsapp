@@ -1,7 +1,6 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
-import '../styles/login.css';
 
 export default function AuthLayout() {
   return (

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
 import AIChatWidget from '../components/chatbot/AIChatWidget';
-import '../styles/adminDashboard.css';
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(() => {

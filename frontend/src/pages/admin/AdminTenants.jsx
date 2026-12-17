@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import AiwavoHeader from '../../components/AiwavoHeader';
-import '../../styles/adminDashboard.css';
 
 export default function AdminTenants() {
   const { onToggleSidebar } = useOutletContext() || {};

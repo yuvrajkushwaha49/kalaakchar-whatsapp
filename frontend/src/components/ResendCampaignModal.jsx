@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import api from '../services/api';
-import '../styles/campaigns.css';
 
 export default function ResendCampaignModal({
   isOpen,

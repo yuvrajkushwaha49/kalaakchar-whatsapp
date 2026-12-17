@@ -3,7 +3,6 @@ import { useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import AiwavoHeader from '../components/AiwavoHeader';
-import '../styles/billing.css';
 
 export default function Billing() {
   const { user, business } = useAuth();
@@ -242,7 +241,7 @@ export default function Billing() {
     const rawFeats = apiPlan.features;
     let parsedFeats = {};
     if (typeof rawFeats === 'string') {
-      try { parsedFeats = JSON.parse(rawFeats); } catch (_) {}
+      try { parsedFeats = JSON.parse(rawFeats); } catch (_) { }
     } else if (rawFeats && typeof rawFeats === 'object') {
       parsedFeats = rawFeats;
     }
@@ -622,9 +621,9 @@ export default function Billing() {
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
                       <span>
-                        {p.features?.support_level === 'dedicated_sla' ? 'Dedicated SLA & Manager' : 
-                         p.features?.support_level === 'priority_whatsapp' ? 'Priority WhatsApp Support' : 
-                         p.features?.support_level === 'email' ? 'Email Support' : 'Community Support'}
+                        {p.features?.support_level === 'dedicated_sla' ? 'Dedicated SLA & Manager' :
+                          p.features?.support_level === 'priority_whatsapp' ? 'Priority WhatsApp Support' :
+                            p.features?.support_level === 'email' ? 'Email Support' : 'Community Support'}
                       </span>
                     </li>
                   </ul>

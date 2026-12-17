@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/login.css';
 
 export default function Login({ initialView = 'login' }) {
   const [view, setView] = useState(initialView); // 'login' | 'forgot' | 'otp' | 'reset' | 'success'

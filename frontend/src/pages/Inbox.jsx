@@ -4,7 +4,6 @@ import inboxApi from '../services/inbox.service';
 import api from '../services/api';
 import { initSocket, getSocket } from '../services/socket';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/inbox.css';
 
 export default function Inbox() {
   const { user, isSuperAdmin } = useAuth();

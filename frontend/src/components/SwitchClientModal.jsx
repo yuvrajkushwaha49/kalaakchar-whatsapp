@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import '../styles/switchClientModal.css';
 
 export default function SwitchClientModal({ isOpen, onClose }) {
   const [businesses, setBusinesses] = useState([]);

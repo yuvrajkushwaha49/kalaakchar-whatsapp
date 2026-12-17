@@ -3,7 +3,6 @@ import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/templates.css';
 
 const LANGUAGES = [
   { code: 'en_US', label: 'English (US)' },

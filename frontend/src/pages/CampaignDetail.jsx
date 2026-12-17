@@ -18,7 +18,6 @@ import { initSocket } from '../services/socket';
 import AiwavoHeader from '../components/AiwavoHeader';
 import ResendCampaignModal from '../components/ResendCampaignModal';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/campaigns.css';
 
 const PIE_COLORS = {
   Sent: '#0d6efd',

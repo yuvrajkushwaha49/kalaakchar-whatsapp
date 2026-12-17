@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getSocket } from '../services/socket';
 import api from '../services/api';
-import '../styles/floatingProgress.css';
 
 export default function FloatingLiveProgress() {
   const location = useLocation();

@@ -16,7 +16,6 @@ import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import AiwavoHeader from '../components/AiwavoHeader';
 import iconImg from '../assets/icon.png';
-import '../styles/dashboard.css';
 
 /* ================= Skeleton Placeholder Component ================= */
 function DashboardSkeleton() {

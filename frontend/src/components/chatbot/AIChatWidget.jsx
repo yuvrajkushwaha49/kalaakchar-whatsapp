@@ -3,7 +3,6 @@ import ChatHeader from './ChatHeader.jsx';
 import ChatMessages from './ChatMessages.jsx';
 import ChatInput from './ChatInput.jsx';
 import api from '../../services/api';
-import './AIChatWidget.css';
 
 export default function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);

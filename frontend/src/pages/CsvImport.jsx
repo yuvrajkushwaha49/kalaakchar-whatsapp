@@ -3,7 +3,6 @@ import { useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/dashboard.css';
 
 const SAMPLE_CSV = `phone,name,email,consent
 9811122233,Ananya Gupta,ananya@test.com,yes

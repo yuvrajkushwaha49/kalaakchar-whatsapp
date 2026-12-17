@@ -3,7 +3,6 @@ import { useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/logs.css';
 
 export default function ActivityLogs() {
   const { user, isSuperAdmin } = useAuth();

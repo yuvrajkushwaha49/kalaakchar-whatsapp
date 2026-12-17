@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 import iconImg from '../assets/icon.png';
-import '../styles/legal.css';
 
 export default function TermsOfService() {
   const [activeSection, setActiveSection] = useState('section-1');

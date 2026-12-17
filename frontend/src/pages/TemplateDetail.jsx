@@ -3,7 +3,6 @@ import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/templates.css';
 
 export default function TemplateDetail() {
   const { id } = useParams();

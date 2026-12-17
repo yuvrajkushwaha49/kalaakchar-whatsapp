@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import '../../styles/adminTenantDetail.css';
-import '../../styles/adminDashboard.css';
 
 export default function AdminBusinessDetail() {
   const { id } = useParams();

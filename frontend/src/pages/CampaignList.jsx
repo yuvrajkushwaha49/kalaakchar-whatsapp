@@ -4,8 +4,6 @@ import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 import ResendCampaignModal from '../components/ResendCampaignModal';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/dashboard.css';
-import '../styles/campaigns.css';
 
 export default function CampaignList() {
   const { user, isSuperAdmin } = useAuth();

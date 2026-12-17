@@ -3,7 +3,6 @@ import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 import { useAuth } from '../hooks/useAuth';
-import '../styles/dashboard.css';
 
 const PRESET_COLORS = [
   '#0d6efd', // Blue

@@ -16,7 +16,6 @@ import {
 } from 'recharts';
 import api from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
-import '../../styles/adminDashboard.css';
 
 export default function AdminOverview() {
   const { user } = useAuth();
