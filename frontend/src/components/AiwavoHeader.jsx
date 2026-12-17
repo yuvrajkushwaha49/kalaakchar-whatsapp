@@ -198,6 +198,7 @@ export default function AiwavoHeader({
 
   return (
     <div className="aiwavo-header">
+      {/* Temporarily commented out left header section
       <div className="aiwavo-header-left">
         <div className="aiwavo-header-title-row">
           {onToggleSidebar && (
@@ -214,8 +215,9 @@ export default function AiwavoHeader({
         </div>
         {subtitle && <p className="aiwavo-header-subtitle">{subtitle}</p>}
       </div>
+      */}
 
-      <div className="aiwavo-header-right">
+      <div className="aiwavo-header-right" style={{ marginLeft: 'auto' }}>
         {/* Date Selector (optional for pages like Dashboard / Analytics) */}
         {showDateSelector && (
           <div className="aiwavo-date-dropdown">
