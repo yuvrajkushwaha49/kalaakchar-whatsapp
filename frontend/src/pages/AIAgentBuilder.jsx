@@ -1189,6 +1189,7 @@ export default function AIAgentBuilder() {
                   <div className="mb-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <label className="form-label small fw-bold mb-0 text-dark">Describe your agent</label>
+                      {/* Hold to talk button commented out for now
                       <button
                         type="button"
                         onMouseDown={startVoiceInput}
@@ -1207,6 +1208,7 @@ export default function AIAgentBuilder() {
                         <i className={`bi ${isListening ? 'bi-record-circle-fill' : 'bi-mic-fill'} me-1`}></i>
                         {isListening ? 'Listening... Release to stop' : 'Hold to talk'}
                       </button>
+                      */}
                     </div>
                     {voiceError && (
                       <div className="text-danger small mb-1" style={{ fontSize: 11.5 }}>
