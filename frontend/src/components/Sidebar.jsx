@@ -135,7 +135,9 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
                 style={{ width: '38px', height: '38px', objectFit: 'contain', flexShrink: 0 }}
               />
               <div className="sidebar-brand-text">
-                <span className="sidebar-brand-wordmark">Aiveexa</span>
+                <span className="sidebar-brand-wordmark">
+                  Aivee<span className="sidebar-brand-x">x</span>a
+                </span>
                 <span className="sidebar-brand-tagline">Automate • Engage • Grow</span>
               </div>
             </div>

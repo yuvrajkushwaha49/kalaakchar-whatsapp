@@ -59,7 +59,9 @@ export default function AdminSidebar({ isOpen, onClose, onToggle }) {
                 style={{ width: '36px', height: '36px', objectFit: 'contain', flexShrink: 0 }}
               />
               <div className="sidebar-brand-text">
-                <span className="sidebar-brand-wordmark">Aiveexa</span>
+                <span className="sidebar-brand-wordmark">
+                  Aivee<span className="sidebar-brand-x">x</span>a
+                </span>
                 <span className="sidebar-brand-tagline">Automate • Engage • Grow</span>
               </div>
               <span className="badge bg-primary text-white fw-bold px-2 py-1" style={{ fontSize: '0.65rem' }}>
