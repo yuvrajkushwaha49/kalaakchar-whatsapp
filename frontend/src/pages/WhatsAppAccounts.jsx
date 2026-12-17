@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import { encodeId } from '../utils/idHash';
+import { formatMessagingTier } from '../utils/whatsappFormat';
 import WhatsAppConnectButton from '../components/WhatsAppConnectButton';
 import MetaSetupWizardModal from '../components/MetaSetupWizardModal';
 import SystemUserBulkConnectModal from '../components/SystemUserBulkConnectModal';
@@ -887,8 +888,8 @@ export default function WhatsAppAccounts() {
                       <span className="wa-badge-quality">
                         <i className="bi bi-shield-check"></i> Quality: {acc.quality_rating || 'GREEN'}
                       </span>
-                      <span className="wa-badge-tier">
-                        <i className="bi bi-speedometer2"></i> Tier: {acc.messaging_limit_tier || 'TIER_250'}
+                      <span className="wa-badge-tier" title="Meta 24-hour unique customer messaging limit">
+                        <i className="bi bi-speedometer2"></i> Limit: {formatMessagingTier(acc.messaging_limit_tier)}
                       </span>
                     </div>
 

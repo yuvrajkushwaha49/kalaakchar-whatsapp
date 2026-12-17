@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import { encodeId } from '../utils/idHash';
+import { formatMessagingTier } from '../utils/whatsappFormat';
 import AiwavoHeader from '../components/AiwavoHeader';
 
 export default function CampaignBuilder() {
@@ -1073,7 +1074,7 @@ export default function CampaignBuilder() {
                           <div className="cc-sender-meta">
                             <span>WABA: {acc.waba_id}</span>
                             <span>•</span>
-                            <span>Tier: {acc.messaging_limit_tier || 'TIER_250'}</span>
+                            <span>Limit: {formatMessagingTier(acc.messaging_limit_tier)}</span>
                           </div>
                         </div>
                       </div>

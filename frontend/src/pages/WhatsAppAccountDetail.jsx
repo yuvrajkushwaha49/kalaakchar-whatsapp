@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { decodeId } from '../utils/idHash';
+import { formatMessagingTier } from '../utils/whatsappFormat';
 import {
   ResponsiveContainer,
   PieChart,
@@ -351,7 +352,7 @@ export default function WhatsAppAccountDetail() {
             <div>
               <div className="stat-label">Quality Rating</div>
               <div className="stat-value text-primary">{account.quality_rating || 'GREEN'}</div>
-              <div className="small text-muted">{account.messaging_limit_tier || 'STANDARD TIER'}</div>
+              <div className="small text-muted">{formatMessagingTier(account.messaging_limit_tier)}</div>
             </div>
           </div>
         </div>

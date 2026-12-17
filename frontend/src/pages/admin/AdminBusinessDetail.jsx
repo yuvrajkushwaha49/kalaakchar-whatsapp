@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { decodeId } from '../../utils/idHash';
+import { formatMessagingTier } from '../../utils/whatsappFormat';
 import api from '../../services/api';
 
 export default function AdminBusinessDetail() {
@@ -813,7 +814,7 @@ export default function AdminBusinessDetail() {
                           {acc.quality_rating || 'GREEN'}
                         </span>
                       </td>
-                      <td className="small text-muted">{acc.messaging_limit_tier || 'TIER_250'}</td>
+                      <td className="small text-muted">{formatMessagingTier(acc.messaging_limit_tier)}</td>
                       <td>
                         <span className={`badge ${acc.admin_status === 'ACTIVE' ? 'bg-success' : 'bg-secondary'}`}>
                           {acc.admin_status || 'ACTIVE'}
