@@ -357,6 +357,10 @@ export async function checkClientReadiness(businessId) {
     }
     if (biz?.max_whatsapp_numbers) {
       maxWhatsappNumbers = Number(biz.max_whatsapp_numbers);
+    } else {
+      const sub = (store.subscriptions || []).find(s => Number(s.business_id) === numBusinessId);
+      const plan = sub ? (store.subscription_plans || []).find(p => p.id === sub.plan_id) : null;
+      maxWhatsappNumbers = Number(plan?.max_whatsapp_numbers || 1);
     }
   } else {
     try {
@@ -376,9 +380,21 @@ export async function checkClientReadiness(businessId) {
       }
       if (bizRows?.[0]?.max_whatsapp_numbers) {
         maxWhatsappNumbers = Number(bizRows[0].max_whatsapp_numbers);
+      } else {
+        const subRows = await executeQuery(
+          `SELECT p.max_whatsapp_numbers
+           FROM subscriptions s
+           JOIN subscription_plans p ON s.plan_id = p.id
+           WHERE s.business_id = ? AND s.status = 'active'
+           ORDER BY s.id DESC LIMIT 1`,
+          [numBusinessId]
+        );
+        maxWhatsappNumbers = Number(subRows?.[0]?.max_whatsapp_numbers || 1);
       }
     } catch (_) {}
   }
+
+  maxWhatsappNumbers = Math.max(1, Number(maxWhatsappNumbers) || 1);
 
   const hasAllocatedNumbers = !enforceNumberMatrix || (Array.isArray(allowedList) && allowedList.length > 0);
   const appId = platformReadiness.appId || platformReadiness.metaAppId || platformReadiness.platformApp?.appId;

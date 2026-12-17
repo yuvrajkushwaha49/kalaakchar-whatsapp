@@ -60,7 +60,12 @@ export default function WhatsAppAccounts() {
     isSuperAdminClientView ||
     (readiness?.allowWhatsappConnect && (user?.role === 'owner' || user?.role === 'admin'))
   );
-  const showConnectAnotherButton = readiness?.enforceNumberMatrix === false;
+  const effectiveMaxNumbers = Number(readiness?.maxWhatsappNumbers || 1);
+  const showConnectAnotherButton = Boolean(
+    canManageConnections &&
+    readiness?.enforceNumberMatrix === false &&
+    effectiveMaxNumbers > 1
+  );
   const showMultiAppScanButton = Boolean(isSuper || isSuperAdminClientView || readiness?.allowMultiAppScan !== false);
 
   const handleCopy = (text, label) => {
