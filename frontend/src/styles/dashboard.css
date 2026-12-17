@@ -3,6 +3,17 @@
    Pixel-Perfect Match to UI Design Screenshot
    ========================================================= */
 
+:root {
+  /* === GLOBAL DESIGN TOKENS (Yahan change karein, sabhi pages par apply hoga) === */
+  --app-header-padding: 1rem 2rem;
+  --app-hero-padding: 1rem 1rem;
+  --app-card-padding: 1rem 1rem;
+  --app-stat-card-padding: 1rem 1rem;
+  --app-section-margin: 1rem;
+  --app-grid-gap: 1.25rem;
+  --app-card-radius: 14px;
+}
+
 .aiwavo-dashboard-container {
   padding: 0;
   background-color: #f8fafc;
@@ -22,8 +33,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
-  padding: 1.15rem 2rem;
+  margin-bottom: var(--app-section-margin);
+  padding: var(--app-header-padding);
   background-color: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   flex-wrap: wrap;
@@ -250,8 +261,13 @@
 }
 
 @keyframes floatInfinity {
-  0% { transform: translateY(0px) scale(1); }
-  100% { transform: translateY(-4px) scale(1.02); }
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+
+  100% {
+    transform: translateY(-4px) scale(1.02);
+  }
 }
 
 .aiwavo-quick-actions-card {
@@ -3872,13 +3888,13 @@
     radial-gradient(circle at 85% 80%, rgba(0, 200, 240, 0.06) 0%, transparent 50%);
   border: 1px solid #E5EAF2;
   border-radius: 14px;
-  padding: 1.25rem 1.75rem;
+  padding: 1rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
@@ -3948,7 +3964,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1.25rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 
 @media (max-width: 1200px) {
@@ -3967,7 +3983,7 @@
   background: #ffffff;
   border: 1px solid #E5EAF2;
   border-radius: 14px;
-  padding: 1.25rem 1.5rem;
+  padding: 1rem 1rem;
   display: flex;
   align-items: center;
   gap: 1.25rem;
@@ -4028,7 +4044,7 @@
   background: #ffffff;
   border: 1px solid #E5EAF2;
   border-radius: 14px;
-  padding: 1.5rem 1.75rem;
+  padding: 1rem 1rem;
   margin-bottom: 2rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
@@ -4721,4 +4737,48 @@
 .cc-btn-next:hover {
   background: #0756D6;
   transform: translateY(-1px);
+}
+
+/* =========================================================
+   GLOBAL UNIFIED SPACING OVERRIDES (Powered by :root tokens)
+   ========================================================= */
+body .cnt-hero-banner,
+body .em-hero-banner,
+body .cg-hero-banner,
+body .mc-hero-banner,
+body .cc-hero-banner,
+body .billing-hero-banner,
+body .logs-hero-banner,
+body .settings-hero-banner,
+body .team-hero-banner,
+body .mt-hero-banner {
+  padding: var(--app-hero-padding);
+  margin-bottom: var(--app-section-margin);
+  border-radius: var(--app-card-radius);
+}
+
+body .cg-stats-grid,
+body .mc-stats-grid,
+body .template-stats-grid,
+body .mt-stats-grid {
+  gap: var(--app-grid-gap);
+  margin-bottom: var(--app-section-margin);
+}
+
+body .cg-stat-card,
+body .mc-stat-card,
+body .logs-stat-card,
+body .template-stat-card,
+body .mt-stat-card {
+  padding: var(--app-stat-card-padding);
+  border-radius: var(--app-card-radius);
+}
+
+body .mc-card,
+body .cg-card,
+body .cnt-card,
+body .wbp-card {
+  padding: var(--app-card-padding);
+  margin-bottom: var(--app-section-margin);
+  border-radius: var(--app-card-radius);
 }
