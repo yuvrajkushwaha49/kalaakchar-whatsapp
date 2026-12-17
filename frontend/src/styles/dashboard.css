@@ -12,6 +12,14 @@
   --app-section-margin: 1rem;
   --app-grid-gap: 1.25rem;
   --app-card-radius: 14px;
+
+  /* === MAITRI AI BRAND THEME (Electric Blue -> Cyan) === */
+  --brand-primary: #0066FF;
+  --brand-primary-dark: #0048E8;
+  --brand-cyan: #00D4FF;
+  --brand-gradient: linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%);
+  --brand-tint: #EFF6FF;
+  --brand-border: #7DD3FC;
 }
 
 /* ==================== MERGED: index.css ==================== */
@@ -15823,16 +15831,58 @@ body .sidebar-link:hover {
 }
 
 body .sidebar-link.active {
-  background: #ffffff;
-  border: 1px solid #86efac;
-  color: #16a34a;
+  background: linear-gradient(135deg, rgba(0, 102, 255, 0.08) 0%, rgba(0, 212, 255, 0.1) 100%);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-primary);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(22, 163, 74, 0.06);
+  box-shadow: 0 2px 6px rgba(0, 102, 255, 0.08);
 }
 
 body .sidebar-link.active .sidebar-link-icon-wrap,
 body .sidebar-link.active i {
-  color: #16a34a;
+  color: var(--brand-primary);
+}
+
+/* Brand Theme Buttons, Badges & AI Launcher */
+body .btn-cf-primary,
+body .mc-hero-btn-create,
+body .wa-action-btn-green,
+body .cnt-hero-btn-primary,
+body .cg-hero-btn-create,
+body .mt-hero-btn-create,
+body .sidebar-pro-btn,
+body .ai-chat-launcher,
+body .ai-chat-header {
+  background: var(--brand-gradient);
+  border-color: var(--brand-primary);
+  color: #ffffff;
+}
+
+body .btn-cf-primary:hover,
+body .mc-hero-btn-create:hover,
+body .wa-action-btn-green:hover,
+body .cnt-hero-btn-primary:hover,
+body .cg-hero-btn-create:hover,
+body .mt-hero-btn-create:hover,
+body .sidebar-pro-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 4px 14px rgba(0, 102, 255, 0.28);
+}
+
+body .aiwavo-queue-badge,
+body .sidebar-pro-progress-fill {
+  background: var(--brand-gradient);
+}
+
+body .billing-plan-card.is-current {
+  border-color: var(--brand-primary);
+  box-shadow: 0 4px 16px rgba(0, 102, 255, 0.1);
+}
+
+body .billing-current-chip {
+  background: var(--brand-tint);
+  color: var(--brand-primary);
+  border: 1px solid var(--brand-border);
 }
 
 .sidebar-legal-footer {

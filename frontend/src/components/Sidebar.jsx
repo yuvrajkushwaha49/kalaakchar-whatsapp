@@ -338,7 +338,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
             <span>•</span>
             <NavLink to="/terms" onClick={handleLinkClick}>Terms &amp; Conditions</NavLink>
           </div>
-          <div className="sidebar-legal-copy">© 2026 Aiveexa</div>
+          <div className="sidebar-legal-copy">© 2026 Maitri AI</div>
         </div>
       )}
     </aside>
