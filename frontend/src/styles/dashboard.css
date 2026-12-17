@@ -15767,7 +15767,8 @@ body .sidebar-brand-tagline {
 }
 
 body .sidebar-close-btn {
-  background: rgba(15, 23, 42, 0.9);
+  right: 10px;
+  background: rgba(15, 23, 42, 0.85);
   border: 1px solid rgba(56, 189, 248, 0.35);
   color: #e2e8f0;
 }
@@ -15779,22 +15780,35 @@ body .sidebar-close-btn:hover {
 }
 
 body .sidebar-menu {
-  padding: 0.95rem 0.9rem 0.6rem;
+  padding: 0.75rem 0.9rem 0.5rem;
 }
 
 body .sidebar-item {
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.25rem;
+}
+
+body .sidebar-link,
+body .sidebar-link span,
+body .sidebar-link .sidebar-link-full-text,
+body .sidebar-link .sidebar-link-mini-text {
+  color: #f8fafc;
 }
 
 body .sidebar-link {
-  color: #f8fafc;
   font-size: 0.92rem;
   font-weight: 500;
   border-radius: 12px;
-  padding: 0.48rem 0.75rem;
+  padding: 0.44rem 0.75rem;
   gap: 0.85rem;
   border: 1px solid transparent;
   transition: all 0.2s ease;
+}
+
+body .sidebar-link-icon-wrap,
+body .sidebar-link .sidebar-link-icon-wrap,
+body .sidebar-link .sidebar-link-icon-wrap i,
+body .sidebar-link i {
+  color: #ffffff;
 }
 
 body .sidebar-link-icon-wrap {
@@ -15804,7 +15818,6 @@ body .sidebar-link-icon-wrap {
   background: rgba(12, 22, 56, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.24);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  color: #ffffff;
   font-size: 1rem;
   display: inline-flex;
   align-items: center;
@@ -15818,14 +15831,25 @@ body .sidebar-link:hover {
   color: #ffffff;
 }
 
-body .sidebar-link:hover .sidebar-link-icon-wrap {
+body .sidebar-link:hover .sidebar-link-icon-wrap,
+body .sidebar-link:hover .sidebar-link-icon-wrap i,
+body .sidebar-link:hover i {
   border-color: rgba(56, 189, 248, 0.5);
   color: #38bdf8;
 }
 
+body .sidebar-link.active,
+body .sidebar-link.active span,
+body .sidebar-link.active .sidebar-link-full-text,
+body .sidebar-link.active .sidebar-link-mini-text,
+body .sidebar-link.active i,
+body .sidebar-link.active .sidebar-link-icon-wrap,
+body .sidebar-link.active .sidebar-link-icon-wrap i {
+  color: #ffffff;
+}
+
 body .sidebar-link.active {
   background: linear-gradient(90deg, #00d2ff 0%, #0066ff 100%);
-  color: #ffffff;
   font-weight: 600;
   border-radius: 12px;
   border: 1px solid rgba(103, 232, 249, 0.65);
