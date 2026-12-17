@@ -310,8 +310,6 @@ export default function WhatsAppAccountDetail() {
 
                 <div className="text-secondary small">
                   <strong>Verified Name:</strong> {account.verified_name || account.display_name || 'WhatsApp Business Account'}
-                  <span className="mx-2">•</span>
-                  <span><strong>WABA ID:</strong> <code>{account.waba_id}</code></span>
                 </div>
               </div>
             </div>
@@ -492,117 +490,8 @@ export default function WhatsAppAccountDetail() {
 
       {/* Detailed Technical & Operational Grid */}
       <div className="row g-4 mb-4">
-        {/* Left Column: Official Meta Cloud API Credentials & Info */}
-        <div className="col-lg-7">
-          <div className="card border-0 shadow-sm mb-4 h-100" style={{ borderRadius: '14px' }}>
-            <div className="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
-              <h6 className="mb-0 fw-bold d-flex align-items-center gap-2">
-                <i className="bi bi-cpu-fill text-primary"></i>
-                <span>Meta Cloud API Technical Credentials</span>
-              </h6>
-              <span className="badge bg-success-subtle text-success border border-success-subtle">
-                Isolated Tenant Credential
-              </span>
-            </div>
-
-            <div className="card-body p-4">
-              <div className="table-responsive">
-                <table className="table table-borderless align-middle mb-0">
-                  <tbody>
-                    {/* Phone Number ID */}
-                    <tr className="border-bottom">
-                      <td className="text-muted fw-semibold" style={{ width: '38%' }}>Phone Number ID</td>
-                      <td>
-                        <div className="d-flex align-items-center justify-content-between bg-light p-2 rounded border">
-                          <code className="text-dark fw-bold font-monospace">{account.phone_number_id || '—'}</code>
-                          <button
-                            className="btn btn-sm btn-link text-secondary p-0"
-                            onClick={() => copyToClipboard(account.phone_number_id, 'phone_id')}
-                            title="Copy Phone Number ID"
-                          >
-                            <i className={`bi ${copiedKey === 'phone_id' ? 'bi-check-lg text-success' : 'bi-clipboard'}`}></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-
-                    {/* WABA ID */}
-                    <tr className="border-bottom">
-                      <td className="text-muted fw-semibold">WhatsApp Business (WABA) ID</td>
-                      <td>
-                        <div className="d-flex align-items-center justify-content-between bg-light p-2 rounded border">
-                          <code className="text-dark fw-bold font-monospace">{account.waba_id || '—'}</code>
-                          <button
-                            className="btn btn-sm btn-link text-secondary p-0"
-                            onClick={() => copyToClipboard(account.waba_id, 'waba_id')}
-                            title="Copy WABA ID"
-                          >
-                            <i className={`bi ${copiedKey === 'waba_id' ? 'bi-check-lg text-success' : 'bi-clipboard'}`}></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-
-                    {/* Meta Business Manager ID */}
-                    <tr className="border-bottom">
-                      <td className="text-muted fw-semibold">Meta Business Portfolio ID</td>
-                      <td>
-                        <code className="text-muted">{account.meta_business_id || 'Embedded Multi-App Business Portfolio'}</code>
-                      </td>
-                    </tr>
-
-                    {/* Graph API Version */}
-                    <tr className="border-bottom">
-                      <td className="text-muted fw-semibold">Graph API Version</td>
-                      <td>
-                        <span className="badge bg-light text-dark border">Meta Graph API v21.0</span>
-                      </td>
-                    </tr>
-
-                    {/* Access Token Security */}
-                    <tr className="border-bottom">
-                      <td className="text-muted fw-semibold">Token Security & Storage</td>
-                      <td>
-                        <span className="badge bg-success-subtle text-success border border-success-subtle">
-                          <i className="bi bi-lock-fill me-1"></i> AES-256 Encrypted at Rest
-                        </span>
-                      </td>
-                    </tr>
-
-                    {/* Webhook Subscription */}
-                    <tr className="border-bottom">
-                      <td className="text-muted fw-semibold">Webhook Subscription</td>
-                      <td>
-                        <span className="badge bg-info-subtle text-info border border-info-subtle">
-                          <i className="bi bi-bell-fill me-1"></i> Subscribed & Active
-                        </span>
-                      </td>
-                    </tr>
-
-                    {/* Connected On */}
-                    <tr className="border-bottom">
-                      <td className="text-muted fw-semibold">First Connected Date</td>
-                      <td className="small text-dark">
-                        {account.created_at ? new Date(account.created_at).toLocaleString() : 'Recent'}
-                      </td>
-                    </tr>
-
-                    {/* Last Health Verified */}
-                    <tr>
-                      <td className="text-muted fw-semibold">Last Meta Health Check</td>
-                      <td className="small text-dark">
-                        {account.last_verified_at ? new Date(account.last_verified_at).toLocaleString() : 'Live Connected'}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Operations, Management & SuperAdmin Testing */}
-        <div className="col-lg-5">
+        {/* Operations, Management & SuperAdmin Testing */}
+        <div className="col-12">
           {/* Quick Operations Suite */}
           <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: '14px' }}>
             <div className="card-header bg-white border-bottom py-3">
