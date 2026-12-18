@@ -621,12 +621,35 @@ export async function processWebhookPayload(payload) {
                 emitToTenant(matchedBusinessId, 'inbox:new_message', socketPayload);
                 emitToTenant(matchedBusinessId, 'inbox:conversation_updated', { conversation: socketPayload.conversation });
 
-                // Trigger keyword auto-reply if applicable
+                // 4. Trigger Event-Driven Automation Engine (active session priority) or fallback to simple keyword auto-reply
+                let automationHandled = false;
                 try {
-                  const { matchAndTriggerAutoReply } = await import('../autoReplies/autoReplies.service.js');
-                  await matchAndTriggerAutoReply(matchedBusinessId, textBody, from, matchedAccountId);
-                } catch (autoErr) {
-                  logger.warn(`[Webhook] Auto-reply trigger notice: ${autoErr.message}`);
+                  const { processInboundAutomation } = await import('../automations/automationEngine.service.js');
+                  const autoOutcome = await processInboundAutomation({
+                    businessId: matchedBusinessId,
+                    whatsappAccountId: matchedAccountId,
+                    conversationId,
+                    contactId,
+                    customerPhone: from,
+                    customerName: profileName || `${contactObj.first_name || ''} ${contactObj.last_name || ''}`.trim(),
+                    inboundText: textBody,
+                    msgType,
+                    buttonReplyId: msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || null,
+                    buttonReplyTitle: msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || null
+                  });
+                  automationHandled = Boolean(autoOutcome?.handled);
+                } catch (autoEngineErr) {
+                  logger.warn(`[Webhook] Automation engine notice: ${autoEngineErr.message}`);
+                }
+
+                // Trigger keyword auto-reply only if automation engine did not handle the message
+                if (!automationHandled) {
+                  try {
+                    const { matchAndTriggerAutoReply } = await import('../autoReplies/autoReplies.service.js');
+                    await matchAndTriggerAutoReply(matchedBusinessId, textBody, from, matchedAccountId);
+                  } catch (autoErr) {
+                    logger.warn(`[Webhook] Auto-reply trigger notice: ${autoErr.message}`);
+                  }
                 }
               }
             } catch (dbErr) {

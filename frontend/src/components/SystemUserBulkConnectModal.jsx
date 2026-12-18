@@ -525,8 +525,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                       style={activeTab === 'facebook' ? { backgroundColor: '#1877F2' } : {}}
                     >
                       <i className="bi bi-facebook fs-5"></i>
-                      <span>Option 1: Log in with Facebook (Zero-Token Automatic Scan)</span>
-                      <span className="badge bg-warning text-dark ms-1">Recommended</span>
+                      <span>Log in with Facebook</span>
                     </button>
                   </li>
                   {canUseSystemUserToken && (
@@ -576,7 +575,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                         ) : (
                           <>
                             <i className="bi bi-facebook fs-4"></i>
-                            <span>Continue with Facebook to Scan All Numbers</span>
+                            <span>Continue with Facebook to Scan Numbers</span>
                           </>
                         )}
                       </button>
@@ -917,7 +916,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                                         </td>
                                         <td>
                                           <span className={`badge ${phone.qualityRating === 'GREEN' ? 'bg-success' :
-                                              phone.qualityRating === 'YELLOW' ? 'bg-warning text-dark' : 'bg-danger'
+                                            phone.qualityRating === 'YELLOW' ? 'bg-warning text-dark' : 'bg-danger'
                                             }`}>
                                             {phone.qualityRating}
                                           </span>

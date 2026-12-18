@@ -27,6 +27,8 @@ import CampaignReport from './pages/CampaignReport';
 import AiAssistant from './pages/AiAssistant';
 import AIAgentBuilder from './pages/AIAgentBuilder';
 import AutoReplies from './pages/AutoReplies';
+import Automations from './pages/Automations';
+import AutomationBuilder from './pages/AutomationBuilder';
 import TeamManagement from './pages/TeamManagement';
 import Billing from './pages/Billing';
 import ActivityLogs from './pages/ActivityLogs';
@@ -209,6 +211,22 @@ export default function App() {
           }
         />
         <Route path="/auto-replies" element={<AutoReplies />} />
+        <Route
+          path="/automations"
+          element={
+            <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
+              <Automations />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/automations/:id"
+          element={
+            <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
+              <AutomationBuilder />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/team"
           element={

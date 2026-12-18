@@ -294,6 +294,99 @@ export class MetaCloudApiClient {
   }
 
   /**
+   * Send Interactive Quick Reply Buttons (max 3 buttons per Meta policy)
+   */
+  async sendInteractiveButtonsMessage({ recipientPhone, bodyText, buttons = [], headerText = null, footerText = null }) {
+    const cleanButtons = (buttons || []).slice(0, 3).map((b, idx) => ({
+      type: 'reply',
+      reply: {
+        id: String(b.id || `btn_${idx + 1}`).slice(0, 256),
+        title: String(b.title || `Option ${idx + 1}`).slice(0, 20)
+      }
+    }));
+
+    if (this.isMock) {
+      logger.info(`[MetaClient:Mock] Sent interactive buttons to ${recipientPhone}`);
+      return {
+        messaging_product: 'whatsapp',
+        contacts: [{ input: recipientPhone, wa_id: recipientPhone.replace(/\D/g, '') }],
+        messages: [{ id: `wamid.mock_btn_${Date.now().toString(36)}` }]
+      };
+    }
+
+    const interactive = {
+      type: 'button',
+      body: { text: String(bodyText || '').slice(0, 1024) },
+      action: { buttons: cleanButtons }
+    };
+    if (headerText) interactive.header = { type: 'text', text: String(headerText).slice(0, 60) };
+    if (footerText) interactive.footer = { text: String(footerText).slice(0, 60) };
+
+    const payload = {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: recipientPhone.replace(/\D/g, ''),
+      type: 'interactive',
+      interactive
+    };
+
+    const response = await axios.post(`${META_BASE_URL}/${this.phoneNumberId}/messages`, payload, {
+      headers: {
+        Authorization: `Bearer ${this.accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  }
+
+  /**
+   * Send Interactive List Message (up to 10 rows per Meta policy)
+   */
+  async sendInteractiveListMessage({ recipientPhone, bodyText, buttonLabel = 'View Options', sectionTitle = 'Options', rows = [], headerText = null, footerText = null }) {
+    const cleanRows = (rows || []).slice(0, 10).map((r, idx) => ({
+      id: String(r.id || `row_${idx + 1}`).slice(0, 200),
+      title: String(r.title || `Option ${idx + 1}`).slice(0, 24),
+      description: r.description ? String(r.description).slice(0, 72) : undefined
+    }));
+
+    if (this.isMock) {
+      logger.info(`[MetaClient:Mock] Sent interactive list to ${recipientPhone}`);
+      return {
+        messaging_product: 'whatsapp',
+        contacts: [{ input: recipientPhone, wa_id: recipientPhone.replace(/\D/g, '') }],
+        messages: [{ id: `wamid.mock_list_${Date.now().toString(36)}` }]
+      };
+    }
+
+    const interactive = {
+      type: 'list',
+      body: { text: String(bodyText || '').slice(0, 1024) },
+      action: {
+        button: String(buttonLabel || 'Select').slice(0, 20),
+        sections: [{ title: String(sectionTitle || 'Options').slice(0, 24), rows: cleanRows }]
+      }
+    };
+    if (headerText) interactive.header = { type: 'text', text: String(headerText).slice(0, 60) };
+    if (footerText) interactive.footer = { text: String(footerText).slice(0, 60) };
+
+    const payload = {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: recipientPhone.replace(/\D/g, ''),
+      type: 'interactive',
+      interactive
+    };
+
+    const response = await axios.post(`${META_BASE_URL}/${this.phoneNumberId}/messages`, payload, {
+      headers: {
+        Authorization: `Bearer ${this.accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  }
+
+  /**
    * Fetch temporary media URL for incoming media ID
    */
   async getMediaUrl(mediaId) {
