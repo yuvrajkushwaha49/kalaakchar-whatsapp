@@ -212,6 +212,28 @@ export default function AutomationBuilder() {
     setConfig({ ...config, steps });
   }
 
+  function createLinkedStepForButton(parentIdx, btnIdx, btnTitle) {
+    const steps = [...(config.steps || [])];
+    const newId = `step_${Date.now().toString(36)}`;
+    const newStep = {
+      id: newId,
+      name: `${btnTitle || 'Branch'} Reply`,
+      type: 'text',
+      message: `Thanks for choosing "${btnTitle || 'this option'}"! Here are the details...`,
+      nextAction: 'end',
+      nextStepId: null,
+      buttons: []
+    };
+    const parent = { ...steps[parentIdx] };
+    const btns = [...(parent.buttons || [])];
+    btns[btnIdx] = { ...btns[btnIdx], nextAction: 'go_to_step', nextStepId: newId };
+    parent.buttons = btns;
+    steps[parentIdx] = parent;
+    steps.push(newStep);
+    setConfig({ ...config, steps });
+    setSelectedStepIdx(steps.length - 1);
+  }
+
   if (!automation || !config) {
     return <div className="p-5 text-center text-muted">Loading Automation Builder...</div>;
   }
@@ -389,6 +411,7 @@ export default function AutomationBuilder() {
                 onMoveStep={moveStep}
                 onDeleteStep={deleteStep}
                 onUpdateStep={updateCurrentStep}
+                onCreateLinkedStep={createLinkedStepForButton}
               />
             ) : (
               <div className="row g-3">

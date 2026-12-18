@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 
 /**
- * AiSensy-Style Visual Flow Canvas for WhatsApp Automation Steps
- * Shares the exact same steps & triggers state with Classic Editor.
+ * AiSensy-Style Branching Visual Flow Canvas for WhatsApp Automation
+ * Renders separate horizontal branches for each interactive button so every button's
+ * dedicated message path is clearly visible and editable.
  */
 export default function AutomationVisualCanvas({
   triggers = { keywords: [], campaignButtons: [] },
@@ -12,24 +13,13 @@ export default function AutomationVisualCanvas({
   onAddStep,
   onMoveStep,
   onDeleteStep,
-  onUpdateStep
+  onUpdateStep,
+  onCreateLinkedStep
 }) {
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(95);
   const currentStep = steps[selectedStepIdx] || steps[0];
 
-  const getStepTitleById = (stepId) => {
-    const found = steps.find(s => s.id === stepId);
-    return found ? found.name : stepId;
-  };
-
-  const formatActionLabel = (action, nextStepId, idx) => {
-    if (action === 'next_step') return steps[idx + 1] ? `→ ${steps[idx + 1].name}` : '→ End';
-    if (action === 'go_to_step') return nextStepId ? `→ ${getStepTitleById(nextStepId)}` : '→ Select step';
-    if (action === 'request_callback') return '📞 Request Callback';
-    if (action === 'create_lead') return '👤 Create Lead';
-    if (action === 'handoff') return '🙋 Human Handover';
-    return '⏹ End Flow';
-  };
+  const getStepIdxById = (stepId) => steps.findIndex(s => s.id === stepId);
 
   const typeBadgeColor = (type) => {
     if (type === 'interactive_buttons') return { bg: '#DCFCE7', color: '#15803D', label: 'Buttons' };
@@ -39,30 +29,192 @@ export default function AutomationVisualCanvas({
     return { bg: '#F1F5F9', color: '#475569', label: type || 'Text' };
   };
 
+  const renderTerminalCard = (action) => {
+    const map = {
+      request_callback: { icon: 'bi-telephone-inbound-fill', bg: '#FEF3C7', border: '#F59E0B', color: '#B45309', title: 'Request Callback', sub: 'Creates Callback Lead' },
+      handoff: { icon: 'bi-person-raised-hand', bg: '#DBEAFE', border: '#3B82F6', color: '#1D4ED8', title: 'Human Handover', sub: 'Transfers chat to Team' },
+      create_lead: { icon: 'bi-person-check-fill', bg: '#DCFCE7', border: '#22C55E', color: '#15803D', title: 'Create Lead', sub: 'Saves qualified lead' },
+      end: { icon: 'bi-stop-circle-fill', bg: '#F1F5F9', border: '#94A3B8', color: '#475569', title: 'End Conversation', sub: 'Flow completes' }
+    };
+    const cfg = map[action] || map.end;
+    return (
+      <div
+        className="rounded-3 p-2 px-3 shadow-sm text-center"
+        style={{ background: cfg.bg, border: `1px solid ${cfg.border}`, minWidth: 190 }}
+      >
+        <div className="fw-bold small" style={{ color: cfg.color }}>
+          <i className={`bi ${cfg.icon} me-1`}></i>{cfg.title}
+        </div>
+        <div style={{ fontSize: 11, color: '#475569' }}>{cfg.sub}</div>
+      </div>
+    );
+  };
+
+  const renderedInTree = new Set();
+
+  const renderStepNode = (stepIdx, visited = new Set()) => {
+    if (stepIdx < 0 || stepIdx >= steps.length) return null;
+    const step = steps[stepIdx];
+    if (!step || visited.has(step.id)) return null;
+
+    const nextVisited = new Set(visited);
+    nextVisited.add(step.id);
+    renderedInTree.add(step.id);
+
+    const isSelected = stepIdx === selectedStepIdx;
+    const badge = typeBadgeColor(step.type);
+    const buttons = Array.isArray(step.buttons) ? step.buttons : [];
+
+    // Resolve linear next step if no buttons
+    let linearNextIdx = -1;
+    if (buttons.length === 0) {
+      if (step.nextAction === 'next_step' && stepIdx + 1 < steps.length) {
+        linearNextIdx = stepIdx + 1;
+      } else if (step.nextAction === 'go_to_step' && step.nextStepId) {
+        linearNextIdx = getStepIdxById(step.nextStepId);
+      }
+    }
+
+    return (
+      <div key={step.id} className="d-flex flex-column align-items-center">
+        {/* Step Node Card */}
+        <div
+          onClick={() => onSelectStep(stepIdx)}
+          className={`bg-white rounded-4 shadow-sm p-3 text-start transition-all ${
+            isSelected ? 'border border-2 border-success' : 'border'
+          }`}
+          style={{ width: 290, cursor: 'pointer' }}
+        >
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <div className="d-flex align-items-center gap-2">
+              <span className="badge rounded-pill bg-dark text-white" style={{ fontSize: 10 }}>
+                #{stepIdx + 1}
+              </span>
+              <span className="fw-bold small text-dark text-truncate" style={{ maxWidth: 150 }}>
+                {step.name || `Step ${stepIdx + 1}`}
+              </span>
+            </div>
+            <span className="badge rounded-pill" style={{ background: badge.bg, color: badge.color, fontSize: 10 }}>
+              {badge.label}
+            </span>
+          </div>
+
+          <div
+            className="p-2 rounded-3 mb-2 small text-dark"
+            style={{ background: '#f8fafc', border: '1px solid #e2e8f0', whiteSpace: 'pre-wrap', fontSize: 12 }}
+          >
+            {(step.message || 'Empty message...').slice(0, 110)}
+            {(step.message || '').length > 110 ? '...' : ''}
+          </div>
+
+          {buttons.length > 0 && (
+            <div className="d-flex flex-wrap gap-1 mb-2">
+              {buttons.map(b => (
+                <span key={b.id} className="badge bg-primary-subtle text-primary border border-primary-subtle" style={{ fontSize: 10.5 }}>
+                  {b.title || 'Button'}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="d-flex justify-content-between align-items-center pt-2 border-top">
+            <span className="text-muted" style={{ fontSize: 10.5 }}>
+              {buttons.length > 0 ? `${buttons.length} Branches` : `Next: ${step.nextAction || 'end'}`}
+            </span>
+            <div className="d-flex gap-1">
+              <button type="button" className="btn btn-xs btn-light border py-0 px-1" onClick={(e) => { e.stopPropagation(); onMoveStep(stepIdx, -1); }}>↑</button>
+              <button type="button" className="btn btn-xs btn-light border py-0 px-1" onClick={(e) => { e.stopPropagation(); onMoveStep(stepIdx, 1); }}>↓</button>
+              {steps.length > 1 && (
+                <button type="button" className="btn btn-xs btn-outline-danger py-0 px-1" onClick={(e) => { e.stopPropagation(); onDeleteStep(stepIdx); }}>
+                  <i className="bi bi-trash"></i>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* BRANCHING FOR INTERACTIVE BUTTONS */}
+        {buttons.length > 0 && (
+          <div className="d-flex flex-column align-items-center mt-1">
+            <div style={{ width: 2, height: 16, background: '#16a34a' }}></div>
+            <div className="d-flex justify-content-center align-items-start gap-4 pt-2" style={{ borderTop: buttons.length > 1 ? '2px solid #cbd5e1' : 'none' }}>
+              {buttons.map((b) => {
+                let targetIdx = -1;
+                if (b.nextAction === 'go_to_step' && b.nextStepId) {
+                  targetIdx = getStepIdxById(b.nextStepId);
+                } else if (b.nextAction === 'next_step' && stepIdx + 1 < steps.length) {
+                  targetIdx = stepIdx + 1;
+                }
+
+                return (
+                  <div key={b.id} className="d-flex flex-column align-items-center">
+                    <div style={{ width: 2, height: 12, background: '#94a3b8' }}></div>
+                    <span className="badge rounded-pill bg-white text-primary border border-primary shadow-xs px-2 py-1 mb-1" style={{ fontSize: 11 }}>
+                      <i className="bi bi-reply-fill me-1"></i>{b.title || 'Button'}
+                    </span>
+                    <i className="bi bi-caret-down-fill text-secondary mb-1" style={{ fontSize: 11 }}></i>
+                    {targetIdx >= 0
+                      ? renderStepNode(targetIdx, nextVisited)
+                      : renderTerminalCard(b.nextAction)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* LINEAR NEXT STEP (for Text / Question steps without buttons) */}
+        {buttons.length === 0 && linearNextIdx >= 0 && (
+          <>
+            <div className="d-flex flex-column align-items-center my-1">
+              <div style={{ width: 2, height: 16, background: '#94a3b8' }}></div>
+              <i className="bi bi-caret-down-fill text-secondary" style={{ marginTop: -6, fontSize: 11 }}></i>
+            </div>
+            {renderStepNode(linearNextIdx, nextVisited)}
+          </>
+        )}
+
+        {/* Terminal badge if linear step ends */}
+        {buttons.length === 0 && linearNextIdx < 0 && step.nextAction && step.nextAction !== 'next_step' && (
+          <>
+            <div className="d-flex flex-column align-items-center my-1">
+              <div style={{ width: 2, height: 12, background: '#cbd5e1' }}></div>
+            </div>
+            {renderTerminalCard(step.nextAction)}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const unlinkedSteps = steps
+    .map((s, idx) => ({ s, idx }))
+    .filter(({ s }) => !renderedInTree.has(s.id));
+
   return (
     <div className="row g-3">
-      {/* LEFT / CENTER: Dotted Visual Flow Canvas */}
+      {/* LEFT / CENTER: Branching Visual Canvas */}
       <div className="col-lg-8">
         <div
           className="card border shadow-sm rounded-4 overflow-hidden position-relative"
           style={{
-            minHeight: 560,
+            minHeight: 580,
             backgroundColor: '#f8fafc',
             backgroundImage: 'radial-gradient(#cbd5e1 1.2px, transparent 1.2px)',
             backgroundSize: '20px 20px'
           }}
         >
-          {/* Floating Canvas Toolbar */}
+          {/* Canvas Toolbar */}
           <div className="d-flex justify-content-between align-items-center px-3 py-2 bg-white border-bottom">
             <div className="d-flex align-items-center gap-2">
               <span className="badge bg-success-subtle text-success rounded-pill px-2 py-1">
                 <i className="bi bi-diagram-3 me-1"></i>AiSensy Visual Flow
               </span>
-              <span className="text-muted small">{steps.length} Node(s)</span>
+              <span className="text-muted small">{steps.length} Message Node(s)</span>
             </div>
             <div className="d-flex align-items-center gap-2">
               <div className="btn-group btn-group-sm">
-                <button type="button" className="btn btn-light border" onClick={() => setZoom(z => Math.max(75, z - 10))}>-</button>
+                <button type="button" className="btn btn-light border" onClick={() => setZoom(z => Math.max(65, z - 10))}>-</button>
                 <span className="btn btn-light border disabled" style={{ fontSize: 12 }}>{zoom}%</span>
                 <button type="button" className="btn btn-light border" onClick={() => setZoom(z => Math.min(115, z + 10))}>+</button>
               </div>
@@ -72,165 +224,60 @@ export default function AutomationVisualCanvas({
             </div>
           </div>
 
-          {/* Flow Nodes Tree */}
-          <div
-            className="p-4 d-flex flex-column align-items-center overflow-auto"
-            style={{
-              maxHeight: 540,
-              transform: `scale(${zoom / 100})`,
-              transformOrigin: 'top center'
-            }}
-          >
-            {/* START TRIGGER NODE */}
+          {/* Scrollable Horizontal & Vertical Branching Tree */}
+          <div className="p-4 overflow-auto" style={{ maxHeight: 560 }}>
             <div
-              className="bg-white rounded-4 shadow-sm border p-3 text-start"
-              style={{ width: 340, borderLeft: '4px solid #16a34a' }}
+              className="d-inline-flex flex-column align-items-center min-w-100"
+              style={{
+                transform: `scale(${zoom / 100})`,
+                transformOrigin: 'top center'
+              }}
             >
-              <div className="d-flex justify-content-between align-items-center mb-1">
-                <span className="badge bg-success text-white rounded-pill" style={{ fontSize: 10 }}>
-                  <i className="bi bi-lightning-charge-fill me-1"></i>FLOW START
-                </span>
-                <span className="text-muted" style={{ fontSize: 11 }}>Trigger</span>
-              </div>
-              <div className="fw-bold small text-dark mb-1">Incoming WhatsApp Trigger</div>
-              <div className="d-flex flex-wrap gap-1">
-                {(triggers.keywords || []).map(kw => (
-                  <span key={kw} className="badge bg-light text-dark border" style={{ fontSize: 11 }}>
-                    {kw}
+              {/* START TRIGGER NODE */}
+              <div
+                className="bg-white rounded-4 shadow-sm border p-3 text-start"
+                style={{ width: 310, borderLeft: '4px solid #16a34a' }}
+              >
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <span className="badge bg-success text-white rounded-pill" style={{ fontSize: 10 }}>
+                    <i className="bi bi-lightning-charge-fill me-1"></i>FLOW START
                   </span>
-                ))}
-                {(triggers.campaignButtons || []).map((b, i) => (
-                  <span key={i} className="badge bg-primary-subtle text-primary" style={{ fontSize: 11 }}>
-                    Btn: {b.title}
-                  </span>
-                ))}
-                {(triggers.keywords || []).length === 0 && (triggers.campaignButtons || []).length === 0 && (
-                  <span className="text-muted" style={{ fontSize: 11 }}>No trigger configured yet</span>
-                )}
+                  <span className="text-muted" style={{ fontSize: 11 }}>Trigger</span>
+                </div>
+                <div className="fw-bold small text-dark mb-1">Incoming WhatsApp Trigger</div>
+                <div className="d-flex flex-wrap gap-1">
+                  {(triggers.keywords || []).map(kw => (
+                    <span key={kw} className="badge bg-light text-dark border" style={{ fontSize: 11 }}>{kw}</span>
+                  ))}
+                  {(triggers.campaignButtons || []).map((b, i) => (
+                    <span key={i} className="badge bg-primary-subtle text-primary" style={{ fontSize: 11 }}>Btn: {b.title}</span>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Connector Line */}
-            <div className="d-flex flex-column align-items-center my-1">
-              <div style={{ width: 2, height: 18, background: '#16a34a' }}></div>
-              <i className="bi bi-caret-down-fill text-success" style={{ marginTop: -6, fontSize: 12 }}></i>
-            </div>
+              <div className="d-flex flex-column align-items-center my-1">
+                <div style={{ width: 2, height: 18, background: '#16a34a' }}></div>
+                <i className="bi bi-caret-down-fill text-success" style={{ marginTop: -6, fontSize: 12 }}></i>
+              </div>
 
-            {/* STEP NODES */}
-            {steps.map((step, idx) => {
-              const isSelected = idx === selectedStepIdx;
-              const badge = typeBadgeColor(step.type);
-              const buttons = Array.isArray(step.buttons) ? step.buttons : [];
+              {/* Render Root Step & All Branches */}
+              {steps.length > 0 && renderStepNode(0)}
 
-              return (
-                <React.Fragment key={step.id}>
-                  <div
-                    onClick={() => onSelectStep(idx)}
-                    className={`bg-white rounded-4 shadow-sm p-3 text-start transition-all ${
-                      isSelected ? 'border border-2 border-success' : 'border'
-                    }`}
-                    style={{ width: 380, cursor: 'pointer' }}
-                  >
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                      <div className="d-flex align-items-center gap-2">
-                        <span className="badge rounded-pill bg-dark text-white" style={{ fontSize: 10 }}>
-                          #{idx + 1}
-                        </span>
-                        <span className="fw-bold small text-dark">{step.name || `Step ${idx + 1}`}</span>
-                      </div>
-                      <span
-                        className="badge rounded-pill"
-                        style={{ background: badge.bg, color: badge.color, fontSize: 10.5 }}
-                      >
-                        {badge.label}
-                      </span>
-                    </div>
-
-                    <div
-                      className="p-2 rounded-3 mb-2 small text-dark"
-                      style={{ background: '#f8fafc', border: '1px solid #e2e8f0', whiteSpace: 'pre-wrap' }}
-                    >
-                      {(step.message || 'Empty message...').slice(0, 140)}
-                      {(step.message || '').length > 140 ? '...' : ''}
-                    </div>
-
-                    {/* Interactive Button Ports */}
-                    {buttons.length > 0 && (
-                      <div className="d-flex flex-column gap-1 mb-2">
-                        {buttons.map(b => (
-                          <div
-                            key={b.id}
-                            className="d-flex justify-content-between align-items-center px-2 py-1 rounded-2 border bg-white"
-                            style={{ fontSize: 11.5 }}
-                          >
-                            <span className="fw-semibold text-primary">
-                              <i className="bi bi-reply-fill me-1"></i>{b.title || 'Button'}
-                            </span>
-                            <span className="text-muted">
-                              {formatActionLabel(b.nextAction, b.nextStepId, idx)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Node Footer */}
-                    <div className="d-flex justify-content-between align-items-center pt-2 border-top">
-                      <span className="text-muted" style={{ fontSize: 11 }}>
-                        Default: <strong>{formatActionLabel(step.nextAction, step.nextStepId, idx)}</strong>
-                      </span>
-                      <div className="d-flex gap-1">
-                        <button
-                          type="button"
-                          className="btn btn-xs btn-light border py-0 px-1"
-                          onClick={(e) => { e.stopPropagation(); onMoveStep(idx, -1); }}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-xs btn-light border py-0 px-1"
-                          onClick={(e) => { e.stopPropagation(); onMoveStep(idx, 1); }}
-                        >
-                          ↓
-                        </button>
-                        {steps.length > 1 && (
-                          <button
-                            type="button"
-                            className="btn btn-xs btn-outline-danger py-0 px-1"
-                            onClick={(e) => { e.stopPropagation(); onDeleteStep(idx); }}
-                          >
-                            <i className="bi bi-trash"></i>
-                          </button>
-                        )}
-                      </div>
-                    </div>
+              {/* Unlinked Steps (if any) */}
+              {unlinkedSteps.length > 0 && (
+                <div className="mt-4 pt-3 border-top w-100 text-center">
+                  <div className="small text-muted fw-semibold mb-2">Unlinked / Standalone Steps</div>
+                  <div className="d-flex justify-content-center flex-wrap gap-3">
+                    {unlinkedSteps.map(({ idx }) => renderStepNode(idx))}
                   </div>
-
-                  {/* Connector to next node */}
-                  {idx < steps.length - 1 && (
-                    <div className="d-flex flex-column align-items-center my-1">
-                      <div style={{ width: 2, height: 20, background: '#94a3b8' }}></div>
-                      <i className="bi bi-caret-down-fill text-secondary" style={{ marginTop: -6, fontSize: 12 }}></i>
-                    </div>
-                  )}
-                </React.Fragment>
-              );
-            })}
-
-            {/* Bottom Quick Add Node Button */}
-            <button
-              type="button"
-              className="btn btn-outline-success btn-sm rounded-pill px-3 mt-3 bg-white shadow-sm"
-              onClick={onAddStep}
-            >
-              <i className="bi bi-plus-circle me-1"></i> Add Next Step
-            </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* RIGHT: Node Inspector + Live WhatsApp Preview */}
+      {/* RIGHT: Node Inspector + Target Step Linking + Live Preview */}
       <div className="col-lg-4">
         {currentStep && (
           <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
@@ -283,7 +330,7 @@ export default function AutomationVisualCanvas({
             {['interactive_buttons', 'product_library'].includes(currentStep.type) && (
               <div className="mb-2">
                 <div className="d-flex justify-content-between align-items-center mb-1">
-                  <label className="form-label small fw-semibold mb-0">Buttons (max 3)</label>
+                  <label className="form-label small fw-semibold mb-0">Button Branches (max 3)</label>
                   {(currentStep.buttons || []).length < 3 && (
                     <button
                       type="button"
@@ -297,11 +344,12 @@ export default function AutomationVisualCanvas({
                   )}
                 </div>
                 {(currentStep.buttons || []).map((b, bIdx) => (
-                  <div key={b.id} className="border rounded-2 p-2 mb-1 bg-light">
+                  <div key={b.id} className="border rounded-2 p-2 mb-2 bg-light">
                     <div className="d-flex gap-1 mb-1">
                       <input
                         className="form-control form-control-sm"
                         maxLength={20}
+                        placeholder="Button title"
                         value={b.title}
                         onChange={e => {
                           const next = [...currentStep.buttons];
@@ -318,7 +366,7 @@ export default function AutomationVisualCanvas({
                       </button>
                     </div>
                     <select
-                      className="form-select form-select-sm"
+                      className="form-select form-select-sm mb-1"
                       value={b.nextAction}
                       onChange={e => {
                         const next = [...currentStep.buttons];
@@ -326,13 +374,41 @@ export default function AutomationVisualCanvas({
                         onUpdateStep({ buttons: next });
                       }}
                     >
+                      <option value="go_to_step">Go to Specific Message</option>
                       <option value="next_step">Go to Next Step</option>
-                      <option value="go_to_step">Go to Specific Step</option>
-                      <option value="end">End Conversation</option>
-                      <option value="create_lead">Create Lead</option>
                       <option value="request_callback">Request Callback</option>
+                      <option value="create_lead">Create Lead</option>
                       <option value="handoff">Transfer to Human</option>
+                      <option value="end">End Conversation</option>
                     </select>
+                    {b.nextAction === 'go_to_step' && (
+                      <div className="d-flex gap-1">
+                        <select
+                          className="form-select form-select-sm"
+                          value={b.nextStepId || ''}
+                          onChange={e => {
+                            const next = [...currentStep.buttons];
+                            next[bIdx] = { ...next[bIdx], nextStepId: e.target.value };
+                            onUpdateStep({ buttons: next });
+                          }}
+                        >
+                          <option value="">-- Select Target Message --</option>
+                          {steps.map((st, sIdx) => (
+                            <option key={st.id} value={st.id}>#{sIdx + 1} {st.name}</option>
+                          ))}
+                        </select>
+                        {onCreateLinkedStep && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-primary text-nowrap"
+                            title="Create a new separate message for this button"
+                            onClick={() => onCreateLinkedStep(selectedStepIdx, bIdx, b.title)}
+                          >
+                            + New
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
