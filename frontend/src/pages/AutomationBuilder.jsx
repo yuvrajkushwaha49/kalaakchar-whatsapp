@@ -33,6 +33,8 @@ export default function AutomationBuilder() {
   const [convSearch, setConvSearch] = useState('');
   const [versions, setVersions] = useState([]);
   const [agents, setAgents] = useState([]);
+  const [serverMedia, setServerMedia] = useState([]);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
 
   useEffect(() => {
     loadAutomation();
@@ -40,16 +42,40 @@ export default function AutomationBuilder() {
 
   async function loadAutomation() {
     try {
-      const [autoRes, usersRes] = await Promise.all([
+      const [autoRes, usersRes, mediaRes] = await Promise.all([
         api.get(`/automations/${id}`),
-        api.get('/users').catch(() => ({ data: { data: [] } }))
+        api.get('/users').catch(() => ({ data: { data: [] } })),
+        api.get('/automations/media').catch(() => ({ data: { data: [] } }))
       ]);
       const item = autoRes.data?.data;
       setAutomation(item);
       setConfig(item.draft_config);
       setAgents(usersRes.data?.data || []);
+      setServerMedia(mediaRes.data?.data || []);
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to load automation' });
+    }
+  }
+
+  async function handleUploadStepMedia(file, targetIdx = selectedStepIdx) {
+    if (!file) return;
+    setUploadingMedia(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await api.post('/automations/upload-media', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      const uploaded = res.data?.data;
+      if (uploaded?.url) {
+        updateStepAt(targetIdx, { mediaUrl: uploaded.url });
+        setServerMedia(prev => [uploaded, ...prev]);
+        setFeedback({ type: 'success', text: `Uploaded "${uploaded.originalName || uploaded.filename}" to server.` });
+      }
+    } catch (err) {
+      setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to upload media to server' });
+    } finally {
+      setUploadingMedia(false);
     }
   }
 
@@ -418,6 +444,9 @@ export default function AutomationBuilder() {
                 onUpdateStep={updateCurrentStep}
                 onUpdateStepAt={updateStepAt}
                 onCreateLinkedStep={createLinkedStepForButton}
+                serverMedia={serverMedia}
+                uploadingMedia={uploadingMedia}
+                onUploadMedia={handleUploadStepMedia}
               />
             ) : (
               <div className="row g-3">
@@ -491,13 +520,46 @@ export default function AutomationBuilder() {
 
                   {['image', 'video', 'document'].includes(currentStep.type) && (
                     <div className="col-12">
-                      <label className="form-label small fw-semibold">Media URL</label>
-                      <input
-                        className="form-control"
-                        placeholder="https://..."
-                        value={currentStep.mediaUrl || ''}
-                        onChange={e => updateCurrentStep({ mediaUrl: e.target.value })}
-                      />
+                      <label className="form-label small fw-semibold">
+                        Upload {currentStep.type.charAt(0).toUpperCase() + currentStep.type.slice(1)} to Server or Select Existing
+                      </label>
+                      <div className="d-flex flex-column gap-2 p-2 rounded-3 bg-light border">
+                        <input
+                          type="file"
+                          className="form-control form-control-sm"
+                          accept={
+                            currentStep.type === 'image'
+                              ? 'image/jpeg,image/png,image/webp'
+                              : currentStep.type === 'video'
+                                ? 'video/mp4,video/3gpp'
+                                : '.pdf,.doc,.docx,.xls,.xlsx,.txt'
+                          }
+                          disabled={uploadingMedia}
+                          onChange={e => {
+                            const f = e.target.files?.[0];
+                            if (f) handleUploadStepMedia(f, selectedStepIdx);
+                            e.target.value = '';
+                          }}
+                        />
+                        {serverMedia.length > 0 && (
+                          <select
+                            className="form-select form-select-sm"
+                            value={currentStep.mediaUrl || ''}
+                            onChange={e => updateCurrentStep({ mediaUrl: e.target.value })}
+                          >
+                            <option value="">-- Select from Server Media ({serverMedia.length}) --</option>
+                            {serverMedia.map(m => (
+                              <option key={m.filename} value={m.url}>{m.filename}</option>
+                            ))}
+                          </select>
+                        )}
+                        <input
+                          className="form-control form-control-sm"
+                          placeholder="Server Media URL (https://...)"
+                          value={currentStep.mediaUrl || ''}
+                          onChange={e => updateCurrentStep({ mediaUrl: e.target.value })}
+                        />
+                      </div>
                     </div>
                   )}
 

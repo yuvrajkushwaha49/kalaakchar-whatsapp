@@ -1,4 +1,8 @@
 import { Router } from 'express';
+import path from 'path';
+import fs from 'fs';
+import multer from 'multer';
+import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
 import { authenticate } from '../../middleware/auth.js';
 import { requireTenant, requireRole } from '../../middleware/tenant.js';
@@ -11,6 +15,72 @@ import { processInboundAutomation } from './automationEngine.service.js';
 const router = Router();
 
 router.use(authenticate, requireTenant);
+
+// Media upload storage for Automation Image / Video / Document steps
+const AUTO_MEDIA_DIR = path.resolve(process.cwd(), 'uploads', 'automations');
+if (!fs.existsSync(AUTO_MEDIA_DIR)) {
+  fs.mkdirSync(AUTO_MEDIA_DIR, { recursive: true });
+}
+
+const mediaStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, AUTO_MEDIA_DIR),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `t_${req.businessId}_${Date.now()}_${uuidv4().slice(0, 8)}${ext}`);
+  }
+});
+
+const mediaUpload = multer({
+  storage: mediaStorage,
+  limits: { fileSize: 16 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.mp4', '.3gp', '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.txt'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!allowedExts.includes(ext)) {
+      const err = new Error(`Unsupported file type (${ext}). Allowed: JPG, PNG, WEBP, MP4, PDF, DOC, XLS.`);
+      err.statusCode = 400;
+      return cb(err, false);
+    }
+    cb(null, true);
+  }
+});
+
+// Upload media from local PC to server for Automation steps
+router.post('/upload-media', requireRole(['owner', 'admin', 'marketer']), mediaUpload.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ success: false, message: 'No media file provided.' });
+  }
+  const baseUrl = (process.env.BACKEND_URL || process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const relPath = `/uploads/automations/${req.file.filename}`;
+  res.status(201).json({
+    success: true,
+    data: {
+      filename: req.file.filename,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      path: relPath,
+      url: `${baseUrl}${relPath}`
+    }
+  });
+});
+
+// List server-uploaded media files for this tenant
+router.get('/media', (req, res) => {
+  const prefix = `t_${req.businessId}_`;
+  const baseUrl = (process.env.BACKEND_URL || process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const files = fs.existsSync(AUTO_MEDIA_DIR)
+    ? fs.readdirSync(AUTO_MEDIA_DIR)
+        .filter(f => f.startsWith(prefix))
+        .map(f => ({
+          filename: f,
+          path: `/uploads/automations/${f}`,
+          url: `${baseUrl}/uploads/automations/${f}`
+        }))
+        .reverse()
+    : [];
+  res.json({ success: true, data: files });
+});
 
 const createSchema = {
   body: z.object({

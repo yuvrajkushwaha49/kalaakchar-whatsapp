@@ -15,7 +15,10 @@ export default function AutomationVisualCanvas({
   onDeleteStep,
   onUpdateStep,
   onUpdateStepAt,
-  onCreateLinkedStep
+  onCreateLinkedStep,
+  serverMedia = [],
+  uploadingMedia = false,
+  onUploadMedia
 }) {
   const [zoom, setZoom] = useState(90);
   const [showInspector, setShowInspector] = useState(true);
@@ -583,6 +586,50 @@ export default function AutomationVisualCanvas({
               </select>
             </div>
 
+            {['image', 'video', 'document'].includes(currentStep.type) && (
+              <div className="mb-2 p-2 rounded-3 bg-light border">
+                <label className="form-label small fw-semibold mb-1">
+                  Upload {currentStep.type.charAt(0).toUpperCase() + currentStep.type.slice(1)} (Server)
+                </label>
+                <input
+                  type="file"
+                  className="form-control form-control-sm mb-1"
+                  accept={
+                    currentStep.type === 'image'
+                      ? 'image/jpeg,image/png,image/webp'
+                      : currentStep.type === 'video'
+                        ? 'video/mp4,video/3gpp'
+                        : '.pdf,.doc,.docx,.xls,.xlsx,.txt'
+                  }
+                  disabled={uploadingMedia}
+                  onChange={e => {
+                    const f = e.target.files?.[0];
+                    if (f && onUploadMedia) onUploadMedia(f, selectedStepIdx);
+                    e.target.value = '';
+                  }}
+                />
+                {uploadingMedia && <div className="small text-primary mb-1">Uploading to server...</div>}
+                {serverMedia.length > 0 && (
+                  <select
+                    className="form-select form-select-sm mb-1"
+                    value={currentStep.mediaUrl || ''}
+                    onChange={e => onUpdateStep({ mediaUrl: e.target.value })}
+                  >
+                    <option value="">-- Select from Server Media ({serverMedia.length}) --</option>
+                    {serverMedia.map(m => (
+                      <option key={m.filename} value={m.url}>{m.filename}</option>
+                    ))}
+                  </select>
+                )}
+                <input
+                  className="form-control form-control-sm"
+                  placeholder="Server Media URL (https://...)"
+                  value={currentStep.mediaUrl || ''}
+                  onChange={e => onUpdateStep({ mediaUrl: e.target.value })}
+                />
+              </div>
+            )}
+
             <div className="mb-2">
               <div className="d-flex justify-content-between align-items-center mb-1">
                 <label className="form-label small fw-semibold mb-0">Message Content</label>
@@ -700,6 +747,17 @@ export default function AutomationVisualCanvas({
               <div className="small fw-semibold text-muted mb-1">WhatsApp Preview</div>
               <div className="p-2 rounded-3" style={{ background: '#EFEAE2' }}>
                 <div className="bg-white rounded-3 p-2 small shadow-sm" style={{ whiteSpace: 'pre-wrap' }}>
+                  {currentStep.type === 'image' && currentStep.mediaUrl && (
+                    <img src={currentStep.mediaUrl} alt="Preview" className="img-fluid rounded-2 mb-2" style={{ maxHeight: 140, width: '100%', objectFit: 'cover' }} />
+                  )}
+                  {currentStep.type === 'video' && currentStep.mediaUrl && (
+                    <video src={currentStep.mediaUrl} controls className="w-100 rounded-2 mb-2" style={{ maxHeight: 140 }} />
+                  )}
+                  {currentStep.type === 'document' && currentStep.mediaUrl && (
+                    <div className="p-2 rounded-2 bg-light border mb-2 small text-truncate">
+                      <i className="bi bi-file-earmark-pdf text-danger me-1"></i>{currentStep.mediaUrl}
+                    </div>
+                  )}
                   {(currentStep.message || '').replace(/\{\{name\}\}/g, 'Rahul').replace(/\{\{city\}\}/g, 'Pune')}
                   {(currentStep.buttons || []).length > 0 && (
                     <div className="mt-2 pt-2 border-top d-flex flex-column gap-1">
