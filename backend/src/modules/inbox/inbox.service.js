@@ -779,6 +779,38 @@ export async function sendTemplateMessage(businessId, user, conversationId, temp
     });
   }
 
+  // Handle dynamic URL buttons in template components (prevents Meta #131008 error)
+  if (!(components && components.length > 0)) {
+    const buttonsComp = comps.find(c => (c.type || '').toUpperCase() === 'BUTTONS');
+    const buttonsList = Array.isArray(buttonsComp?.buttons) ? buttonsComp.buttons : [];
+    buttonsList.forEach((btn, btnIdx) => {
+      if ((btn?.type || '').toUpperCase() === 'URL' && typeof btn.url === 'string' && /\{\{([a-zA-Z0-9_]+)\}\}/.test(btn.url)) {
+        const match = btn.url.match(/\{\{([a-zA-Z0-9_]+)\}\}/);
+        const phName = match ? match[1] : '1';
+        let fallbackSuffix = 'info';
+        if (Array.isArray(btn.example) && btn.example[0]) {
+          const prefix = btn.url.split('{{')[0];
+          const ex = String(btn.example[0]);
+          fallbackSuffix = prefix && ex.startsWith(prefix) ? ex.slice(prefix.length) : ex;
+        }
+        const btnVal =
+          variableMappings?.[`button_${btnIdx}`] ||
+          variableMappings?.[`url_${btnIdx}`] ||
+          variableMappings?.url ||
+          variableMappings?.[phName] ||
+          fallbackSuffix ||
+          'info';
+
+        metaComponents.push({
+          type: 'button',
+          sub_type: 'url',
+          index: String(btnIdx),
+          parameters: [{ type: 'text', text: String(btnVal) }]
+        });
+      }
+    });
+  }
+
   // Dispatch via Meta API Client with Conversation-Specific WhatsApp Account
   const { client, authAccount } = await getClientForBusiness(numBusinessId, conversation.whatsapp_account_id);
   if (!client.accessToken && !client.isMock) {
