@@ -263,8 +263,8 @@ export default function Billing() {
     };
   });
 
-  const currentPlanId = subscription?.plan_id ?? 3;
-  const currentPlanName = subscription?.plan_name || 'Pro Automation';
+  const currentPlanId = subscription?.plan_id ?? 1;
+  const currentPlanName = subscription?.plan_name || 'Free Trial';
 
   return (
     <div>
@@ -761,7 +761,7 @@ export default function Billing() {
                       <tr key={tx.id}>
                         <td className="ps-4 font-monospace small text-primary fw-medium">{tx.payment_id || tx.id}</td>
                         <td className="small text-muted">{new Date(tx.created_at).toLocaleString()}</td>
-                        <td className="fw-semibold text-dark">{tx.plan_name || 'Pro Automation'}</td>
+                        <td className="fw-semibold text-dark">{tx.plan_name || currentPlanName}</td>
                         <td className="fw-bold text-dark">{tx.amount_formatted || '₹6,499'}</td>
                         <td>
                           <span className="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 small">

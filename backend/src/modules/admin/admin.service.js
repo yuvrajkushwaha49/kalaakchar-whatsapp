@@ -643,7 +643,9 @@ export async function getBusinessDetail(businessId) {
             p.max_team_members, p.features 
      FROM subscriptions s 
      LEFT JOIN subscription_plans p ON s.plan_id = p.id 
-     WHERE s.business_id = ? LIMIT 1`,
+     WHERE s.business_id = ?
+     ORDER BY (s.status = 'active') DESC, s.id DESC
+     LIMIT 1`,
     [bId]
   );
 

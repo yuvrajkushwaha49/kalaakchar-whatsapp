@@ -60,7 +60,9 @@ export async function getSubscription(businessId) {
     `SELECT s.*, p.name as plan_name, p.slug as plan_slug, p.monthly_price, p.max_contacts, p.max_campaigns_per_month, p.max_messages_per_month, p.max_team_members, p.features
      FROM subscriptions s
      JOIN subscription_plans p ON s.plan_id = p.id
-     WHERE s.business_id = ? LIMIT 1`,
+     WHERE s.business_id = ?
+     ORDER BY (s.status = 'active') DESC, s.id DESC
+     LIMIT 1`,
     [businessId]
   );
 
