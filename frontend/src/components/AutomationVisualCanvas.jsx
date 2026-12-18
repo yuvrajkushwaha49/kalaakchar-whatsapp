@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
 /**
  * AiSensy-Style Branching Visual Flow Canvas (Maitri AI Brand Polish)
@@ -17,7 +17,55 @@ export default function AutomationVisualCanvas({
   onCreateLinkedStep
 }) {
   const [zoom, setZoom] = useState(90);
+  const canvasRef = useRef(null);
+  const pinchRef = useRef({ active: false, startDist: 0, startZoom: 90 });
   const currentStep = steps[selectedStepIdx] || steps[0];
+
+  // Trackpad two-finger pinch-to-zoom (fires wheel with ctrlKey=true)
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const handleWheel = (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 5 : -5;
+        setZoom(z => Math.min(150, Math.max(50, z + delta)));
+      }
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, []);
+
+  // Touchscreen two-finger pinch-to-zoom
+  const getTouchDistance = (touches) => {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length === 2) {
+      pinchRef.current = {
+        active: true,
+        startDist: getTouchDistance(e.touches),
+        startZoom: zoom
+      };
+    }
+  };
+
+  const handleTouchMove = (e) => {
+    if (e.touches.length === 2 && pinchRef.current.active && pinchRef.current.startDist > 0) {
+      e.preventDefault();
+      const dist = getTouchDistance(e.touches);
+      const scale = dist / pinchRef.current.startDist;
+      const nextZoom = Math.round(pinchRef.current.startZoom * scale);
+      setZoom(Math.min(150, Math.max(50, nextZoom)));
+    }
+  };
+
+  const handleTouchEnd = () => {
+    pinchRef.current.active = false;
+  };
 
   const getStepIdxById = (stepId) => steps.findIndex(s => s.id === stepId);
 
@@ -242,9 +290,9 @@ export default function AutomationVisualCanvas({
             </div>
             <div className="d-flex align-items-center gap-2">
               <div className="btn-group btn-group-sm">
-                <button type="button" className="btn btn-light border" onClick={() => setZoom(z => Math.max(65, z - 10))}>-</button>
+                <button type="button" className="btn btn-light border" onClick={() => setZoom(z => Math.max(50, z - 10))}>-</button>
                 <span className="btn btn-light border disabled" style={{ fontSize: 12 }}>{zoom}%</span>
-                <button type="button" className="btn btn-light border" onClick={() => setZoom(z => Math.min(115, z + 10))}>+</button>
+                <button type="button" className="btn btn-light border" onClick={() => setZoom(z => Math.min(150, z + 10))}>+</button>
               </div>
               <button
                 type="button"
@@ -257,8 +305,15 @@ export default function AutomationVisualCanvas({
             </div>
           </div>
 
-          {/* Scrollable Tree */}
-          <div className="p-4 overflow-auto" style={{ maxHeight: 590 }}>
+          {/* Scrollable & Pinch-Zoomable Tree */}
+          <div
+            ref={canvasRef}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            className="p-4 overflow-auto"
+            style={{ maxHeight: 590, touchAction: 'pan-x pan-y' }}
+          >
             <div
               className="d-inline-flex flex-column align-items-center min-w-100"
               style={{
