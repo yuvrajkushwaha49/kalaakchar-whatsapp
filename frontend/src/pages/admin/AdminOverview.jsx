@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -70,7 +70,7 @@ export default function AdminOverview() {
       if (res.data?.success) {
         setFeedback({
           type: 'success',
-          text: `🎉 Business "${newBizForm.businessName}" created successfully! Owner login: ${newBizForm.email}`
+          text: `ðŸŽ‰ Business "${newBizForm.businessName}" created successfully! Owner login: ${newBizForm.email}`
         });
         setShowAddBusinessModal(false);
         setNewBizForm({
@@ -303,7 +303,7 @@ export default function AdminOverview() {
           </div>
           <div className="admin-kpi-details">
             <span className="admin-kpi-label">Total Revenue</span>
-            <span className="admin-kpi-value">₹{Number(totalRevenue).toLocaleString('en-IN')}</span>
+            <span className="admin-kpi-value">â‚¹{Number(totalRevenue).toLocaleString('en-IN')}</span>
             <div className="admin-kpi-growth">
               <span className="admin-kpi-growth-val"><i className="bi bi-arrow-up-short"></i> +24%</span>
               <span className="admin-kpi-growth-lbl">vs last 30 days</span>
@@ -350,10 +350,10 @@ export default function AdminOverview() {
                   <Area
                     type="monotone"
                     dataKey="businesses"
-                    stroke="#7c3aed"
+                    stroke="#0066FF"
                     strokeWidth={2.5}
-                    dot={{ stroke: '#7c3aed', strokeWidth: 2, fill: '#ffffff', r: 4 }}
-                    activeDot={{ r: 6, fill: '#7c3aed' }}
+                    dot={{ stroke: '#0066FF', strokeWidth: 2, fill: '#ffffff', r: 4 }}
+                    activeDot={{ r: 6, fill: '#0066FF' }}
                     fill="url(#growthGrad)"
                     isAnimationActive={false}
                   />
@@ -532,11 +532,11 @@ export default function AdminOverview() {
                     stroke="#94a3b8"
                     fontSize={11}
                     tickLine={false}
-                    tickFormatter={(v) => (v === 0 ? '₹0' : `₹${Number(v).toLocaleString('en-IN')}`)}
+                    tickFormatter={(v) => (v === 0 ? 'â‚¹0' : `â‚¹${Number(v).toLocaleString('en-IN')}`)}
                     domain={[0, 'auto']}
                   />
                   <Tooltip
-                    formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Revenue']}
+                    formatter={(val) => [`â‚¹${Number(val).toLocaleString('en-IN')}`, 'Revenue']}
                     contentStyle={{
                       backgroundColor: '#ffffff',
                       borderRadius: '8px',
@@ -554,7 +554,7 @@ export default function AdminOverview() {
 
               {/* Floating tag on current month bar */}
               <div className="admin-revenue-floating-badge">
-                ₹{Number(totalRevenue).toLocaleString('en-IN')}
+                â‚¹{Number(totalRevenue).toLocaleString('en-IN')}
               </div>
             </div>
           </div>

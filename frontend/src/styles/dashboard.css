@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    AIWAVO WhatsApp Automation Platform - Dashboard Styles
    Pixel-Perfect Match to UI Design Screenshot
    ========================================================= */
@@ -24,7 +24,7 @@
 
 /* ==================== MERGED: index.css ==================== */
 /* ==========================================================================
-   Aiveexa — Master Stylesheet & Centralized Design Tokens
+   Aiveexa â€” Master Stylesheet & Centralized Design Tokens
    Meta Developer-Inspired Premium White UI Theme
    ========================================================================== */
 
@@ -1910,7 +1910,7 @@ h6,
 .member-role-select.role-sel-marketing {
   background-color: #f5f3ff;
   border-color: #ddd6fe;
-  color: #6d28d9;
+  color: #0048E8;
 }
 
 .member-role-select.role-sel-agent {
@@ -2457,7 +2457,7 @@ h6,
 
 .log-action-pill.act-team {
   background: #f5f3ff;
-  color: #7c3aed;
+  color: #0066FF;
   border: 1px solid #ddd6fe;
 }
 
@@ -4042,7 +4042,7 @@ h6,
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #7c3aed;
+  background: #0066FF;
   color: #ffffff;
   font-weight: 600;
   display: flex;
@@ -4313,7 +4313,7 @@ h6,
 
 .admin-action-purple {
   background: #f5f3ff;
-  color: #6d28d9;
+  color: #0048E8;
 }
 
 .admin-action-green {
@@ -4419,7 +4419,7 @@ h6,
 
 .admin-plan-premium {
   background: #f3e8ff;
-  color: #7c3aed;
+  color: #0066FF;
 }
 
 .admin-plan-standard {
@@ -4501,7 +4501,7 @@ h6,
 /* KPI Card Icon Colors */
 .admin-kpi-icon-purple {
   background: #ede9fe;
-  color: #7c3aed;
+  color: #0066FF;
 }
 
 .admin-kpi-icon-green {
@@ -4531,7 +4531,7 @@ h6,
 
 /* Icon Color Utilities */
 .admin-icon-purple {
-  color: #7c3aed;
+  color: #0066FF;
 }
 
 .admin-icon-green {
@@ -4567,7 +4567,7 @@ h6,
   position: absolute;
   top: 12px;
   right: 20px;
-  background: #7c3aed;
+  background: #0066FF;
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 500;
@@ -4580,7 +4580,7 @@ h6,
   position: absolute;
   top: 0px;
   right: 20px;
-  background: #6d28d9;
+  background: #0048E8;
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 500;
@@ -4662,7 +4662,7 @@ h6,
 
 .admin-activity-purple {
   background-color: #f3e8ff;
-  color: #7c3aed;
+  color: #0066FF;
 }
 
 .admin-activity-cyan {
@@ -4925,7 +4925,7 @@ h6,
 
 .tenant-plan-pill {
   background-color: #f3e8ff;
-  color: #7c3aed;
+  color: #0066FF;
   font-size: 0.75rem;
   font-weight: 500;
   padding: 0.25rem 0.65rem;
@@ -6977,7 +6977,7 @@ h6,
 
 /* ==================== MERGED: landing.css ==================== */
 /* ==========================================================================
-   Aiveexa — Modern SaaS Landing Page & Legal Pages Stylesheet
+   Aiveexa â€” Modern SaaS Landing Page & Legal Pages Stylesheet
    Meta Developer-Inspired Clean White UI + Royal Blue (#0866FF) Theme
    ========================================================================== */
 
@@ -8041,7 +8041,7 @@ h6,
   align-items: center;
   gap: 0.35rem;
   background: #ede9fe;
-  color: #6d28d9;
+  color: #0048E8;
   font-size: 0.68rem;
   font-weight: 700;
   padding: 0.2rem 0.55rem;
@@ -8249,7 +8249,7 @@ h6,
 
 .switch-client-plan-badge.plan-pro {
   background: #ede9fe;
-  color: #7c3aed;
+  color: #0066FF;
 }
 
 .switch-client-plan-badge.plan-enterprise {
@@ -9773,7 +9773,7 @@ h6,
 .mt-cat-badge.auth {
   background: #faf5ff;
   border: 1px solid #e9d5ff;
-  color: #7c3aed;
+  color: #0066FF;
 }
 
 .mt-lang-badge {
@@ -15220,7 +15220,7 @@ h6,
 
 .mc-status-completed {
   background: #f5f3ff;
-  color: #7c3aed;
+  color: #0066FF;
   border: 1px solid #ddd6fe;
 }
 
