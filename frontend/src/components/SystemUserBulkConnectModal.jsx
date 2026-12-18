@@ -13,6 +13,7 @@ import { useAuth } from '../hooks/useAuth';
 export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess, detectedToken }) {
   const { isSuperAdmin: checkSuperAdmin, user } = useAuth();
   const isSuperAdmin = Boolean(checkSuperAdmin ? checkSuperAdmin() : user?.role === 'superadmin');
+  const canUseSystemUserToken = isSuperAdmin && typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
   const [readiness, setReadiness] = useState(null);
 
   const [step, setStep] = useState(1); // 1: Connect / Scan, 2: Select Numbers, 3: Connecting / Results
@@ -528,16 +529,18 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                       <span className="badge bg-warning text-dark ms-1">Recommended</span>
                     </button>
                   </li>
-                  <li className="nav-item">
-                    <button
-                      type="button"
-                      className={`nav-link py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 ${activeTab === 'token' ? 'active shadow-sm' : ''}`}
-                      onClick={() => { setActiveTab('token'); setScanError(null); }}
-                    >
-                      <i className="bi bi-key-fill"></i>
-                      <span>Option 2: System User Permanent Token</span>
-                    </button>
-                  </li>
+                  {canUseSystemUserToken && (
+                    <li className="nav-item">
+                      <button
+                        type="button"
+                        className={`nav-link py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 ${activeTab === 'token' ? 'active shadow-sm' : ''}`}
+                        onClick={() => { setActiveTab('token'); setScanError(null); }}
+                      >
+                        <i className="bi bi-key-fill"></i>
+                        <span>Option 2: System User Permanent Token</span>
+                      </button>
+                    </li>
+                  )}
                 </ul>
 
                 {/* TAB 1: FACEBOOK LOGIN (ZERO TOKEN) */}
@@ -596,8 +599,8 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                   </div>
                 )}
 
-                {/* TAB 2: SYSTEM USER TOKEN (TAREEQA 1) */}
-                {activeTab === 'token' && (
+                {/* TAB 2: SYSTEM USER TOKEN (TAREEQA 1) - Super Admin Panel Only */}
+                {canUseSystemUserToken && activeTab === 'token' && (
                   <div>
                     <div className="alert alert-info border-info border-opacity-25 bg-info bg-opacity-10 rounded-3 mb-4">
                       <div className="d-flex gap-2">
