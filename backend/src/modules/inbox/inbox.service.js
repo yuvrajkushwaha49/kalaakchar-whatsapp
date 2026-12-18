@@ -839,7 +839,29 @@ export async function sendTemplateMessage(businessId, user, conversationId, temp
   }
 
   const metaMessageId = metaResult.meta_message_id || `wamid.out_tpl_${Date.now()}`;
-  const displayBody = `[Template: ${targetTemplateName}]`;
+
+  // Build full rendered template text for Inbox chat & conversation preview
+  const headerComp = comps.find(c => (c.type || '').toUpperCase() === 'HEADER');
+  const footerComp = comps.find(c => (c.type || '').toUpperCase() === 'FOOTER');
+  const sentBodyComp = metaComponents.find(c => (c.type || '').toLowerCase() === 'body');
+  const sentBodyParams = Array.isArray(sentBodyComp?.parameters) ? sentBodyComp.parameters : [];
+
+  let renderedBody = bodyText || '';
+  if (renderedBody) {
+    let idxCounter = 0;
+    renderedBody = renderedBody.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (fullMatch, key) => {
+      const byName = sentBodyParams.find(p => p.parameter_name === key)?.text;
+      const byMap = variableMappings?.[key] || variableMappings?.[String(idxCounter + 1)] || variableMappings?.[`var_${idxCounter + 1}`];
+      const byIndex = sentBodyParams[idxCounter]?.text;
+      idxCounter++;
+      return byName ?? byMap ?? byIndex ?? fullMatch;
+    });
+  }
+
+  const headerText = headerComp?.format === 'TEXT' && headerComp?.text ? headerComp.text : '';
+  const footerText = footerComp?.text || '';
+  const fullTemplateText = [headerText, renderedBody, footerText].filter(Boolean).join('\n\n').trim();
+  const displayBody = fullTemplateText || `[Template: ${targetTemplateName}]`;
 
   let createdMessage;
 
