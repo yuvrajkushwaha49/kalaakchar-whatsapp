@@ -69,6 +69,7 @@ async function getBusinessNumberGovernance(businessId) {
   const numBizId = Number(businessId);
   let allowedList = [];
   let enforceNumberMatrix = true;
+  let allowMultiAppScan = true;
   let maxWhatsappNumbers = null;
   let currentAccountCount = 0;
 
@@ -81,6 +82,9 @@ async function getBusinessNumberGovernance(businessId) {
     if (biz && biz.enforce_number_matrix !== undefined && biz.enforce_number_matrix !== null) {
       enforceNumberMatrix = Boolean(Number(biz.enforce_number_matrix));
     }
+    if (biz && biz.allow_multi_app_scan !== undefined && biz.allow_multi_app_scan !== null) {
+      allowMultiAppScan = Boolean(Number(biz.allow_multi_app_scan));
+    }
     if (biz?.max_whatsapp_numbers) {
       maxWhatsappNumbers = Number(biz.max_whatsapp_numbers);
     } else {
@@ -90,16 +94,27 @@ async function getBusinessNumberGovernance(businessId) {
     }
     currentAccountCount = (store.whatsapp_accounts || []).filter(a => Number(a.business_id) === numBizId).length;
   } else {
-    const bizRows = await executeQuery(
-      'SELECT allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix FROM businesses WHERE id = ? LIMIT 1',
-      [numBizId]
-    );
+    let bizRows = [];
+    try {
+      bizRows = await executeQuery(
+        'SELECT allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix, allow_multi_app_scan FROM businesses WHERE id = ? LIMIT 1',
+        [numBizId]
+      );
+    } catch (_) {
+      bizRows = await executeQuery(
+        'SELECT allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix FROM businesses WHERE id = ? LIMIT 1',
+        [numBizId]
+      );
+    }
     const row = bizRows?.[0];
     if (row?.allowed_phone_numbers) {
       try { allowedList = typeof row.allowed_phone_numbers === 'string' ? JSON.parse(row.allowed_phone_numbers) : row.allowed_phone_numbers; } catch (_) { allowedList = String(row.allowed_phone_numbers).split(',').map(s => s.trim()).filter(Boolean); }
     }
     if (row && row.enforce_number_matrix !== undefined && row.enforce_number_matrix !== null) {
       enforceNumberMatrix = Boolean(Number(row.enforce_number_matrix));
+    }
+    if (row && row.allow_multi_app_scan !== undefined && row.allow_multi_app_scan !== null) {
+      allowMultiAppScan = Boolean(Number(row.allow_multi_app_scan));
     }
     if (row?.max_whatsapp_numbers) {
       maxWhatsappNumbers = Number(row.max_whatsapp_numbers);
@@ -125,6 +140,7 @@ async function getBusinessNumberGovernance(businessId) {
   return {
     allowedList: Array.isArray(allowedList) ? allowedList : [],
     enforceNumberMatrix,
+    allowMultiAppScan,
     maxWhatsappNumbers: Math.max(1, Number(maxWhatsappNumbers) || 1),
     currentAccountCount
   };
