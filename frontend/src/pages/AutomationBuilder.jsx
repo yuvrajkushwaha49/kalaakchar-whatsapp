@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
+import AutomationVisualCanvas from '../components/AutomationVisualCanvas';
 
 const RESERVED_KEYWORDS = ['STOP', 'UNSUBSCRIBE', 'STOPALL', 'CANCEL', 'OPTOUT', 'OPT OUT', 'END', 'QUIT'];
 
@@ -15,6 +16,7 @@ export default function AutomationBuilder() {
   const [automation, setAutomation] = useState(null);
   const [config, setConfig] = useState(null);
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'starts');
+  const [editorMode, setEditorMode] = useState('visual'); // 'visual' | 'classic'
   const [selectedStepIdx, setSelectedStepIdx] = useState(0);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -351,9 +353,45 @@ export default function AutomationBuilder() {
           </div>
         )}
 
-        {/* TAB 2: MESSAGES BUILDER (3-PANEL) */}
+        {/* TAB 2: MESSAGES BUILDER (VISUAL CANVAS & CLASSIC EDITOR) */}
         {activeTab === 'messages' && currentStep && (
-          <div className="row g-3">
+          <div>
+            {/* Editor Mode Switcher */}
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <div className="btn-group bg-white p-1 rounded-3 shadow-sm border">
+                <button
+                  type="button"
+                  className={`btn btn-sm rounded-2 fw-semibold ${editorMode === 'visual' ? 'btn-success text-white' : 'btn-light text-secondary border-0'}`}
+                  onClick={() => setEditorMode('visual')}
+                >
+                  <i className="bi bi-diagram-3 me-1"></i> Visual Canvas
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm rounded-2 fw-semibold ${editorMode === 'classic' ? 'btn-success text-white' : 'btn-light text-secondary border-0'}`}
+                  onClick={() => setEditorMode('classic')}
+                >
+                  <i className="bi bi-layout-three-columns me-1"></i> Classic Editor
+                </button>
+              </div>
+              <span className="text-muted small">
+                Both modes stay in sync automatically
+              </span>
+            </div>
+
+            {editorMode === 'visual' ? (
+              <AutomationVisualCanvas
+                triggers={config.triggers}
+                steps={steps}
+                selectedStepIdx={selectedStepIdx}
+                onSelectStep={setSelectedStepIdx}
+                onAddStep={addStep}
+                onMoveStep={moveStep}
+                onDeleteStep={deleteStep}
+                onUpdateStep={updateCurrentStep}
+              />
+            ) : (
+              <div className="row g-3">
             {/* LEFT PANEL: Steps List */}
             <div className="col-lg-3">
               <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
@@ -600,6 +638,8 @@ export default function AutomationBuilder() {
                 </div>
               </div>
             </div>
+          </div>
+            )}
           </div>
         )}
 
