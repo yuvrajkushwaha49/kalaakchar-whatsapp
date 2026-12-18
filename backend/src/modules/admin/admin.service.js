@@ -287,6 +287,7 @@ export async function getSuperAdminDashboard() {
     SELECT p.id, p.name as plan_name, p.monthly_price, COUNT(s.id) as tenant_count
     FROM subscription_plans p
     LEFT JOIN subscriptions s ON p.id = s.plan_id
+    WHERE p.slug <> 'free'
     GROUP BY p.id, p.name, p.monthly_price
     ORDER BY p.id ASC
   `);
@@ -650,9 +651,9 @@ export async function getBusinessDetail(businessId) {
   );
 
   const subscription = subRows && subRows.length > 0 ? subRows[0] : {
-    plan_name: 'Free Trial',
-    plan_slug: 'free',
-    status: 'active',
+    plan_name: 'No Active Plan',
+    plan_slug: 'none',
+    status: 'inactive',
     monthly_price: '0.00',
     max_messages_per_month: 500,
     max_contacts: 100,
@@ -1274,7 +1275,7 @@ export async function listAdminPlans() {
     const store = getMemoryStore();
     return store.subscription_plans || [];
   }
-  return executeQuery('SELECT * FROM subscription_plans ORDER BY id ASC');
+  return executeQuery("SELECT * FROM subscription_plans WHERE slug <> 'free' ORDER BY id ASC");
 }
 
 export async function updateTenantPlan(businessId, planId) {

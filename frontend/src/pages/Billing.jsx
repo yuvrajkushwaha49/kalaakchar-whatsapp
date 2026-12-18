@@ -263,8 +263,8 @@ export default function Billing() {
     };
   });
 
-  const currentPlanId = subscription?.plan_id ?? 1;
-  const currentPlanName = subscription?.plan_name || 'Free Trial';
+  const currentPlanId = subscription?.plan_id ?? null;
+  const currentPlanName = subscription?.plan_name || 'No Active Plan';
 
   return (
     <div>

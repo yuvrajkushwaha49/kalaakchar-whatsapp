@@ -439,7 +439,7 @@ export default function AdminBusinessDetail() {
             </span>
             <span className="tenant-plan-pill">
               <i className="bi bi-award-fill me-1"></i>
-              {subscription?.plan_name || 'Free Trial'}
+              {subscription?.plan_name || 'No Active Plan'}
             </span>
           </div>
 
@@ -1170,7 +1170,7 @@ export default function AdminBusinessDetail() {
                 <div className="tenant-info-item">
                   <span className="tenant-info-label">Plan Name</span>
                   <span className="tenant-info-value fs-5 fw-semibold text-primary">
-                    {subscription?.plan_name || 'Free Trial'}
+                    {subscription?.plan_name || 'No Active Plan'}
                   </span>
                 </div>
                 <div className="tenant-info-item">
@@ -1240,7 +1240,7 @@ export default function AdminBusinessDetail() {
                     </tr>
                   </thead>
                   <tbody>
-                    {plans.map(p => (
+                    {plans.filter(p => p.slug !== 'free').map(p => (
                       <tr key={p.id}>
                         <td className="fw-semibold text-dark">{p.name}</td>
                         <td className="fw-bold">₹{Number(p.monthly_price).toLocaleString('en-IN')}</td>
@@ -1488,7 +1488,7 @@ export default function AdminBusinessDetail() {
                     disabled={updatingPlan}
                   >
                     <option value="">-- Choose Subscription Plan --</option>
-                    {plans.map(p => (
+                    {plans.filter(p => p.slug !== 'free').map(p => (
                       <option key={p.id} value={p.id}>
                         {p.name} — ₹{Number(p.monthly_price).toLocaleString('en-IN')}/mo ({Number(p.max_messages_per_month).toLocaleString()} msgs)
                       </option>
