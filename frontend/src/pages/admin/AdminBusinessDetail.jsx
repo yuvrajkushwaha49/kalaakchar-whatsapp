@@ -311,6 +311,7 @@ export default function AdminBusinessDetail() {
     setFeedback({ type: '', text: '' });
     try {
       await api.patch(`/admin/billing/tenants/${id}/plan`, {
+        planId: Number(selectedPlanId),
         plan_id: Number(selectedPlanId)
       });
       setFeedback({

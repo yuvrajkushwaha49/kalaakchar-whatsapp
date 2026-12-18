@@ -188,7 +188,7 @@ router.delete('/billing/plans/:id', async (req, res, next) => {
 
 router.patch('/billing/tenants/:businessId/plan', async (req, res, next) => {
   try {
-    const { planId } = req.body;
+    const planId = req.body.planId ?? req.body.plan_id;
     if (!planId) {
       return res.status(400).json({ success: false, message: 'planId is required' });
     }
