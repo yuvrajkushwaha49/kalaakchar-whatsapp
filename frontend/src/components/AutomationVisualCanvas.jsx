@@ -303,17 +303,31 @@ export default function AutomationVisualCanvas({
               >
                 <i className="bi bi-plus-lg me-1"></i> Add Message Node
               </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary rounded-3 fw-semibold"
-                onClick={() => setShowInspector(v => !v)}
-                title={showInspector ? 'Close Node Inspector' : 'Open Node Inspector'}
-              >
-                <i className={`bi ${showInspector ? 'bi-layout-sidebar-reverse' : 'bi-sliders'} me-1`}></i>
-                {showInspector ? 'Hide Inspector' : `Open Inspector (#${selectedStepIdx + 1})`}
-              </button>
             </div>
           </div>
+
+          {/* Floating Sidebar-Style Chevron Toggle for Node Inspector */}
+          {currentStep && (
+            <button
+              type="button"
+              onClick={() => setShowInspector(v => !v)}
+              aria-label={showInspector ? 'Collapse Node Inspector' : 'Expand Node Inspector'}
+              title={showInspector ? 'Collapse Node Inspector' : 'Expand Node Inspector'}
+              className="btn bg-white border shadow-sm rounded-circle d-flex align-items-center justify-content-center"
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: 58,
+                width: 30,
+                height: 30,
+                zIndex: 25,
+                color: '#475569',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <i className={`bi ${showInspector ? 'bi-chevron-right' : 'bi-chevron-left'}`}></i>
+            </button>
+          )}
 
           {/* Scrollable & Pinch-Zoomable Tree */}
           <div
@@ -386,18 +400,7 @@ export default function AutomationVisualCanvas({
                 <i className="bi bi-sliders me-2" style={{ color: 'var(--brand-primary, #0066FF)' }}></i>
                 Node Inspector (#{selectedStepIdx + 1})
               </h6>
-              <div className="d-flex align-items-center gap-2">
-                <span className="badge bg-light text-dark border">{currentStep.type}</span>
-                <button
-                  type="button"
-                  className="btn btn-xs btn-light border rounded-circle d-flex align-items-center justify-content-center"
-                  style={{ width: 24, height: 24 }}
-                  title="Close Node Inspector"
-                  onClick={() => setShowInspector(false)}
-                >
-                  ×
-                </button>
-              </div>
+              <span className="badge bg-light text-dark border">{currentStep.type}</span>
             </div>
 
             <div className="mb-2">
