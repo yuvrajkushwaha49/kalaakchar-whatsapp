@@ -19,9 +19,19 @@ export default function AutomationVisualCanvas({
 }) {
   const [zoom, setZoom] = useState(90);
   const [showInspector, setShowInspector] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const canvasRef = useRef(null);
   const pinchRef = useRef({ active: false, startDist: 0, startZoom: 90 });
   const currentStep = steps[selectedStepIdx] || steps[0];
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreen]);
 
   // Trackpad two-finger pinch-to-zoom (fires wheel with ctrlKey=true)
   useEffect(() => {
@@ -352,13 +362,29 @@ export default function AutomationVisualCanvas({
     .filter(({ s }) => !renderedInTree.has(s.id));
 
   return (
-    <div className="row g-3">
+    <div
+      className="row g-3"
+      style={
+        isFullscreen
+          ? {
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1080,
+              background: '#f1f5f9',
+              padding: '16px',
+              margin: 0,
+              overflowY: 'auto',
+              height: '100vh'
+            }
+          : undefined
+      }
+    >
       {/* LEFT / CENTER: Branching Visual Canvas */}
       <div className={showInspector && currentStep ? 'col-lg-8' : 'col-12'}>
         <div
           className="card border shadow-sm rounded-4 overflow-hidden position-relative"
           style={{
-            minHeight: 620,
+            minHeight: isFullscreen ? 'calc(100vh - 34px)' : 620,
             backgroundColor: '#F8FAFC',
             backgroundImage: 'radial-gradient(#CBD5E1 1.25px, transparent 1.25px)',
             backgroundSize: '20px 20px'
@@ -388,6 +414,15 @@ export default function AutomationVisualCanvas({
                 onClick={onAddStep}
               >
                 <i className="bi bi-plus-lg me-1"></i> Add Message Node
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-light border rounded-3 fw-semibold"
+                onClick={() => setIsFullscreen(v => !v)}
+                title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Open Full Screen'}
+              >
+                <i className={`bi ${isFullscreen ? 'bi-fullscreen-exit' : 'bi-arrows-fullscreen'} me-1`}></i>
+                {isFullscreen ? 'Exit' : 'Full Screen'}
               </button>
             </div>
           </div>
@@ -421,7 +456,7 @@ export default function AutomationVisualCanvas({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             className="p-4 overflow-auto"
-            style={{ maxHeight: 590, touchAction: 'pan-x pan-y' }}
+            style={{ maxHeight: isFullscreen ? 'calc(100vh - 105px)' : 590, touchAction: 'pan-x pan-y' }}
           >
             <div
               className="d-inline-flex flex-column align-items-center min-w-100"
