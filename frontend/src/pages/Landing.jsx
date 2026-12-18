@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import iconImg from '../assets/icon.png';
@@ -17,7 +17,7 @@ export default function Landing() {
   const faqs = [
     {
       q: 'Does Maitri AI use the Official Meta WhatsApp Business Cloud API?',
-      a: 'Yes, 100%. Maitri AI is built directly on Metaâ€™s official WhatsApp Cloud API infrastructure. All messages are dispatched directly through Meta servers with zero ban risk, end-to-end encryption, and verified green tick compatibility.'
+      a: 'Yes, 100%. Maitri AI is built directly on Meta’s official WhatsApp Cloud API infrastructure. All messages are dispatched directly through Meta servers with zero ban risk, end-to-end encryption, and verified green tick compatibility.'
     },
     {
       q: 'Can I use my existing WhatsApp phone number?',
@@ -528,7 +528,7 @@ export default function Landing() {
                   <h4 className="fw-bold text-dark mb-1">Starter</h4>
                   <p className="text-muted small mb-3">Perfect for solopreneurs & small businesses</p>
                   <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? 'â‚¹999' : 'â‚¹1,299'}</span>
+                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹999' : '₹1,299'}</span>
                     <span className="text-muted ms-1">/month</span>
                   </div>
 
@@ -557,7 +557,7 @@ export default function Landing() {
                   <h4 className="fw-bold text-primary mb-1">Pro Growth</h4>
                   <p className="text-muted small mb-3">For scaling brands & high-volume broadcasts</p>
                   <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? 'â‚¹2,499' : 'â‚¹2,999'}</span>
+                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹2,499' : '₹2,999'}</span>
                     <span className="text-muted ms-1">/month</span>
                   </div>
 
@@ -585,7 +585,7 @@ export default function Landing() {
                   <h4 className="fw-bold text-dark mb-1">Enterprise</h4>
                   <p className="text-muted small mb-3">For large corporations, franchises & agencies</p>
                   <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? 'â‚¹4,999' : 'â‚¹5,999'}</span>
+                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹4,999' : '₹5,999'}</span>
                     <span className="text-muted ms-1">/month</span>
                   </div>
 
@@ -745,9 +745,9 @@ export default function Landing() {
             </div>
             <div className="d-flex align-items-center gap-3">
               <Link to="/privacy" className="text-muted">Privacy Policy</Link>
-              <span>â€¢</span>
+              <span>•</span>
               <Link to="/terms" className="text-muted">Terms of Service</Link>
-              <span>â€¢</span>
+              <span>•</span>
               <a href="mailto:support@aiveexa.com" className="text-muted">support@aiveexa.com</a>
             </div>
           </div>

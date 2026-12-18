@@ -1,4 +1,4 @@
-﻿import { validateTopic, STANDARD_RESTRICTION_RESPONSE } from './topicGuard.service.js';
+import { validateTopic, STANDARD_RESTRICTION_RESPONSE } from './topicGuard.service.js';
 import { searchKnowledgeBase } from './knowledgeBase.service.js';
 import { generateChatResponse } from './gemini.service.js';
 import {
@@ -35,7 +35,7 @@ You must behave like a specialized WhatsApp SaaS product expert.
 - Keyword Auto-Replies, Chatbot Builder, Workflow Automation
 - Webhooks and REST API Integration
 - Analytics, Reports, Message Delivery Status (Sent, Delivered, Read, Failed)
-- Subscription Plans (Free Trial â‚¹0, Starter â‚¹2,499, Pro â‚¹6,499, Enterprise â‚¹19,999) & Razorpay Billing
+- Subscription Plans (Free Trial ₹0, Starter ₹2,499, Pro ₹6,499, Enterprise ₹19,999) & Razorpay Billing
 - User Roles (SuperAdmin, Owner, Admin, Marketer, Agent) and Permissions
 - Technical Errors (Meta Error 131047, 131026, 130429, 131051, 132000, 190) and Troubleshooting
 
@@ -103,7 +103,7 @@ export async function processChat({
   const topicCheck = validateTopic(trimmedMessage);
 
   if (!topicCheck.allowed) {
-    logger.info(`ðŸš« [Chatbot] TopicGuard blocked message: "${trimmedMessage.substring(0, 50)}..." (Reason: ${topicCheck.reason})`);
+    logger.info(`🚫 [Chatbot] TopicGuard blocked message: "${trimmedMessage.substring(0, 50)}..." (Reason: ${topicCheck.reason})`);
 
     // Save user message
     await saveMessage({
@@ -196,7 +196,7 @@ export async function processChat({
       maxTokens: settings.maxOutputTokens
     });
   } catch (genErr) {
-    logger.error(`âŒ [Chatbot] Generation failed: ${genErr.message}`);
+    logger.error(`❌ [Chatbot] Generation failed: ${genErr.message}`);
 
     await logUsage({
       tenantId,
@@ -256,7 +256,7 @@ export async function processChat({
   });
 
   const durationMs = Date.now() - startTime;
-  logger.info(`âœ¨ [Chatbot] Completed response in ${durationMs}ms (${aiResult.inputTokens}in / ${aiResult.outputTokens}out tokens)`);
+  logger.info(`✨ [Chatbot] Completed response in ${durationMs}ms (${aiResult.inputTokens}in / ${aiResult.outputTokens}out tokens)`);
 
   return {
     success: true,

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 import iconImg from '../assets/icon.png';
@@ -8,7 +8,7 @@ export default function PrivacyPolicy() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = 'Privacy Policy â€” Maitri AI';
+    document.title = 'Privacy Policy — Maitri AI';
 
     const handleScroll = () => {
       const sections = document.querySelectorAll('.legal-section');
@@ -91,7 +91,7 @@ export default function PrivacyPolicy() {
               Official Meta WhatsApp Business Cloud API Compliant
             </span>
             <span className="badge bg-light text-muted border px-3 py-2 rounded-pill small">
-              GDPR â€¢ CCPA â€¢ DPDP Compliant
+              GDPR • CCPA • DPDP Compliant
             </span>
           </div>
 
@@ -102,7 +102,7 @@ export default function PrivacyPolicy() {
 
           <div className="d-flex align-items-center gap-3 text-muted small">
             <span><strong>Effective Date:</strong> November 1, 2026</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span><strong>Last Updated:</strong> November 19, 2026</span>
           </div>
         </div>
@@ -257,7 +257,7 @@ export default function PrivacyPolicy() {
                 </p>
                 <ul className="legal-list">
                   <li>
-                    <strong>Meta Platforms, Inc.:</strong> Message payloads, recipient phone numbers, and template IDs are routed through Metaâ€™s WhatsApp Business Cloud API servers to reach recipient devices.
+                    <strong>Meta Platforms, Inc.:</strong> Message payloads, recipient phone numbers, and template IDs are routed through Meta’s WhatsApp Business Cloud API servers to reach recipient devices.
                   </li>
                   <li>
                     <strong>Cloud Hosting & Infrastructure Providers:</strong> Managed server infrastructure (e.g., AWS, secure cloud hosting) located in enterprise-grade data centers with 24/7 physical security and encrypted storage.
@@ -308,7 +308,7 @@ export default function PrivacyPolicy() {
                 <ul className="legal-list">
                   <li>We only request permissions strictly necessary for WhatsApp Business messaging (<code>whatsapp_business_management</code> and <code>whatsapp_business_messaging</code>).</li>
                   <li>We never request or access your private personal Facebook profile posts, friend lists, or non-business media.</li>
-                  <li>You can revoke Maitri AIâ€™s authorized access at any time through your Meta Business Manager (<code>business.facebook.com</code>) under Integrations â†’ Connected Apps.</li>
+                  <li>You can revoke Maitri AI’s authorized access at any time through your Meta Business Manager (<code>business.facebook.com</code>) under Integrations → Connected Apps.</li>
                 </ul>
               </section>
 
@@ -319,7 +319,7 @@ export default function PrivacyPolicy() {
                   WhatsApp Recipient Opt-In & Anti-Spam Compliance
                 </div>
                 <div className="legal-callout-warning">
-                  <strong>Compliance Mandate:</strong> Maitri AI strictly enforces Metaâ€™s WhatsApp Business Messaging Policy. You are legally required to obtain verifiable opt-in consent before messaging end-users.
+                  <strong>Compliance Mandate:</strong> Maitri AI strictly enforces Meta’s WhatsApp Business Messaging Policy. You are legally required to obtain verifiable opt-in consent before messaging end-users.
                 </div>
                 <p className="legal-text">
                   Every business using Maitri AI must:
@@ -403,7 +403,7 @@ export default function PrivacyPolicy() {
                     <i className="bi bi-gear-wide-connected text-primary me-2"></i> Method A: Self-Service Disconnection (Immediate)
                   </h6>
                   <p className="text-secondary small mb-2">
-                    Navigate to your Maitri AI dashboard: <code>Settings â†’ WhatsApp Accounts â†’ Disconnect Account</code>.
+                    Navigate to your Maitri AI dashboard: <code>Settings → WhatsApp Accounts → Disconnect Account</code>.
                   </p>
                   <p className="text-secondary small mb-0">
                     This immediately revokes our access to your Meta System User token, invalidates webhook subscriptions, and terminates live synchronization.
@@ -513,11 +513,11 @@ export default function PrivacyPolicy() {
             <Link to="/privacy" className="text-decoration-none text-muted fw-medium">
               Privacy Policy
             </Link>
-            <span>â€¢</span>
+            <span>•</span>
             <Link to="/terms" className="text-decoration-none text-muted fw-medium">
               Terms of Service
             </Link>
-            <span>â€¢</span>
+            <span>•</span>
             <a href="mailto:support@aiveexa.com" className="text-decoration-none text-muted">
               support@aiveexa.com
             </a>

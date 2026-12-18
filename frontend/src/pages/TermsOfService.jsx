@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 import iconImg from '../assets/icon.png';
@@ -8,7 +8,7 @@ export default function TermsOfService() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = 'Terms of Service â€” Maitri AI';
+    document.title = 'Terms of Service — Maitri AI';
 
     const handleScroll = () => {
       const sections = document.querySelectorAll('.legal-section');
@@ -106,7 +106,7 @@ export default function TermsOfService() {
 
           <div className="d-flex align-items-center gap-3 text-muted small">
             <span><strong>Effective Date:</strong> November 1, 2026</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span><strong>Last Updated:</strong> November 19, 2026</span>
           </div>
         </div>
@@ -251,7 +251,7 @@ export default function TermsOfService() {
                   Meta Platforms & WhatsApp Business Policy Compliance
                 </div>
                 <div className="legal-callout-warning">
-                  <strong>Zero-Tolerance Spam Policy:</strong> Because Maitri AI operates directly on the official Meta WhatsApp Business Cloud API, all users must strictly comply with Metaâ€™s <a href="https://www.whatsapp.com/legal/business-messaging-policy/" target="_blank" rel="noopener noreferrer" className="fw-bold text-dark">WhatsApp Business Messaging Policy</a> and <a href="https://www.whatsapp.com/legal/commerce-policy/" target="_blank" rel="noopener noreferrer" className="fw-bold text-dark">Commerce Policy</a>.
+                  <strong>Zero-Tolerance Spam Policy:</strong> Because Maitri AI operates directly on the official Meta WhatsApp Business Cloud API, all users must strictly comply with Meta’s <a href="https://www.whatsapp.com/legal/business-messaging-policy/" target="_blank" rel="noopener noreferrer" className="fw-bold text-dark">WhatsApp Business Messaging Policy</a> and <a href="https://www.whatsapp.com/legal/commerce-policy/" target="_blank" rel="noopener noreferrer" className="fw-bold text-dark">Commerce Policy</a>.
                 </div>
                 <p className="legal-text">
                   By using Maitri AI, you explicitly agree that:
@@ -287,7 +287,7 @@ export default function TermsOfService() {
                 <ul className="legal-list">
                   <li><strong>Free Trial:</strong> If offered, trial accounts provide limited features and message allowances for evaluation. After the trial period expires, continued access requires upgrading to a paid plan.</li>
                   <li><strong>Automatic Renewal:</strong> Paid subscriptions automatically renew at the end of each billing cycle unless cancelled prior to the renewal date.</li>
-                  <li><strong>Price Adjustments:</strong> We reserve the right to revise subscription fees upon 30 daysâ€™ advance notice to active subscribers.</li>
+                  <li><strong>Price Adjustments:</strong> We reserve the right to revise subscription fees upon 30 days’ advance notice to active subscribers.</li>
                 </ul>
               </section>
 
@@ -314,7 +314,7 @@ export default function TermsOfService() {
                   Cancellation & Refund Policy
                 </div>
                 <p className="legal-text">
-                  You may cancel your subscription at any time via <code>Settings â†’ Billing & Plans</code>:
+                  You may cancel your subscription at any time via <code>Settings → Billing & Plans</code>:
                 </p>
                 <ul className="legal-list">
                   <li><strong>Cancellation:</strong> Cancellation takes effect at the end of your current paid billing period; you will retain access until the cycle concludes.</li>
@@ -415,7 +415,7 @@ export default function TermsOfService() {
                   You agree to defend, indemnify, and hold harmless Maitri AI, its subsidiaries, affiliates, officers, and employees from and against any claims, liabilities, damages, losses, or legal expenses arising out of:
                 </p>
                 <ul className="legal-list">
-                  <li>Your violation of these Terms or Metaâ€™s WhatsApp Business Policies.</li>
+                  <li>Your violation of these Terms or Meta’s WhatsApp Business Policies.</li>
                   <li>Your broadcast of unsolicited messages, spam, or non-compliant communications.</li>
                   <li>Any infringement or violation by your user content of third-party privacy, copyright, or intellectual property rights.</li>
                 </ul>
@@ -475,7 +475,7 @@ export default function TermsOfService() {
                     </a>
                   </div>
                   <div className="text-secondary small mb-0">
-                    <strong>Business Hours:</strong> Monday through Friday, 9:00 AM â€“ 6:00 PM IST
+                    <strong>Business Hours:</strong> Monday through Friday, 9:00 AM – 6:00 PM IST
                   </div>
                 </div>
               </section>
@@ -495,11 +495,11 @@ export default function TermsOfService() {
             <Link to="/privacy" className="text-decoration-none text-muted fw-medium">
               Privacy Policy
             </Link>
-            <span>â€¢</span>
+            <span>•</span>
             <Link to="/terms" className="text-decoration-none text-muted fw-medium">
               Terms of Service
             </Link>
-            <span>â€¢</span>
+            <span>•</span>
             <a href="mailto:support@aiveexa.com" className="text-decoration-none text-muted">
               support@aiveexa.com
             </a>

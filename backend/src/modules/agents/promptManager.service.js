@@ -1,4 +1,4 @@
-﻿import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
+import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 
 /**
  * LAYER 2: SYSTEM PROMPT MANAGEMENT & AGENT REGISTRY

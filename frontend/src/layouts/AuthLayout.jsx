@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Outlet } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 
@@ -15,7 +15,7 @@ export default function AuthLayout() {
                 style={{ height: '52px', width: 'auto', maxWidth: '220px', objectFit: 'contain' }}
                 className="mb-2"
               />
-              <p className="text-muted small mb-0">Automate â€¢ Engage â€¢ Grow</p>
+              <p className="text-muted small mb-0">Automate • Engage • Grow</p>
             </div>
             
             <div className="card auth-card">

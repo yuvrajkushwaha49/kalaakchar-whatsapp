@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -339,7 +339,7 @@ export default function Dashboard() {
           {/* Welcome Card */}
           <div className="aiwavo-welcome-card">
             <div className="aiwavo-welcome-content">
-              <h2 className="aiwavo-welcome-title">ðŸ‘‹ Welcome back, {firstName}!</h2>
+              <h2 className="aiwavo-welcome-title">👋 Welcome back, {firstName}!</h2>
               <p className="aiwavo-welcome-text">
                 {isAgent
                   ? 'Manage customer inquiries, active support chats, and customer communications.'
@@ -428,7 +428,7 @@ export default function Dashboard() {
             <div className="aiwavo-kpi-info">
               <div className="aiwavo-kpi-top">
                 <span className="aiwavo-kpi-value">{totalContacts.toLocaleString()}</span>
-                <span className="aiwavo-kpi-badge badge-green">â†‘ {contactsGrowth}</span>
+                <span className="aiwavo-kpi-badge badge-green">↑ {contactsGrowth}</span>
               </div>
               <span className="aiwavo-kpi-label">{isAgent ? 'Assigned Contacts' : 'Total Contacts'}</span>
             </div>
@@ -442,7 +442,7 @@ export default function Dashboard() {
             <div className="aiwavo-kpi-info">
               <div className="aiwavo-kpi-top">
                 <span className="aiwavo-kpi-value">{messagesSent.toLocaleString()}</span>
-                <span className="aiwavo-kpi-badge badge-green">â†‘ {messagesSentGrowth}</span>
+                <span className="aiwavo-kpi-badge badge-green">↑ {messagesSentGrowth}</span>
               </div>
               <span className="aiwavo-kpi-label">{isAgent ? 'My Messages Sent' : 'Messages Sent'}</span>
             </div>
@@ -456,7 +456,7 @@ export default function Dashboard() {
             <div className="aiwavo-kpi-info">
               <div className="aiwavo-kpi-top">
                 <span className="aiwavo-kpi-value">{totalCampaigns.toLocaleString()}</span>
-                <span className="aiwavo-kpi-badge badge-green">{isAgent ? campaignsGrowth : `â†‘ ${campaignsGrowth}`}</span>
+                <span className="aiwavo-kpi-badge badge-green">{isAgent ? campaignsGrowth : `↑ ${campaignsGrowth}`}</span>
               </div>
               <span className="aiwavo-kpi-label">{isAgent ? 'Assigned Chats' : 'Total Campaigns'}</span>
             </div>
@@ -484,7 +484,7 @@ export default function Dashboard() {
             <div className="aiwavo-kpi-info">
               <div className="aiwavo-kpi-top">
                 <span className="aiwavo-kpi-value">{failedMessages.toLocaleString()}</span>
-                <span className="aiwavo-kpi-badge badge-red">{isAgent ? `${failedMessages} Total` : `â†‘ ${failedMessagesGrowth}`}</span>
+                <span className="aiwavo-kpi-badge badge-red">{isAgent ? `${failedMessages} Total` : `↑ ${failedMessagesGrowth}`}</span>
               </div>
               <span className="aiwavo-kpi-label">Failed Messages</span>
             </div>
