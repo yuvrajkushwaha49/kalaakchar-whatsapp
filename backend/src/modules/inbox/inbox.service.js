@@ -780,7 +780,8 @@ export async function sendTemplateMessage(businessId, user, conversationId, temp
   }
 
   // Handle dynamic URL buttons in template components (prevents Meta #131008 error)
-  if (!(components && components.length > 0)) {
+  const hasButtonComp = metaComponents.some(c => (c.type || '').toLowerCase() === 'button');
+  if (!hasButtonComp) {
     const buttonsComp = comps.find(c => (c.type || '').toUpperCase() === 'BUTTONS');
     const buttonsList = Array.isArray(buttonsComp?.buttons) ? buttonsComp.buttons : [];
     buttonsList.forEach((btn, btnIdx) => {
