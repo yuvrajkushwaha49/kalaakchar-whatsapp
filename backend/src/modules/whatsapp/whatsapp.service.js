@@ -2357,6 +2357,11 @@ export async function discoverSystemUserAccounts(businessId, payload = {}, reque
 
   // 3. Fetch SuperAdmin pre-approved allowed_phone_numbers & enforce_number_matrix toggle
   const gov = await getBusinessNumberGovernance(numBusinessId);
+  if (!isSuperAdmin && gov.allowMultiAppScan === false) {
+    const err = new Error('1-Click Multi-App Scan is currently disabled for your business by Super Admin.');
+    err.statusCode = 403;
+    throw err;
+  }
   const allowedList = gov.allowedList;
 
   const existingPhoneMap = new Map();
@@ -2446,7 +2451,7 @@ export async function discoverSystemUserAccounts(businessId, payload = {}, reque
     };
   });
 
-  const hasAllocatedNumbers = Array.isArray(allowedList) && allowedList.length > 0;
+  const hasAllocatedNumbers = !gov.enforceNumberMatrix || (Array.isArray(allowedList) && allowedList.length > 0);
   // Only keep WABAs that have at least 1 visible allowed number
   const visibleWabas = annotatedWabas.filter(w => w.phoneNumbers.length > 0);
 
@@ -2462,11 +2467,16 @@ export async function discoverSystemUserAccounts(businessId, payload = {}, reque
     totalPhoneNumbers,
     totalDiscoveredFromMeta,
     hasAllocatedNumbers,
-    isFilteredBySuperAdmin: true,
+    enforceNumberMatrix: gov.enforceNumberMatrix,
+    maxWhatsappNumbers: gov.maxWhatsappNumbers,
+    connectedCount: tenantAccounts.length,
+    isFilteredBySuperAdmin: gov.enforceNumberMatrix,
     allowedPhoneNumbers: allowedList || [],
-    allocationWarning: !hasAllocatedNumbers
-      ? 'No WhatsApp numbers have been allocated to this business by the Super Admin in the Number Allocation & Approval Matrix. Please allocate an approved number first.'
-      : (totalPhoneNumbers === 0 ? 'None of the discovered WhatsApp numbers in this Meta account match the numbers allocated to this business by the Super Admin.' : null),
+    allocationWarning: !gov.enforceNumberMatrix
+      ? null
+      : (!hasAllocatedNumbers
+          ? 'No WhatsApp numbers have been allocated to this business by the Super Admin in the Number Allocation & Approval Matrix. Please allocate an approved number first.'
+          : (totalPhoneNumbers === 0 ? 'None of the discovered WhatsApp numbers in this Meta account match the numbers allocated to this business by the Super Admin.' : null)),
     wabas: visibleWabas
   };
 }
@@ -2495,6 +2505,11 @@ export async function bulkConnectSystemUserAccounts(businessId, payload = {}, re
   // Security gate: check enforce_number_matrix toggle & max_whatsapp_numbers limit
   await ensureAllowedNumbersColumn();
   const gov = await getBusinessNumberGovernance(numBusinessId);
+  if (!isSuperAdmin && gov.allowMultiAppScan === false) {
+    const err = new Error('1-Click Multi-App Scan is currently disabled for your business by Super Admin.');
+    err.statusCode = 403;
+    throw err;
+  }
   const allowedList = gov.allowedList;
 
   let tenantAccounts = [];

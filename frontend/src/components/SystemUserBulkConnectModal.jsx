@@ -52,7 +52,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
         .then((res) => {
           if (res.data?.success) setReadiness(res.data.data);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isOpen, detectedToken]);
 
@@ -71,7 +71,11 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
    * Tareeqa 2: Log in with Facebook (0% Token copy-paste)
    */
   const handleFacebookLoginScan = async () => {
-    if (readiness && readiness.hasAllocatedNumbers === false) {
+    if (!isSuperAdmin && readiness && readiness.allowMultiAppScan === false) {
+      setScanError('1-Click Multi-App Scan is currently disabled for your business by Super Admin.');
+      return;
+    }
+    if (readiness && readiness.enforceNumberMatrix !== false && readiness.hasAllocatedNumbers === false) {
       setScanError('No WhatsApp numbers have been allocated to your business by the Super Admin in the Number Allocation & Approval Matrix. Please allocate an approved number first.');
       return;
     }
@@ -85,13 +89,13 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
         const readinessRes = await api.get('/meta/setup/client-readiness');
         const rData = readinessRes.data?.data;
         appId = rData?.metaAppId || rData?.appId || rData?.platformAppId || rData?.platformApp?.appId;
-      } catch (_) {}
+      } catch (_) { }
 
       if (!appId) {
         try {
           const cfgRes = await api.get('/whatsapp/accounts/connect/start');
           appId = cfgRes.data?.data?.appId;
-        } catch (_) {}
+        } catch (_) { }
       }
 
       if (!appId) {
@@ -139,12 +143,15 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                 setToken(data.accessToken);
               }
 
-              // Auto-select all numbers (prioritize new numbers, or all numbers if all already connected)
+              // Auto-select numbers within maxWhatsappNumbers limit
+              const maxLimit = Number(data.maxWhatsappNumbers || readiness?.maxWhatsappNumbers || 1);
+              const connectedCount = Number(data.connectedCount ?? 0);
+              const remainingSlots = Math.max(0, maxLimit - connectedCount);
               const initialSelected = new Set();
               let newCount = 0;
               (data.wabas || []).forEach(waba => {
                 (waba.phoneNumbers || []).forEach(phone => {
-                  if (!phone.isAlreadyConnected) {
+                  if (!phone.isAlreadyConnected && newCount < remainingSlots) {
                     initialSelected.add(String(phone.id));
                     newCount++;
                   }
@@ -153,7 +160,9 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
               if (newCount === 0) {
                 (data.wabas || []).forEach(waba => {
                   (waba.phoneNumbers || []).forEach(phone => {
-                    initialSelected.add(String(phone.id));
+                    if (phone.isAlreadyConnected) {
+                      initialSelected.add(String(phone.id));
+                    }
                   });
                 });
               }
@@ -186,7 +195,11 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
    */
   const handleTokenScan = async (e) => {
     if (e) e.preventDefault();
-    if (readiness && readiness.hasAllocatedNumbers === false) {
+    if (!isSuperAdmin && readiness && readiness.allowMultiAppScan === false) {
+      setScanError('1-Click Multi-App Scan is currently disabled for your business by Super Admin.');
+      return;
+    }
+    if (readiness && readiness.enforceNumberMatrix !== false && readiness.hasAllocatedNumbers === false) {
       setScanError('No WhatsApp numbers have been allocated to your business by the Super Admin in the Number Allocation & Approval Matrix. Please allocate an approved number first.');
       return;
     }
@@ -204,12 +217,15 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
         const data = res.data.data;
         setDiscoveryData(data);
 
-        // Auto-select all numbers (prioritize new numbers, or all numbers if all already connected)
+        // Auto-select numbers within maxWhatsappNumbers limit
+        const maxLimit = Number(data.maxWhatsappNumbers || readiness?.maxWhatsappNumbers || 1);
+        const connectedCount = Number(data.connectedCount ?? 0);
+        const remainingSlots = Math.max(0, maxLimit - connectedCount);
         const initialSelected = new Set();
         let newCount = 0;
         (data.wabas || []).forEach(waba => {
           (waba.phoneNumbers || []).forEach(phone => {
-            if (!phone.isAlreadyConnected) {
+            if (!phone.isAlreadyConnected && newCount < remainingSlots) {
               initialSelected.add(String(phone.id));
               newCount++;
             }
@@ -218,7 +234,9 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
         if (newCount === 0) {
           (data.wabas || []).forEach(waba => {
             (waba.phoneNumbers || []).forEach(phone => {
-              initialSelected.add(String(phone.id));
+              if (phone.isAlreadyConnected) {
+                initialSelected.add(String(phone.id));
+              }
             });
           });
         }
@@ -233,38 +251,70 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
     }
   };
 
-  // Toggle selection for a single number
+  // Helper: compute remaining new-number slots allowed by SuperAdmin limit
+  const getGovernanceLimits = () => {
+    const maxLimit = Number(discoveryData?.maxWhatsappNumbers || readiness?.maxWhatsappNumbers || 1);
+    const connectedCount = Number(discoveryData?.connectedCount ?? 0);
+    const remainingSlots = Math.max(0, maxLimit - connectedCount);
+    const allPhones = [];
+    (discoveryData?.wabas || []).forEach(w => (w.phoneNumbers || []).forEach(p => allPhones.push(p)));
+    const newSelectedCount = allPhones.filter(p => !p.isAlreadyConnected && selectedIds.has(String(p.id))).length;
+    return { maxLimit, connectedCount, remainingSlots, newSelectedCount, allPhones };
+  };
+
+  // Toggle selection for a single number (enforces maxWhatsappNumbers)
   const toggleSelectPhone = (phoneId) => {
+    const idStr = String(phoneId);
     const updated = new Set(selectedIds);
-    if (updated.has(String(phoneId))) {
-      updated.delete(String(phoneId));
+    if (updated.has(idStr)) {
+      updated.delete(idStr);
+      setConnectError(null);
     } else {
-      updated.add(String(phoneId));
+      const { maxLimit, connectedCount, remainingSlots, newSelectedCount, allPhones } = getGovernanceLimits();
+      const targetPhone = allPhones.find(p => String(p.id) === idStr);
+      if (targetPhone && !targetPhone.isAlreadyConnected && newSelectedCount >= remainingSlots) {
+        setConnectError(`Number limit reached: Maximum ${maxLimit} WhatsApp number(s) allowed for this business (currently connected: ${connectedCount}).`);
+        return;
+      }
+      setConnectError(null);
+      updated.add(idStr);
     }
     setSelectedIds(updated);
   };
 
-  // Select all numbers (new and existing)
+  // Select all numbers within allowed limit
   const handleSelectAll = () => {
+    const { remainingSlots } = getGovernanceLimits();
     const updated = new Set();
+    let addedNew = 0;
     (discoveryData?.wabas || []).forEach(waba => {
       (waba.phoneNumbers || []).forEach(phone => {
-        updated.add(String(phone.id));
-      });
-    });
-    setSelectedIds(updated);
-  };
-
-  // Select only new numbers
-  const handleSelectAllNew = () => {
-    const updated = new Set();
-    (discoveryData?.wabas || []).forEach(waba => {
-      (waba.phoneNumbers || []).forEach(phone => {
-        if (!phone.isAlreadyConnected) {
+        if (phone.isAlreadyConnected) {
           updated.add(String(phone.id));
+        } else if (addedNew < remainingSlots) {
+          updated.add(String(phone.id));
+          addedNew++;
         }
       });
     });
+    setConnectError(null);
+    setSelectedIds(updated);
+  };
+
+  // Select only new numbers within allowed limit
+  const handleSelectAllNew = () => {
+    const { remainingSlots } = getGovernanceLimits();
+    const updated = new Set();
+    let addedNew = 0;
+    (discoveryData?.wabas || []).forEach(waba => {
+      (waba.phoneNumbers || []).forEach(phone => {
+        if (!phone.isAlreadyConnected && addedNew < remainingSlots) {
+          updated.add(String(phone.id));
+          addedNew++;
+        }
+      });
+    });
+    setConnectError(null);
     setSelectedIds(updated);
   };
 
@@ -378,7 +428,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
     >
       <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div className="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
-          
+
           {/* Header */}
           <div className="modal-header border-bottom px-4 py-3 bg-gradient" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', color: '#fff' }}>
             <div className="d-flex align-items-center gap-3">
@@ -389,7 +439,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                 <i className="bi bi-diagram-3-fill"></i>
               </div>
               <div>
-                <h5 className="modal-title fw-bold mb-0 text-white d-flex align-items-center gap-2">
+                <h5 className="modal-title fw-bold mb-0 text-black d-flex align-items-center gap-2">
                   <span>1-Click Multi-App Number Discovery</span>
                   <span className="badge bg-primary bg-opacity-25 text-primary border border-primary border-opacity-25 fs-xs fw-normal px-2 py-1">
                     Meta Business Portfolio
@@ -430,11 +480,11 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
 
           {/* Modal Body */}
           <div className="modal-body p-4">
-            
+
             {/* STEP 1: DISCOVER (Facebook Login vs System User Token) */}
             {step === 1 && (
               <div>
-                {readiness && readiness.hasAllocatedNumbers === false && (
+                {readiness && readiness.enforceNumberMatrix !== false && readiness.hasAllocatedNumbers === false && (
                   <div className="alert alert-warning border border-warning-subtle shadow-sm rounded-3 p-3 mb-4 text-start" style={{ backgroundColor: '#fffbeb' }}>
                     <div className="d-flex align-items-start gap-3">
                       <i className="bi bi-shield-lock-fill text-warning fs-3 flex-shrink-0 mt-1"></i>
@@ -640,7 +690,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                         </h6>
                         <ol className="small mb-0 ps-3">
                           <li className="mb-1">
-                            Navigate to Meta Business Settings: 
+                            Navigate to Meta Business Settings:
                             <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer" className="ms-1 fw-semibold text-decoration-none">
                               business.facebook.com/settings/system-users <i className="bi bi-box-arrow-up-right"></i>
                             </a>
@@ -693,6 +743,27 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                     </div>
                   </div>
                 )}
+
+                {/* Number Allocation & Approval Matrix Status Banner */}
+                <div className="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-3 py-2 px-3 mb-3 small">
+                  <div className="d-flex align-items-center gap-2">
+                    <i className="bi bi-shield-check text-primary fs-5"></i>
+                    <span>
+                      <strong>Number Allocation Matrix:</strong>{' '}
+                      {discoveryData.enforceNumberMatrix === false ? (
+                        <span className="badge bg-secondary-subtle text-secondary">Unrestricted</span>
+                      ) : (
+                        <span className="badge bg-success-subtle text-success">Enforced ({discoveryData.allowedPhoneNumbers?.length || 0} Approved)</span>
+                      )}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted">Connected / Allowed Limit: </span>
+                    <strong className="text-dark">
+                      {discoveryData.connectedCount ?? 0} / {discoveryData.maxWhatsappNumbers || readiness?.maxWhatsappNumbers || 1} Numbers
+                    </strong>
+                  </div>
+                </div>
 
                 {/* Summary Strip */}
                 <div className="row g-3 mb-4">
@@ -842,10 +913,9 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                                           <span className="font-monospace text-muted">{phone.id}</span>
                                         </td>
                                         <td>
-                                          <span className={`badge ${
-                                            phone.qualityRating === 'GREEN' ? 'bg-success' :
-                                            phone.qualityRating === 'YELLOW' ? 'bg-warning text-dark' : 'bg-danger'
-                                          }`}>
+                                          <span className={`badge ${phone.qualityRating === 'GREEN' ? 'bg-success' :
+                                              phone.qualityRating === 'YELLOW' ? 'bg-warning text-dark' : 'bg-danger'
+                                            }`}>
                                             {phone.qualityRating}
                                           </span>
                                         </td>
