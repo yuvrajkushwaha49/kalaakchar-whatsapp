@@ -125,7 +125,7 @@ export default function AutomationVisualCanvas({
     }
 
     return (
-      <div key={step.id} className="d-flex flex-column align-items-start">
+      <div key={step.id} className="d-flex flex-column align-items-center">
         {/* Step Node Card */}
         <div
           onClick={() => onSelectStep(stepIdx)}
@@ -280,11 +280,11 @@ export default function AutomationVisualCanvas({
           </div>
         </div>
 
-        {/* BRANCHING FOR INTERACTIVE BUTTONS — Fixed-width anchored columns prevent layout shift */}
+        {/* BRANCHING FOR INTERACTIVE BUTTONS */}
         {buttons.length > 0 && (
-          <div className="d-flex flex-column align-items-start">
-            <div style={{ width: 2, height: 18, background: '#16A34A', marginLeft: 142 }}></div>
-            <div className="d-flex justify-content-start align-items-start">
+          <div className="d-flex flex-column align-items-center">
+            <div style={{ width: 2, height: 18, background: '#16A34A' }}></div>
+            <div className="d-flex justify-content-center align-items-start gap-4">
               {buttons.map((b, bIdx) => {
                 let targetIdx = -1;
                 if (b.nextAction === 'go_to_step' && b.nextStepId) {
@@ -298,11 +298,7 @@ export default function AutomationVisualCanvas({
                 const showBranchBar = buttons.length > 1;
 
                 return (
-                  <div
-                    key={b.id}
-                    className="d-flex flex-column align-items-center position-relative px-2"
-                    style={{ width: 305, flexShrink: 0 }}
-                  >
+                  <div key={b.id} className="d-flex flex-column align-items-center position-relative">
                     {/* Crisp Orthogonal Top Connector Bar */}
                     {showBranchBar && (
                       <div className="w-100 d-flex" style={{ height: 2 }}>
@@ -331,7 +327,7 @@ export default function AutomationVisualCanvas({
         {/* LINEAR NEXT STEP */}
         {buttons.length === 0 && linearNextIdx >= 0 && (
           <>
-            <div className="d-flex flex-column align-items-center my-1" style={{ width: 285 }}>
+            <div className="d-flex flex-column align-items-center my-1">
               <div style={{ width: 2, height: 18, background: '#94A3B8' }}></div>
               <i className="bi bi-caret-down-fill text-secondary" style={{ marginTop: -6, fontSize: 11 }}></i>
             </div>
@@ -340,12 +336,12 @@ export default function AutomationVisualCanvas({
         )}
 
         {buttons.length === 0 && linearNextIdx < 0 && step.nextAction && step.nextAction !== 'next_step' && (
-          <div className="d-flex flex-column align-items-center" style={{ width: 285 }}>
+          <>
             <div className="d-flex flex-column align-items-center my-1">
               <div style={{ width: 2, height: 14, background: '#CBD5E1' }}></div>
             </div>
             {renderTerminalCard(step.nextAction)}
-          </div>
+          </>
         )}
       </div>
     );
@@ -428,18 +424,17 @@ export default function AutomationVisualCanvas({
             style={{ maxHeight: 590, touchAction: 'pan-x pan-y' }}
           >
             <div
-              className="d-inline-flex flex-column align-items-start"
+              className="d-inline-flex flex-column align-items-center min-w-100"
               style={{
-                minWidth: 940,
                 transform: `scale(${zoom / 100})`,
-                transformOrigin: 'top left'
+                transformOrigin: 'top center'
               }}
             >
               {/* START TRIGGER NODE */}
               <div
                 className="bg-white rounded-4 shadow-sm p-3 text-start"
                 style={{
-                  width: 285,
+                  width: 310,
                   border: '1px solid #BFDBFE',
                   borderLeft: '4px solid var(--brand-primary, #0066FF)'
                 }}
@@ -461,21 +456,12 @@ export default function AutomationVisualCanvas({
                 </div>
               </div>
 
-              <div className="d-flex flex-column align-items-center my-1" style={{ width: 285 }}>
+              <div className="d-flex flex-column align-items-center my-1">
                 <div style={{ width: 2, height: 18, background: 'var(--brand-primary, #0066FF)' }}></div>
                 <i className="bi bi-caret-down-fill" style={{ marginTop: -6, fontSize: 12, color: 'var(--brand-primary, #0066FF)' }}></i>
               </div>
 
               {steps.length > 0 && renderStepNode(0)}
-
-              {unlinkedSteps.length > 0 && (
-                <div className="mt-4 pt-3 border-top w-100 text-center">
-                  <div className="small text-muted fw-semibold mb-2">Unlinked / Standalone Steps</div>
-                  <div className="d-flex justify-content-center flex-wrap gap-3">
-                    {unlinkedSteps.map(({ idx }) => renderStepNode(idx))}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>
