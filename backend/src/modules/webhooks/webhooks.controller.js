@@ -60,6 +60,16 @@ export function getVerification(req, res) {
 
 export async function handleWebhookEvent(req, res, next) {
   try {
+    const entryMeta = req.body?.entry?.[0];
+    const changeVal = entryMeta?.changes?.[0]?.value;
+    logger.info('[Webhook] Incoming POST /api/webhooks/whatsapp', {
+      hasSignature: Boolean(req.headers['x-hub-signature-256']),
+      wabaId: entryMeta?.id || null,
+      phoneNumberId: changeVal?.metadata?.phone_number_id || null,
+      messagesCount: changeVal?.messages?.length || 0,
+      statusesCount: changeVal?.statuses?.length || 0
+    });
+
     // 1. Signature validation (HMAC SHA-256) - reject missing or invalid signatures
     const signature = req.headers['x-hub-signature-256'];
     const rawBody = req.rawBody || JSON.stringify(req.body);
