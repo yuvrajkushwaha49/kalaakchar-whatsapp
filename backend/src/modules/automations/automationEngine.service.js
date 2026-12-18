@@ -1,6 +1,6 @@
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 import { MetaCloudApiClient } from '../whatsapp/metaClient.js';
-import { decryptToken } from '../../utils/crypto.js';
+import { getAccountWithCredentials } from '../whatsapp/whatsapp.service.js';
 import { RESERVED_KEYWORDS, DEFAULT_FALLBACK_CONFIG } from './automationTemplates.js';
 import { emitToTenant } from '../../socket.js';
 import logger from '../../utils/logger.js';
@@ -36,13 +36,34 @@ async function getMetaClientForBusiness(businessId, whatsappAccountId = null) {
   if (isUsingFallback()) {
     return new MetaCloudApiClient(null, 'mock_phone_id', 'mock_waba_id');
   }
-  const rows = whatsappAccountId
-    ? await executeQuery('SELECT * FROM whatsapp_accounts WHERE id = ? AND business_id = ? LIMIT 1', [whatsappAccountId, businessId])
-    : await executeQuery('SELECT * FROM whatsapp_accounts WHERE business_id = ? ORDER BY is_primary DESC, id ASC LIMIT 1', [businessId]);
-  const acc = rows?.[0];
-  if (!acc) return new MetaCloudApiClient(null, null, null);
-  const token = decryptToken(acc.access_token || acc.encrypted_access_token);
-  return new MetaCloudApiClient(token, acc.phone_number_id, acc.waba_id);
+  let authAccount = null;
+  if (whatsappAccountId) {
+    try {
+      authAccount = await getAccountWithCredentials(businessId, whatsappAccountId);
+    } catch (_) {
+      authAccount = null;
+    }
+  }
+  if (!authAccount || !authAccount.decryptedToken || authAccount.status !== 'connected') {
+    try {
+      const fallbackAccount = await getAccountWithCredentials(businessId, null);
+      if (fallbackAccount && fallbackAccount.decryptedToken) {
+        authAccount = fallbackAccount;
+      }
+    } catch (_) {}
+  }
+
+  let tokenToUse = authAccount?.decryptedToken;
+  if (!tokenToUse || tokenToUse.includes('mock_') || tokenToUse === 'null') {
+    tokenToUse = process.env.META_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN || '';
+  }
+
+  const phoneIdToUse = authAccount?.phone_number_id || null;
+  const wabaIdToUse = authAccount?.waba_id || null;
+  if (!tokenToUse || !phoneIdToUse) {
+    logger.warn('[AutomationEngine] No valid WhatsApp token/phone_number_id found for business', { businessId, whatsappAccountId });
+  }
+  return new MetaCloudApiClient(tokenToUse, phoneIdToUse, wabaIdToUse);
 }
 
 async function persistOutboundAutomationMessage({ businessId, conversationId, contactId, whatsappAccountId, recipientPhone, messageBody, messageType = 'text', metaResult }) {
