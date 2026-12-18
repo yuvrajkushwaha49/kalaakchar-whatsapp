@@ -306,13 +306,13 @@ export default function AutomationVisualCanvas({
             </div>
           </div>
 
-          {/* Floating Sidebar-Style Chevron Toggle for Node Inspector */}
-          {currentStep && (
+          {/* Floating Sidebar-Style Chevron Toggle (visible on Canvas edge when Inspector is collapsed) */}
+          {!showInspector && currentStep && (
             <button
               type="button"
-              onClick={() => setShowInspector(v => !v)}
-              aria-label={showInspector ? 'Collapse Node Inspector' : 'Expand Node Inspector'}
-              title={showInspector ? 'Collapse Node Inspector' : 'Expand Node Inspector'}
+              onClick={() => setShowInspector(true)}
+              aria-label="Expand Node Inspector"
+              title="Expand Node Inspector"
               className="btn bg-white border shadow-sm rounded-circle d-flex align-items-center justify-content-center"
               style={{
                 position: 'absolute',
@@ -321,11 +321,10 @@ export default function AutomationVisualCanvas({
                 width: 30,
                 height: 30,
                 zIndex: 25,
-                color: '#475569',
-                transition: 'all 0.2s ease'
+                color: '#475569'
               }}
             >
-              <i className={`bi ${showInspector ? 'bi-chevron-right' : 'bi-chevron-left'}`}></i>
+              <i className="bi bi-chevron-left"></i>
             </button>
           )}
 
@@ -396,10 +395,22 @@ export default function AutomationVisualCanvas({
         <div className="col-lg-4">
           <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
             <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-              <h6 className="fw-bold mb-0">
-                <i className="bi bi-sliders me-2" style={{ color: 'var(--brand-primary, #0066FF)' }}></i>
-                Node Inspector (#{selectedStepIdx + 1})
-              </h6>
+              <div className="d-flex align-items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowInspector(false)}
+                  aria-label="Collapse Node Inspector"
+                  title="Collapse Node Inspector"
+                  className="btn bg-white border shadow-xs rounded-circle d-flex align-items-center justify-content-center"
+                  style={{ width: 28, height: 28, color: '#475569', flexShrink: 0 }}
+                >
+                  <i className="bi bi-chevron-right" style={{ fontSize: 13 }}></i>
+                </button>
+                <h6 className="fw-bold mb-0">
+                  <i className="bi bi-sliders me-2" style={{ color: 'var(--brand-primary, #0066FF)' }}></i>
+                  Node Inspector (#{selectedStepIdx + 1})
+                </h6>
+              </div>
               <span className="badge bg-light text-dark border">{currentStep.type}</span>
             </div>
 
