@@ -14,6 +14,7 @@ export default function AutomationVisualCanvas({
   onMoveStep,
   onDeleteStep,
   onUpdateStep,
+  onUpdateStepAt,
   onCreateLinkedStep
 }) {
   const [zoom, setZoom] = useState(90);
@@ -139,42 +140,127 @@ export default function AutomationVisualCanvas({
               : '0 4px 12px -2px rgba(15, 23, 42, 0.06)'
           }}
         >
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <div className="d-flex align-items-center gap-2">
+          <div className="d-flex justify-content-between align-items-center mb-2 gap-1">
+            <div className="d-flex align-items-center gap-1 flex-grow-1 min-w-0">
               <span
-                className="badge rounded-pill text-white"
+                className="badge rounded-pill text-white flex-shrink-0"
                 style={{ fontSize: 10, background: isSelected ? 'var(--brand-primary, #0066FF)' : '#0F172A' }}
               >
                 #{stepIdx + 1}
               </span>
-              <span className="fw-bold small text-dark text-truncate" style={{ maxWidth: 140 }}>
-                {step.name || `Step ${stepIdx + 1}`}
-              </span>
+              {isSelected && onUpdateStepAt ? (
+                <input
+                  type="text"
+                  className="form-control form-control-sm fw-bold py-0 px-1"
+                  style={{ fontSize: 12 }}
+                  maxLength={60}
+                  value={step.name || ''}
+                  onClick={e => e.stopPropagation()}
+                  onChange={e => onUpdateStepAt(stepIdx, { name: e.target.value })}
+                />
+              ) : (
+                <span className="fw-bold small text-dark text-truncate" style={{ maxWidth: 140 }}>
+                  {step.name || `Step ${stepIdx + 1}`}
+                </span>
+              )}
             </div>
-            <span className="badge rounded-pill" style={{ background: meta.bg, color: meta.color, fontSize: 10 }}>
+            <span className="badge rounded-pill flex-shrink-0" style={{ background: meta.bg, color: meta.color, fontSize: 10 }}>
               <i className={`bi ${meta.icon} me-1`}></i>{meta.label}
             </span>
           </div>
 
-          <div
-            className="p-2 rounded-3 mb-2 small text-dark"
-            style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', whiteSpace: 'pre-wrap', fontSize: 12, lineHeight: 1.4 }}
-          >
-            {(step.message || 'Empty message...').slice(0, 105)}
-            {(step.message || '').length > 105 ? '...' : ''}
-          </div>
+          {isSelected && onUpdateStepAt ? (
+            <textarea
+              className="form-control form-control-sm mb-2"
+              rows={3}
+              maxLength={4096}
+              style={{ fontSize: 12, background: '#F8FAFC' }}
+              value={step.message || ''}
+              onClick={e => e.stopPropagation()}
+              onChange={e => onUpdateStepAt(stepIdx, { message: e.target.value })}
+              placeholder="Type WhatsApp message..."
+            />
+          ) : (
+            <div
+              className="p-2 rounded-3 mb-2 small text-dark"
+              style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', whiteSpace: 'pre-wrap', fontSize: 12, lineHeight: 1.4 }}
+            >
+              {(step.message || 'Empty message...').slice(0, 105)}
+              {(step.message || '').length > 105 ? '...' : ''}
+            </div>
+          )}
 
-          {buttons.length > 0 && (
-            <div className="d-flex flex-wrap gap-1 mb-2">
-              {buttons.map(b => (
-                <span
+          {/* Inline Button & Button Title CRUD directly on Canvas Node */}
+          {(buttons.length > 0 || (isSelected && onUpdateStepAt)) && (
+            <div className="d-flex flex-column gap-1 mb-2" onClick={e => e.stopPropagation()}>
+              {buttons.map((b, bIdx) => (
+                <div
                   key={b.id}
-                  className="badge rounded-pill px-2 py-1"
-                  style={{ background: '#EFF6FF', color: '#0066FF', border: '1px solid #BFDBFE', fontSize: 10.5 }}
+                  className="d-flex align-items-center gap-1 px-2 py-1 rounded-2"
+                  style={{ background: '#EFF6FF', border: '1px solid #BFDBFE' }}
                 >
-                  {b.title || 'Button'}
-                </span>
+                  <i className="bi bi-reply-fill text-primary" style={{ fontSize: 11 }}></i>
+                  {onUpdateStepAt ? (
+                    <input
+                      type="text"
+                      className="form-control form-control-sm border-0 bg-transparent p-0 fw-semibold text-primary"
+                      style={{ fontSize: 11.5, boxShadow: 'none' }}
+                      maxLength={20}
+                      value={b.title || ''}
+                      placeholder="Button title"
+                      onChange={e => {
+                        const next = [...buttons];
+                        next[bIdx] = { ...next[bIdx], title: e.target.value };
+                        onUpdateStepAt(stepIdx, { buttons: next });
+                      }}
+                    />
+                  ) : (
+                    <span className="fw-semibold text-primary flex-grow-1" style={{ fontSize: 11 }}>{b.title || 'Button'}</span>
+                  )}
+                  {onCreateLinkedStep && b.nextAction !== 'go_to_step' && (
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-link text-primary p-0 text-decoration-none fw-semibold"
+                      style={{ fontSize: 10.5 }}
+                      title="Create branch message for this button"
+                      onClick={() => onCreateLinkedStep(stepIdx, bIdx, b.title)}
+                    >
+                      +Msg
+                    </button>
+                  )}
+                  {onUpdateStepAt && (
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-link text-danger p-0 text-decoration-none fw-bold"
+                      style={{ fontSize: 12, lineHeight: 1 }}
+                      title="Remove button"
+                      onClick={() => onUpdateStepAt(stepIdx, { buttons: buttons.filter((_, i) => i !== bIdx) })}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
               ))}
+
+              {onUpdateStepAt && buttons.length < 3 && (
+                <button
+                  type="button"
+                  className="btn btn-xs btn-outline-primary py-0 px-2 rounded-2 align-self-start"
+                  style={{ fontSize: 11 }}
+                  onClick={() => {
+                    onSelectStep(stepIdx);
+                    onUpdateStepAt(stepIdx, {
+                      type: ['interactive_buttons', 'product_library'].includes(step.type) ? step.type : 'interactive_buttons',
+                      buttons: [
+                        ...buttons,
+                        { id: `btn_${Date.now().toString(36)}`, title: `Option ${buttons.length + 1}`, nextAction: 'end', nextStepId: null }
+                      ]
+                    });
+                  }}
+                >
+                  + Add Button
+                </button>
+              )}
             </div>
           )}
 

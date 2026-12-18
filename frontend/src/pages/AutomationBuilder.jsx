@@ -206,10 +206,15 @@ export default function AutomationBuilder() {
     setSelectedStepIdx(Math.max(0, idx - 1));
   }
 
-  function updateCurrentStep(patch) {
+  function updateStepAt(idx, patch) {
     const steps = [...(config.steps || [])];
-    steps[selectedStepIdx] = { ...steps[selectedStepIdx], ...patch };
+    if (!steps[idx]) return;
+    steps[idx] = { ...steps[idx], ...patch };
     setConfig({ ...config, steps });
+  }
+
+  function updateCurrentStep(patch) {
+    updateStepAt(selectedStepIdx, patch);
   }
 
   function createLinkedStepForButton(parentIdx, btnIdx, btnTitle) {
@@ -411,6 +416,7 @@ export default function AutomationBuilder() {
                 onMoveStep={moveStep}
                 onDeleteStep={deleteStep}
                 onUpdateStep={updateCurrentStep}
+                onUpdateStepAt={updateStepAt}
                 onCreateLinkedStep={createLinkedStepForButton}
               />
             ) : (
