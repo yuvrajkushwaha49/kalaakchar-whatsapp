@@ -17,6 +17,7 @@ export default function AutomationVisualCanvas({
   onCreateLinkedStep
 }) {
   const [zoom, setZoom] = useState(90);
+  const [showInspector, setShowInspector] = useState(true);
   const canvasRef = useRef(null);
   const pinchRef = useRef({ active: false, startDist: 0, startZoom: 90 });
   const currentStep = steps[selectedStepIdx] || steps[0];
@@ -267,7 +268,7 @@ export default function AutomationVisualCanvas({
   return (
     <div className="row g-3">
       {/* LEFT / CENTER: Branching Visual Canvas */}
-      <div className="col-lg-8">
+      <div className={showInspector && currentStep ? 'col-lg-8' : 'col-12'}>
         <div
           className="card border shadow-sm rounded-4 overflow-hidden position-relative"
           style={{
@@ -301,6 +302,15 @@ export default function AutomationVisualCanvas({
                 onClick={onAddStep}
               >
                 <i className="bi bi-plus-lg me-1"></i> Add Message Node
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary rounded-3 fw-semibold"
+                onClick={() => setShowInspector(v => !v)}
+                title={showInspector ? 'Close Node Inspector' : 'Open Node Inspector'}
+              >
+                <i className={`bi ${showInspector ? 'bi-layout-sidebar-reverse' : 'bi-sliders'} me-1`}></i>
+                {showInspector ? 'Hide Inspector' : `Open Inspector (#${selectedStepIdx + 1})`}
               </button>
             </div>
           </div>
@@ -368,15 +378,26 @@ export default function AutomationVisualCanvas({
       </div>
 
       {/* RIGHT: Node Inspector + Live WhatsApp Preview */}
-      <div className="col-lg-4">
-        {currentStep && (
+      {showInspector && currentStep && (
+        <div className="col-lg-4">
           <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
             <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
               <h6 className="fw-bold mb-0">
                 <i className="bi bi-sliders me-2" style={{ color: 'var(--brand-primary, #0066FF)' }}></i>
                 Node Inspector (#{selectedStepIdx + 1})
               </h6>
-              <span className="badge bg-light text-dark border">{currentStep.type}</span>
+              <div className="d-flex align-items-center gap-2">
+                <span className="badge bg-light text-dark border">{currentStep.type}</span>
+                <button
+                  type="button"
+                  className="btn btn-xs btn-light border rounded-circle d-flex align-items-center justify-content-center"
+                  style={{ width: 24, height: 24 }}
+                  title="Close Node Inspector"
+                  onClick={() => setShowInspector(false)}
+                >
+                  ×
+                </button>
+              </div>
             </div>
 
             <div className="mb-2">
@@ -538,8 +559,8 @@ export default function AutomationVisualCanvas({
               </div>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
