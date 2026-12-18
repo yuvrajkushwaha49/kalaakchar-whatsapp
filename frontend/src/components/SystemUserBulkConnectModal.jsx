@@ -750,7 +750,7 @@ export default function SystemUserBulkConnectModal({ isOpen, onClose, onSuccess,
                     <i className="bi bi-shield-check text-primary fs-5"></i>
                     <span>
                       <strong>Number Allocation Matrix:</strong>{' '}
-                      {discoveryData.enforceNumberMatrix === false ? (
+                      {(discoveryData.enforceNumberMatrix === false && !(discoveryData.allowedPhoneNumbers?.length > 0)) ? (
                         <span className="badge bg-secondary-subtle text-secondary">Unrestricted</span>
                       ) : (
                         <span className="badge bg-success-subtle text-success">Enforced ({discoveryData.allowedPhoneNumbers?.length || 0} Approved)</span>

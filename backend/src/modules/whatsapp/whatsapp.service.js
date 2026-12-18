@@ -2417,14 +2417,14 @@ export async function discoverSystemUserAccounts(businessId, payload = {}, reque
       return true;
     }
 
-    // If Number Matrix restriction is OFF for this business, allow any unallocated number
-    if (!gov.enforceNumberMatrix) {
-      return true;
-    }
-
-    // Rule C: Check SuperAdmin Pre-Approved allowed_phone_numbers list
+    // Rule C: If SuperAdmin has allocated Pre-Approved numbers, ALWAYS filter strictly to those approved numbers
     if (Array.isArray(allowedList) && allowedList.length > 0) {
       return isNumberAllocatedToTenant(candId, candidatePhone, allowedList);
+    }
+
+    // If Number Matrix restriction is OFF and no specific numbers were allocated, allow any unallocated number
+    if (!gov.enforceNumberMatrix) {
+      return true;
     }
 
     // By default, if not in allowed list and not an active account, hide from tenant
@@ -2562,9 +2562,12 @@ export async function bulkConnectSystemUserAccounts(businessId, payload = {}, re
     });
     if (myExisting && myExisting.admin_status === 'DEACTIVE') return false;
     if (myExisting && myExisting.admin_status !== 'DEACTIVE') return true;
+    if (Array.isArray(allowedList) && allowedList.length > 0) {
+      return isNumberAllocatedToTenant(idStr, candPhone, allowedList);
+    }
     if (!gov.enforceNumberMatrix) return true;
 
-    return isNumberAllocatedToTenant(idStr, candPhone, allowedList);
+    return false;
   };
 
   const disallowed = selectedPhones.filter(p => !isAllowed(p.phoneNumberId || p.id, p.phoneNumber || p.displayPhoneNumber));
