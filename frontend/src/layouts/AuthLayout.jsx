@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Outlet } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 
@@ -11,11 +11,11 @@ export default function AuthLayout() {
             <div className="text-center mb-4">
               <img
                 src={logoImg}
-                alt="Aiveexa"
+                alt="Maitri AI"
                 style={{ height: '52px', width: 'auto', maxWidth: '220px', objectFit: 'contain' }}
                 className="mb-2"
               />
-              <p className="text-muted small mb-0">Automate • Engage • Grow</p>
+              <p className="text-muted small mb-0">Automate â€¢ Engage â€¢ Grow</p>
             </div>
             
             <div className="card auth-card">
@@ -25,7 +25,7 @@ export default function AuthLayout() {
             </div>
 
             <div className="text-center mt-4 text-muted small">
-              &copy; {new Date().getFullYear()} Aiveexa. All rights reserved. Cloud API Compliant.
+              &copy; {new Date().getFullYear()} Maitri AI. All rights reserved. Cloud API Compliant.
             </div>
           </div>
         </div>

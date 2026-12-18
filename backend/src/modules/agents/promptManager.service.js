@@ -1,4 +1,4 @@
-import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
+﻿import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 
 /**
  * LAYER 2: SYSTEM PROMPT MANAGEMENT & AGENT REGISTRY
@@ -18,7 +18,7 @@ function ensureMemoryAgents() {
 export function compileSystemPrompt(spec = {}) {
   const {
     agentIdentity = 'AI Support & Sales Agent',
-    businessIdentity = 'Workians / Aiveexa WhatsApp SaaS Workspace',
+    businessIdentity = 'Workians / Maitri AI WhatsApp SaaS Workspace',
     personality = 'Helpful, concise, accurate',
     tone = 'professional',
     language = 'auto (Hindi, English, Hinglish)',

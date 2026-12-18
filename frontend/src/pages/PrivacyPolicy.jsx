@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 import iconImg from '../assets/icon.png';
@@ -8,7 +8,7 @@ export default function PrivacyPolicy() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = 'Privacy Policy — Aiveexa';
+    document.title = 'Privacy Policy â€” Maitri AI';
 
     const handleScroll = () => {
       const sections = document.querySelectorAll('.legal-section');
@@ -61,12 +61,12 @@ export default function PrivacyPolicy() {
           <Link to="/" className="d-flex align-items-center gap-2 text-decoration-none">
             <img
               src={iconImg}
-              alt="Aiveexa"
+              alt="Maitri AI"
               style={{ width: '38px', height: '38px', objectFit: 'contain' }}
             />
             <img
               src={logoImg}
-              alt="Aiveexa"
+              alt="Maitri AI"
               style={{ height: '34px', width: 'auto', maxWidth: '145px', objectFit: 'contain' }}
             />
           </Link>
@@ -91,18 +91,18 @@ export default function PrivacyPolicy() {
               Official Meta WhatsApp Business Cloud API Compliant
             </span>
             <span className="badge bg-light text-muted border px-3 py-2 rounded-pill small">
-              GDPR • CCPA • DPDP Compliant
+              GDPR â€¢ CCPA â€¢ DPDP Compliant
             </span>
           </div>
 
           <h1 className="legal-hero-title mb-3">Privacy Policy</h1>
           <p className="legal-hero-subtitle mb-3">
-            This Privacy Policy explains how <strong>Aiveexa</strong> ("we", "us", or "our") collects, protects, processes, and respects personal data when you use our WhatsApp marketing and customer engagement SaaS platform.
+            This Privacy Policy explains how <strong>Maitri AI</strong> ("we", "us", or "our") collects, protects, processes, and respects personal data when you use our WhatsApp marketing and customer engagement SaaS platform.
           </p>
 
           <div className="d-flex align-items-center gap-3 text-muted small">
             <span><strong>Effective Date:</strong> November 1, 2026</span>
-            <span>•</span>
+            <span>â€¢</span>
             <span><strong>Last Updated:</strong> November 19, 2026</span>
           </div>
         </div>
@@ -157,13 +157,13 @@ export default function PrivacyPolicy() {
                   Introduction & Overview
                 </div>
                 <p className="legal-text">
-                  Welcome to <strong>Aiveexa</strong> (accessible via <code>https://aiveexa.com</code> and related domains). Aiveexa operates an enterprise-grade multi-tenant Software-as-a-Service (SaaS) platform that empowers businesses, e-commerce stores, and organizations to automate customer messaging, run broadcast campaigns, manage customer inquiries via a team inbox, and deploy automated conversational workflows using the official <strong>Meta WhatsApp Business Cloud API</strong>.
+                  Welcome to <strong>Maitri AI</strong> (accessible via <code>https://aiveexa.com</code> and related domains). Maitri AI operates an enterprise-grade multi-tenant Software-as-a-Service (SaaS) platform that empowers businesses, e-commerce stores, and organizations to automate customer messaging, run broadcast campaigns, manage customer inquiries via a team inbox, and deploy automated conversational workflows using the official <strong>Meta WhatsApp Business Cloud API</strong>.
                 </p>
                 <p className="legal-text">
                   We respect the privacy of our platform customers (business owners, workspace admins, and team agents) and their end-user recipients (consumers and contacts who receive WhatsApp messages from our customers). This policy governs how we collect, store, handle, and protect that data in compliance with international data privacy laws including the General Data Protection Regulation (GDPR), California Consumer Privacy Act (CCPA/CPRA), and the Digital Personal Data Protection Act (DPDP).
                 </p>
                 <div className="legal-callout-info">
-                  <strong>Important Notice:</strong> By creating an account, connecting your Meta WhatsApp Business Account (WABA), or accessing the Aiveexa platform, you acknowledge that you have read and agreed to the practices outlined in this Privacy Policy and our <Link to="/terms" className="text-primary fw-bold text-decoration-none">Terms of Service</Link>.
+                  <strong>Important Notice:</strong> By creating an account, connecting your Meta WhatsApp Business Account (WABA), or accessing the Maitri AI platform, you acknowledge that you have read and agreed to the practices outlined in this Privacy Policy and our <Link to="/terms" className="text-primary fw-bold text-decoration-none">Terms of Service</Link>.
                 </div>
               </section>
 
@@ -208,7 +208,7 @@ export default function PrivacyPolicy() {
                   We process personal and business data strictly to fulfill our contractual commitments and operate our SaaS platform, including:
                 </p>
                 <ul className="legal-list">
-                  <li>Providing, operating, and improving the Aiveexa WhatsApp automation and CRM platform.</li>
+                  <li>Providing, operating, and improving the Maitri AI WhatsApp automation and CRM platform.</li>
                   <li>Transmitting outbound template and conversational messages via the official Meta WhatsApp Business Cloud API.</li>
                   <li>Managing WhatsApp message template submissions, syncs, and status approvals.</li>
                   <li>Ingesting incoming WhatsApp messages and delivering them to your unified Team Inbox in real time.</li>
@@ -250,14 +250,14 @@ export default function PrivacyPolicy() {
                   Sharing & Third-Party Processors
                 </div>
                 <div className="legal-callout-success">
-                  <strong>Strict Anti-Monetization Commitment:</strong> Aiveexa does <u>not</u> sell, rent, monetize, or trade your personal data or your uploaded customer contact lists to any third party, broker, or advertising network under any circumstances.
+                  <strong>Strict Anti-Monetization Commitment:</strong> Maitri AI does <u>not</u> sell, rent, monetize, or trade your personal data or your uploaded customer contact lists to any third party, broker, or advertising network under any circumstances.
                 </div>
                 <p className="legal-text">
                   Data is only shared with trusted sub-processors strictly necessary to deliver the service:
                 </p>
                 <ul className="legal-list">
                   <li>
-                    <strong>Meta Platforms, Inc.:</strong> Message payloads, recipient phone numbers, and template IDs are routed through Meta’s WhatsApp Business Cloud API servers to reach recipient devices.
+                    <strong>Meta Platforms, Inc.:</strong> Message payloads, recipient phone numbers, and template IDs are routed through Metaâ€™s WhatsApp Business Cloud API servers to reach recipient devices.
                   </li>
                   <li>
                     <strong>Cloud Hosting & Infrastructure Providers:</strong> Managed server infrastructure (e.g., AWS, secure cloud hosting) located in enterprise-grade data centers with 24/7 physical security and encrypted storage.
@@ -278,7 +278,7 @@ export default function PrivacyPolicy() {
                   Multi-Tenant Architecture & Enterprise Data Security
                 </div>
                 <p className="legal-text">
-                  Aiveexa incorporates defense-in-depth security principles engineered to protect your data:
+                  Maitri AI incorporates defense-in-depth security principles engineered to protect your data:
                 </p>
                 <ul className="legal-list">
                   <li>
@@ -308,7 +308,7 @@ export default function PrivacyPolicy() {
                 <ul className="legal-list">
                   <li>We only request permissions strictly necessary for WhatsApp Business messaging (<code>whatsapp_business_management</code> and <code>whatsapp_business_messaging</code>).</li>
                   <li>We never request or access your private personal Facebook profile posts, friend lists, or non-business media.</li>
-                  <li>You can revoke Aiveexa’s authorized access at any time through your Meta Business Manager (<code>business.facebook.com</code>) under Integrations → Connected Apps.</li>
+                  <li>You can revoke Maitri AIâ€™s authorized access at any time through your Meta Business Manager (<code>business.facebook.com</code>) under Integrations â†’ Connected Apps.</li>
                 </ul>
               </section>
 
@@ -319,10 +319,10 @@ export default function PrivacyPolicy() {
                   WhatsApp Recipient Opt-In & Anti-Spam Compliance
                 </div>
                 <div className="legal-callout-warning">
-                  <strong>Compliance Mandate:</strong> Aiveexa strictly enforces Meta’s WhatsApp Business Messaging Policy. You are legally required to obtain verifiable opt-in consent before messaging end-users.
+                  <strong>Compliance Mandate:</strong> Maitri AI strictly enforces Metaâ€™s WhatsApp Business Messaging Policy. You are legally required to obtain verifiable opt-in consent before messaging end-users.
                 </div>
                 <p className="legal-text">
-                  Every business using Aiveexa must:
+                  Every business using Maitri AI must:
                 </p>
                 <ul className="legal-list">
                   <li>Clearly inform end-users that they will receive WhatsApp communications from your brand.</li>
@@ -363,7 +363,7 @@ export default function PrivacyPolicy() {
                   Cookies & Tracking Technologies
                 </div>
                 <p className="legal-text">
-                  Aiveexa uses essential session tokens and cookies solely to keep you logged in securely and preserve your preferences (such as selected language, theme, and active workspace). We do <strong>not</strong> employ third-party tracking pixels or behavioral cross-site advertising cookies. You can manage cookie permissions in your browser settings.
+                  Maitri AI uses essential session tokens and cookies solely to keep you logged in securely and preserve your preferences (such as selected language, theme, and active workspace). We do <strong>not</strong> employ third-party tracking pixels or behavioral cross-site advertising cookies. You can manage cookie permissions in your browser settings.
                 </p>
               </section>
 
@@ -374,7 +374,7 @@ export default function PrivacyPolicy() {
                   Your Global Privacy Rights (GDPR, CCPA & DPDP)
                 </div>
                 <p className="legal-text">
-                  Regardless of your location, Aiveexa honors the following privacy rights for all users:
+                  Regardless of your location, Maitri AI honors the following privacy rights for all users:
                 </p>
                 <ul className="legal-list">
                   <li><strong>Right to Access:</strong> Request a copy of the personal information we hold about you.</li>
@@ -392,7 +392,7 @@ export default function PrivacyPolicy() {
                   User Data Deletion Instructions (Meta App Review Compliance)
                 </div>
                 <div className="legal-callout-info">
-                  <strong>Meta Platform Compliance:</strong> In accordance with Meta Platform Terms and international data protection laws, Aiveexa provides straightforward mechanisms to delete your personal data and WhatsApp Business account mappings.
+                  <strong>Meta Platform Compliance:</strong> In accordance with Meta Platform Terms and international data protection laws, Maitri AI provides straightforward mechanisms to delete your personal data and WhatsApp Business account mappings.
                 </div>
                 <p className="legal-text">
                   Follow any of the methods below to initiate data deletion:
@@ -403,7 +403,7 @@ export default function PrivacyPolicy() {
                     <i className="bi bi-gear-wide-connected text-primary me-2"></i> Method A: Self-Service Disconnection (Immediate)
                   </h6>
                   <p className="text-secondary small mb-2">
-                    Navigate to your Aiveexa dashboard: <code>Settings → WhatsApp Accounts → Disconnect Account</code>.
+                    Navigate to your Maitri AI dashboard: <code>Settings â†’ WhatsApp Accounts â†’ Disconnect Account</code>.
                   </p>
                   <p className="text-secondary small mb-0">
                     This immediately revokes our access to your Meta System User token, invalidates webhook subscriptions, and terminates live synchronization.
@@ -430,7 +430,7 @@ export default function PrivacyPolicy() {
                     support@aiveexa.com
                   </div>
                   <p className="text-secondary small mb-0">
-                    Subject Line: <code>User Data Deletion Request - Aiveexa</code>.<br />
+                    Subject Line: <code>User Data Deletion Request - Maitri AI</code>.<br />
                     Please specify your Organization Name and registered WhatsApp Phone Number. Our compliance team will process the purge within <strong>30 days</strong> and return a confirmation code.
                   </p>
                 </div>
@@ -443,7 +443,7 @@ export default function PrivacyPolicy() {
                   Do-Not-Track (DNT) Controls
                 </div>
                 <p className="legal-text">
-                  Most modern web browsers incorporate Do-Not-Track (DNT) signaling. Because no uniform technological standard has been adopted across the industry, Aiveexa does not alter its operational logging in response to generic DNT signals. However, we do not track your activity across third-party websites.
+                  Most modern web browsers incorporate Do-Not-Track (DNT) signaling. Because no uniform technological standard has been adopted across the industry, Maitri AI does not alter its operational logging in response to generic DNT signals. However, we do not track your activity across third-party websites.
                 </p>
               </section>
 
@@ -454,7 +454,7 @@ export default function PrivacyPolicy() {
                   Policy on Minors
                 </div>
                 <p className="legal-text">
-                  Aiveexa is an enterprise B2B SaaS platform designed exclusively for businesses and individuals aged <strong>18 years or older</strong>. We do not intentionally solicit or collect personal data from minors under the age of 18. If we discover that an account has been created by a minor, we will promptly terminate the account and purge associated data.
+                  Maitri AI is an enterprise B2B SaaS platform designed exclusively for businesses and individuals aged <strong>18 years or older</strong>. We do not intentionally solicit or collect personal data from minors under the age of 18. If we discover that an account has been created by a minor, we will promptly terminate the account and purge associated data.
                 </p>
               </section>
 
@@ -479,7 +479,7 @@ export default function PrivacyPolicy() {
                   If you have questions, inquiries, or complaints concerning this Privacy Policy or our data handling practices, please contact our dedicated Data Protection & Compliance Office:
                 </p>
                 <div className="p-4 bg-light rounded-3 border">
-                  <div className="fw-bold text-dark fs-6 mb-2">Aiveexa Legal & Compliance Team</div>
+                  <div className="fw-bold text-dark fs-6 mb-2">Maitri AI Legal & Compliance Team</div>
                   <div className="text-secondary small mb-1">
                     <strong>Platform URL:</strong>{' '}
                     <a href="https://aiveexa.com" target="_blank" rel="noopener noreferrer" className="text-primary text-decoration-none">
@@ -507,17 +507,17 @@ export default function PrivacyPolicy() {
       <footer className="legal-footer">
         <div className="container text-center text-muted small">
           <div className="mb-2">
-            &copy; {new Date().getFullYear()} Aiveexa Platform. All rights reserved.
+            &copy; {new Date().getFullYear()} Maitri AI Platform. All rights reserved.
           </div>
           <div className="d-flex align-items-center justify-content-center gap-3">
             <Link to="/privacy" className="text-decoration-none text-muted fw-medium">
               Privacy Policy
             </Link>
-            <span>•</span>
+            <span>â€¢</span>
             <Link to="/terms" className="text-decoration-none text-muted fw-medium">
               Terms of Service
             </Link>
-            <span>•</span>
+            <span>â€¢</span>
             <a href="mailto:support@aiveexa.com" className="text-decoration-none text-muted">
               support@aiveexa.com
             </a>

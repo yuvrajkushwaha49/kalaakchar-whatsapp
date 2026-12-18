@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import iconImg from '../assets/icon.png';
@@ -54,7 +54,7 @@ export default function AdminSidebar({ isOpen, onClose, onToggle }) {
             <div className="d-flex align-items-center gap-2">
               <img
                 src={logoImg}
-                alt="Aiveexa"
+                alt="Maitri AI"
                 className="sidebar-brand-logo-full"
                 style={{ height: '36px', width: 'auto', maxWidth: '155px', objectFit: 'contain' }}
               />
@@ -65,7 +65,7 @@ export default function AdminSidebar({ isOpen, onClose, onToggle }) {
           ) : (
             <img
               src={iconImg}
-              alt="Aiveexa"
+              alt="Maitri AI"
               className="sidebar-brand-icon-img"
             />
           )}

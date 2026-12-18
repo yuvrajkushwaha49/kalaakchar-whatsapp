@@ -64,7 +64,7 @@ const ALLOWED_PLATFORM_TOPICS = [
   'webhook', 'webhooks', 'verify token', 'callback url', 'cors',
   // Platform & Roles
   'superadmin', 'owner', 'admin', 'marketer', 'agent', 'role', 'permission', 'settings',
-  'workspace', 'multi-tenant', 'aisensy', 'aiveexa', 'campaignflow', 'kalaakchar'
+  'workspace', 'multi-tenant', 'aisensy', 'aiveexa', 'maitri ai', 'campaignflow', 'kalaakchar'
 ];
 
 /**

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
@@ -173,14 +173,14 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
           {isOpen ? (
             <img
               src={logoImg}
-              alt="Aiveexa — Automate • Engage • Grow"
+              alt="Maitri AI â€” Automate â€¢ Engage â€¢ Grow"
               className="sidebar-brand-logo-full"
               style={{ height: '38px', width: 'auto', maxWidth: '175px', objectFit: 'contain' }}
             />
           ) : (
             <img
               src={iconImg}
-              alt="Aiveexa"
+              alt="Maitri AI"
               className="sidebar-brand-icon-img"
             />
           )}
@@ -328,10 +328,10 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
         <div className="sidebar-legal-footer">
           <div className="sidebar-legal-links">
             <NavLink to="/privacy" onClick={handleLinkClick}>Privacy Policy</NavLink>
-            <span>•</span>
+            <span>â€¢</span>
             <NavLink to="/terms" onClick={handleLinkClick}>Terms &amp; Conditions</NavLink>
           </div>
-          <div className="sidebar-legal-copy">© 2026 Maitri AI</div>
+          <div className="sidebar-legal-copy">Â© 2026 Maitri AI</div>
         </div>
       )}
     </aside>

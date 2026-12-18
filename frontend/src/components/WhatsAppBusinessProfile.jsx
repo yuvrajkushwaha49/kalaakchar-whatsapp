@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import api from '../services/api';
 
 const VERTICAL_OPTIONS = [
@@ -268,7 +268,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
           <div className="wbp-card">
             <h3 className="wbp-card-title">Profile Picture</h3>
             <p className="wbp-helper-text mb-3">
-              Max size of 5MB allowed. Image size of 640×640 is recommended. Images with a height or width of less than 192px may cause issues.
+              Max size of 5MB allowed. Image size of 640Ã—640 is recommended. Images with a height or width of less than 192px may cause issues.
             </p>
             <div className="wbp-avatar-row">
               <div className="wbp-avatar-circle">
@@ -311,7 +311,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
                 <h3 className="wbp-card-title mb-0">Business Information</h3>
                 <div className="wbp-account-meta">
                   {metaInfo.displayName || businessName || 'Workspace'}
-                  {metaInfo.phoneNumber ? ` · ${metaInfo.phoneNumber}` : ' · No WhatsApp number connected'}
+                  {metaInfo.phoneNumber ? ` Â· ${metaInfo.phoneNumber}` : ' Â· No WhatsApp number connected'}
                 </div>
               </div>
               <span className={`wbp-status-pill ${metaInfo.connected ? 'is-connected' : 'is-disconnected'}`}>
@@ -427,7 +427,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
                             onClick={() => handleRemoveWebsite(idx)}
                             title="Remove website"
                           >
-                            −
+                            âˆ’
                           </button>
                         ) : null}
                       </div>
@@ -465,12 +465,12 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
               <span>About your WhatsApp profile</span>
             </h3>
             <p className="wbp-guide-text">
-              This is the identity your customers see when they receive a message from you — the picture, the name and the business details WhatsApp shows on your profile card.
+              This is the identity your customers see when they receive a message from you â€” the picture, the name and the business details WhatsApp shows on your profile card.
             </p>
 
             <div className="wbp-guide-item">
               <h4>The picture is yours</h4>
-              <p>Upload your own business logo. Aiveexa never replaces a customer profile picture with its own branding.</p>
+              <p>Upload your own business logo. Maitri AI never replaces a customer profile picture with its own branding.</p>
             </div>
 
             <div className="wbp-guide-item">
@@ -489,7 +489,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
             </div>
 
             <div className="wbp-guide-callout">
-              Changing the picture affects what every one of your customers sees in WhatsApp — it is not limited to new conversations.
+              Changing the picture affects what every one of your customers sees in WhatsApp â€” it is not limited to new conversations.
             </div>
           </div>
         </div>
