@@ -20,18 +20,48 @@ export default function AutomationVisualCanvas({
   const [zoom, setZoom] = useState(90);
   const [showInspector, setShowInspector] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const pinchRef = useRef({ active: false, startDist: 0, startZoom: 90 });
   const currentStep = steps[selectedStepIdx] || steps[0];
 
   useEffect(() => {
-    if (!isFullscreen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setIsFullscreen(false);
+    const onFsChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl));
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isFullscreen]);
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl && containerRef.current) {
+        if (containerRef.current.requestFullscreen) {
+          await containerRef.current.requestFullscreen();
+        } else if (containerRef.current.webkitRequestFullscreen) {
+          containerRef.current.webkitRequestFullscreen();
+        } else {
+          setIsFullscreen(true);
+        }
+      } else if (fsEl) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } else {
+        setIsFullscreen(false);
+      }
+    } catch {
+      setIsFullscreen(v => !v);
+    }
+  };
 
   // Trackpad two-finger pinch-to-zoom (fires wheel with ctrlKey=true)
   useEffect(() => {
@@ -363,17 +393,16 @@ export default function AutomationVisualCanvas({
 
   return (
     <div
+      ref={containerRef}
       className="row g-3"
       style={
         isFullscreen
           ? {
-              position: 'fixed',
-              inset: 0,
-              zIndex: 1080,
               background: '#f1f5f9',
               padding: '16px',
               margin: 0,
               overflowY: 'auto',
+              width: '100vw',
               height: '100vh'
             }
           : undefined
@@ -418,8 +447,8 @@ export default function AutomationVisualCanvas({
               <button
                 type="button"
                 className="btn btn-sm btn-light border rounded-3 fw-semibold"
-                onClick={() => setIsFullscreen(v => !v)}
-                title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Open Full Screen'}
+                onClick={toggleFullscreen}
+                title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Open Browser Full Screen'}
               >
                 <i className={`bi ${isFullscreen ? 'bi-fullscreen-exit' : 'bi-arrows-fullscreen'} me-1`}></i>
                 {isFullscreen ? 'Exit' : 'Full Screen'}
