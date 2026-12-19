@@ -488,6 +488,100 @@ export async function deleteProduct(businessId, productId) {
   return res.affectedRows > 0;
 }
 
+export async function checkKeywordConflicts(businessId, automationId, keywords = [], whatsappAccountId = null) {
+  const numBiz = Number(businessId);
+  const numId = Number(automationId);
+  const normalized = [...new Set(
+    (Array.isArray(keywords) ? keywords : [keywords])
+      .map(k => String(k || '').trim().toLowerCase())
+      .filter(Boolean)
+  )];
+
+  if (normalized.length === 0) {
+    return { conflicts: [], available: [] };
+  }
+
+  let otherAutomations = [];
+  let activeTriggers = [];
+
+  if (isUsingFallback()) {
+    const store = ensureMemAutomations();
+    otherAutomations = store.automations.filter(
+      a => Number(a.business_id) === numBiz && Number(a.id) !== numId && a.status !== 'archived'
+    );
+    activeTriggers = (store.automation_triggers || []).filter(
+      t => Number(t.business_id) === numBiz && Number(t.automation_id) !== numId && t.trigger_type === 'keyword' && Number(t.is_active) === 1
+    );
+  } else {
+    otherAutomations = await executeQuery(
+      `SELECT id, name, status, whatsapp_account_id, draft_config_json
+       FROM automations
+       WHERE business_id = ? AND id <> ? AND status <> 'archived'`,
+      [numBiz, numId]
+    );
+    activeTriggers = await executeQuery(
+      `SELECT automation_id, whatsapp_account_id, keyword
+       FROM automation_triggers
+       WHERE business_id = ? AND automation_id <> ? AND trigger_type = 'keyword' AND is_active = 1`,
+      [numBiz, numId]
+    );
+  }
+
+  const targetWa = whatsappAccountId ? Number(whatsappAccountId) : null;
+  const isSameChannelScope = (otherWaRaw) => {
+    const otherWa = otherWaRaw ? Number(otherWaRaw) : null;
+    if (targetWa && otherWa && targetWa !== otherWa) return false;
+    return true;
+  };
+
+  // Map lowercase keyword -> conflict info
+  const usedMap = new Map();
+  for (const other of otherAutomations) {
+    if (!isSameChannelScope(other.whatsapp_account_id)) continue;
+    const cfg = parseJsonSafe(other.draft_config_json, {});
+    const kws = Array.isArray(cfg?.triggers?.keywords) ? cfg.triggers.keywords : [];
+    for (const k of kws) {
+      const low = String(k || '').trim().toLowerCase();
+      if (low && !usedMap.has(low)) {
+        usedMap.set(low, {
+          keyword: low,
+          automationId: other.id,
+          automationName: other.name,
+          status: other.status
+        });
+      }
+    }
+  }
+
+  // Also include active published triggers in case draft changed after publish
+  const autoById = new Map(otherAutomations.map(a => [Number(a.id), a]));
+  for (const trig of activeTriggers) {
+    if (!isSameChannelScope(trig.whatsapp_account_id)) continue;
+    const low = String(trig.keyword || '').trim().toLowerCase();
+    const other = autoById.get(Number(trig.automation_id));
+    if (low && other && !usedMap.has(low)) {
+      usedMap.set(low, {
+        keyword: low,
+        automationId: other.id,
+        automationName: other.name,
+        status: other.status
+      });
+    }
+  }
+
+  const conflicts = [];
+  const available = [];
+  for (const kw of normalized) {
+    if (usedMap.has(kw)) {
+      conflicts.push(usedMap.get(kw));
+    } else {
+      available.push(kw);
+    }
+  }
+
+  return { conflicts, available };
+}
+
 export async function listCallbacks(businessId) {
   const numBiz = Number(businessId);
   if (isUsingFallback()) {
@@ -519,5 +613,6 @@ export default {
   listProducts,
   createProduct,
   deleteProduct,
+  checkKeywordConflicts,
   listCallbacks
 };

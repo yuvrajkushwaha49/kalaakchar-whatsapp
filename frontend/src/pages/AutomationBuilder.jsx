@@ -24,6 +24,8 @@ export default function AutomationBuilder() {
 
   // Triggers inputs
   const [kwInput, setKwInput] = useState('');
+  const [kwChecking, setKwChecking] = useState(false);
+  const [kwConflictAlert, setKwConflictAlert] = useState(null);
   const [btnTriggerInput, setBtnTriggerInput] = useState({ buttonId: '', title: '' });
 
   // Validation, Results, Versions, Team
@@ -147,27 +149,101 @@ export default function AutomationBuilder() {
   }
 
   // Keyword helpers
-  function addKeyword() {
-    const kw = kwInput.trim().toLowerCase();
-    if (!kw) return;
-    if (RESERVED_KEYWORDS.includes(kw.toUpperCase())) {
-      setFeedback({ type: 'warning', text: `"${kw.toUpperCase()}" is a reserved opt-out keyword and cannot trigger automations.` });
-      return;
-    }
+  async function addKeyword() {
+    const rawParts = kwInput
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+    const uniqueParts = [...new Set(rawParts)];
+    if (uniqueParts.length === 0) return;
+
     const existing = config.triggers?.keywords || [];
-    if (existing.length >= 10) {
+    const reservedHits = [];
+    const duplicateHits = [];
+    const candidates = [];
+
+    for (const kw of uniqueParts) {
+      if (RESERVED_KEYWORDS.includes(kw.toUpperCase())) {
+        reservedHits.push(kw.toUpperCase());
+      } else if (existing.some(k => k.toLowerCase() === kw)) {
+        duplicateHits.push(kw);
+      } else {
+        candidates.push(kw);
+      }
+    }
+
+    const remainingSlots = Math.max(0, 10 - existing.length);
+    if (candidates.length > 0 && remainingSlots === 0) {
       setFeedback({ type: 'warning', text: 'Maximum 10 keywords allowed per automation.' });
       return;
     }
-    if (existing.some(k => k.toLowerCase() === kw)) {
-      setFeedback({ type: 'warning', text: 'Duplicate keyword.' });
-      return;
+
+    let overflowCount = 0;
+    const toCheck = candidates.slice(0, remainingSlots);
+    if (candidates.length > remainingSlots) {
+      overflowCount = candidates.length - remainingSlots;
     }
-    setConfig({
-      ...config,
-      triggers: { ...config.triggers, keywords: [...existing, kw] }
-    });
-    setKwInput('');
+
+    let available = [];
+    let conflicts = [];
+
+    if (toCheck.length > 0) {
+      setKwChecking(true);
+      try {
+        const res = await api.post(`/automations/${id}/check-keywords`, { keywords: toCheck });
+        conflicts = res.data?.data?.conflicts || [];
+        available = res.data?.data?.available || [];
+      } catch (err) {
+        // If check fails unexpectedly, don't silently swallow
+        setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to check keyword availability.' });
+        setKwChecking(false);
+        return;
+      } finally {
+        setKwChecking(false);
+      }
+    }
+
+    if (available.length > 0) {
+      setConfig(prev => ({
+        ...prev,
+        triggers: {
+          ...prev.triggers,
+          keywords: [...(prev.triggers?.keywords || []), ...available]
+        }
+      }));
+      setKwInput('');
+    }
+
+    // Build clear alerts for any skipped keywords
+    const warnings = [];
+    if (conflicts.length > 0) {
+      const conflictText = conflicts
+        .map(c => `"${c.keyword}" (already in "${c.automationName}" - ${c.status})`)
+        .join(', ');
+      warnings.push(`Already used in another automation: ${conflictText}.`);
+    }
+    if (reservedHits.length > 0) {
+      warnings.push(`Reserved opt-out keyword(s) skipped: ${reservedHits.join(', ')}.`);
+    }
+    if (duplicateHits.length > 0) {
+      warnings.push(`Already added here: ${duplicateHits.join(', ')}.`);
+    }
+    if (overflowCount > 0) {
+      warnings.push(`${overflowCount} keyword(s) skipped due to max 10 limit.`);
+    }
+
+    if (warnings.length > 0) {
+      const addedNote = available.length > 0 ? ` Remaining keyword(s) added: ${available.join(', ')}.` : '';
+      const fullMsg = `${warnings.join(' ')}${addedNote}`;
+      setKwConflictAlert({
+        conflicts,
+        message: fullMsg
+      });
+      setFeedback({ type: 'warning', text: fullMsg });
+    } else if (available.length > 0) {
+      setKwConflictAlert(null);
+      setFeedback({ type: 'success', text: `Keyword(s) added: ${available.join(', ')}` });
+    }
   }
 
   function removeKeyword(kw) {
@@ -341,6 +417,7 @@ export default function AutomationBuilder() {
                     className="form-control"
                     placeholder="Type keyword (e.g. menu, price, help) and press Enter"
                     value={kwInput}
+                    disabled={kwChecking}
                     onChange={e => setKwInput(e.target.value)}
                     onKeyDown={e => {
                       if (e.key === 'Enter') {
@@ -349,8 +426,22 @@ export default function AutomationBuilder() {
                       }
                     }}
                   />
-                  <button className="btn btn-success" type="button" onClick={addKeyword}>Add</button>
+                  <button className="btn btn-success" type="button" onClick={addKeyword} disabled={kwChecking}>
+                    {kwChecking ? 'Checking...' : 'Add'}
+                  </button>
                 </div>
+                {kwConflictAlert && (
+                  <div className="alert alert-warning alert-dismissible fade show py-2 px-3 small mb-3" role="alert">
+                    <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span>{kwConflictAlert.message}</span>
+                    <button
+                      type="button"
+                      className="btn-close btn-sm"
+                      aria-label="Close"
+                      onClick={() => setKwConflictAlert(null)}
+                    ></button>
+                  </div>
+                )}
                 <div className="d-flex flex-wrap gap-2">
                   {(config.triggers?.keywords || []).map(kw => (
                     <span key={kw} className="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2 d-flex align-items-center gap-2">

@@ -219,12 +219,59 @@ router.post('/:id/duplicate', requireRole(['owner', 'admin', 'marketer']), async
   }
 });
 
+const checkKeywordsSchema = {
+  body: z.object({
+    keywords: z.array(z.string().min(1)).min(1).max(20)
+  })
+};
+
+router.post('/:id/check-keywords', validate(checkKeywordsSchema), async (req, res, next) => {
+  try {
+    const item = await automationsService.getAutomationById(req.businessId, req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: 'Automation not found' });
+    const result = await automationsService.checkKeywordConflicts(
+      req.businessId,
+      req.params.id,
+      req.body.keywords,
+      item.whatsapp_account_id
+    );
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/:id/validate', async (req, res, next) => {
   try {
     const item = await automationsService.getAutomationById(req.businessId, req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Automation not found' });
     const config = req.body?.draft_config || item.draft_config;
     const validation = validateAutomationConfig(config);
+
+    // Check cross-automation keyword conflicts within the same tenant/channel
+    const kws = Array.isArray(config?.triggers?.keywords) ? config.triggers.keywords : [];
+    if (kws.length > 0) {
+      const { conflicts } = await automationsService.checkKeywordConflicts(
+        req.businessId,
+        req.params.id,
+        kws,
+        item.whatsapp_account_id
+      );
+      if (conflicts.length > 0) {
+        const hasPublishedConflict = conflicts.some(c => c.status === 'published');
+        const details = conflicts.map(c => `"${c.keyword}" (${c.automationName})`).join(', ');
+        validation.checks.push({
+          key: 'keyword_conflicts',
+          label: 'No keyword conflicts with other automations',
+          status: hasPublishedConflict ? 'error' : 'warning',
+          message: `Already used in other automation(s): ${details}`
+        });
+        if (hasPublishedConflict) {
+          validation.valid = false;
+        }
+      }
+    }
+
     res.json({ success: true, data: validation });
   } catch (err) {
     next(err);
