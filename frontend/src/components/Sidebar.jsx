@@ -23,7 +23,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
       const res = await api.get('/whatsapp/inbox/stats?accountId=all');
       if (res.data?.success && res.data?.data) {
         const stats = res.data.data;
-        const count = Number(stats.unreadMessages ?? stats.unread ?? 0);
+        const count = Number(stats.unread ?? 0);
         setUnreadCount(count);
       }
     } catch (_) { }

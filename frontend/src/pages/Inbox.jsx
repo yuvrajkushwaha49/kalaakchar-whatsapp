@@ -1222,6 +1222,9 @@ export default function Inbox() {
                         <div className="conversation-header-row">
                           <span className="conversation-name d-flex align-items-center gap-1 overflow-hidden text-truncate">
                             <span className="text-truncate">{contactName}</span>
+                            {unreadCount > 0 && (
+                              <span className="conversation-unread-badge flex-shrink-0">{unreadCount}</span>
+                            )}
                           </span>
                           <span className={`conversation-time ${isActive || hasUnread ? 'text-green' : ''}`}>
                             {formatTime(c.last_message_at || c.updated_at)}
@@ -1242,9 +1245,6 @@ export default function Inbox() {
                               {displaySnippet}
                             </span>
                           </div>
-                          {unreadCount > 0 && (
-                            <span className="conversation-unread-badge">{unreadCount}</span>
-                          )}
                         </div>
                       </div>
                     </div>
