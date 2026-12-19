@@ -28,6 +28,8 @@ export default function Automations({ isProductsPage = false }) {
 
   // Product Library Modal
   const [showProductModal, setShowProductModal] = useState(false);
+  const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [addingProduct, setAddingProduct] = useState(false);
   const [prodForm, setProdForm] = useState({ name: '', sku: '', price: '', description: '', product_url: '' });
 
   useEffect(() => {
@@ -117,6 +119,7 @@ export default function Automations({ isProductsPage = false }) {
   async function handleAddProduct(e) {
     e.preventDefault();
     if (!prodForm.name.trim()) return;
+    setAddingProduct(true);
     try {
       await api.post('/automations/products', {
         ...prodForm,
@@ -125,8 +128,12 @@ export default function Automations({ isProductsPage = false }) {
       setProdForm({ name: '', sku: '', price: '', description: '', product_url: '' });
       const res = await api.get('/automations/products');
       setProducts(res.data?.data || []);
+      setShowAddProductModal(false);
+      setFeedback({ type: 'success', text: 'Product added to library.' });
     } catch {
       setFeedback({ type: 'danger', text: 'Failed to add product' });
+    } finally {
+      setAddingProduct(false);
     }
   }
 
@@ -193,13 +200,27 @@ export default function Automations({ isProductsPage = false }) {
                 </p>
               </div>
             </div>
-            <button
-              className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold shadow-sm"
-              style={{ fontSize: 13.5, color: '#334155', borderColor: '#E2E8F0' }}
-              onClick={() => navigate('/automations')}
-            >
-              <i className="bi bi-arrow-left me-1"></i> Back to Automations
-            </button>
+            <div className="d-flex flex-wrap gap-2 align-items-center">
+              <button
+                className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold shadow-sm"
+                style={{ fontSize: 13.5, color: '#334155', borderColor: '#E2E8F0' }}
+                onClick={() => navigate('/automations')}
+              >
+                <i className="bi bi-arrow-left me-1"></i> Back to Automations
+              </button>
+              <button
+                className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-flex align-items-center gap-2"
+                style={{
+                  fontSize: 13.5,
+                  background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)',
+                  boxShadow: '0 4px 14px rgba(0, 102, 255, 0.28)'
+                }}
+                onClick={() => setShowAddProductModal(true)}
+              >
+                <i className="bi bi-plus-lg"></i>
+                <span>Add New Product</span>
+              </button>
+            </div>
           </div>
 
           {feedback.text && (
@@ -209,51 +230,6 @@ export default function Automations({ isProductsPage = false }) {
             </div>
           )}
 
-          {/* Add Product Card */}
-          <div className="bg-white rounded-4 p-4 mb-4" style={{ border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <h6 className="fw-bold mb-3" style={{ color: '#0F172A' }}>Add New Product</h6>
-            <form onSubmit={handleAddProduct} className="row g-3 align-items-end">
-              <div className="col-md-4">
-                <label className="form-label small fw-semibold text-muted">Product Name *</label>
-                <input
-                  className="form-control"
-                  placeholder="e.g. Maitri AI Pro Plan"
-                  value={prodForm.name}
-                  onChange={e => setProdForm({ ...prodForm, name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="col-md-2">
-                <label className="form-label small fw-semibold text-muted">Price (₹)</label>
-                <input
-                  className="form-control"
-                  type="number"
-                  placeholder="2999"
-                  value={prodForm.price}
-                  onChange={e => setProdForm({ ...prodForm, price: e.target.value })}
-                />
-              </div>
-              <div className="col-md-4">
-                <label className="form-label small fw-semibold text-muted">Short Description</label>
-                <input
-                  className="form-control"
-                  placeholder="Key highlights shown to customers..."
-                  value={prodForm.description}
-                  onChange={e => setProdForm({ ...prodForm, description: e.target.value })}
-                />
-              </div>
-              <div className="col-md-2">
-                <button
-                  type="submit"
-                  className="btn border-0 rounded-3 w-100 py-2 text-white fw-semibold"
-                  style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
-                >
-                  <i className="bi bi-plus-lg me-1"></i> Add
-                </button>
-              </div>
-            </form>
-          </div>
-
           {/* Products List Table */}
           <div className="bg-white rounded-4 overflow-hidden" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
             <div className="px-4 py-3 border-bottom d-flex justify-content-between align-items-center" style={{ borderColor: '#E2E8F0' }}>
@@ -262,9 +238,16 @@ export default function Automations({ isProductsPage = false }) {
             {loading ? (
               <div className="text-center py-5 text-muted">Loading products...</div>
             ) : products.length === 0 ? (
-              <div className="text-center py-5 text-muted">
+              <div className="text-center py-5 px-3 text-muted">
                 <i className="bi bi-box-seam fs-1 d-block mb-2 text-primary opacity-50"></i>
-                <p className="mb-0">No products in your library yet. Add your first product above.</p>
+                <p className="mb-3">No products in your library yet.</p>
+                <button
+                  className="btn btn-sm border-0 rounded-3 px-4 py-2 text-white fw-semibold"
+                  style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
+                  onClick={() => setShowAddProductModal(true)}
+                >
+                  <i className="bi bi-plus-lg me-1"></i> Add New Product
+                </button>
               </div>
             ) : (
               <div className="table-responsive">
@@ -272,6 +255,7 @@ export default function Automations({ isProductsPage = false }) {
                   <thead style={{ background: '#F8FAFC' }}>
                     <tr style={{ fontSize: 12, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                       <th className="ps-4 py-3 fw-semibold border-bottom">Product Name</th>
+                      <th className="py-3 fw-semibold border-bottom">SKU</th>
                       <th className="py-3 fw-semibold border-bottom">Price</th>
                       <th className="py-3 fw-semibold border-bottom">Description</th>
                       <th className="pe-4 py-3 fw-semibold border-bottom text-end">Action</th>
@@ -280,7 +264,15 @@ export default function Automations({ isProductsPage = false }) {
                   <tbody>
                     {products.map(p => (
                       <tr key={p.id}>
-                        <td className="ps-4 py-3 fw-semibold text-dark">{p.name}</td>
+                        <td className="ps-4 py-3 fw-semibold text-dark">
+                          <div>{p.name}</div>
+                          {p.product_url && (
+                            <a href={p.product_url} target="_blank" rel="noreferrer" className="small text-primary text-decoration-none">
+                              {p.product_url}
+                            </a>
+                          )}
+                        </td>
+                        <td className="py-3 small text-muted">{p.sku || '-'}</td>
                         <td className="py-3 fw-semibold" style={{ color: '#059669' }}>
                           ₹{Number(p.price || 0).toLocaleString('en-IN')}
                         </td>
@@ -298,6 +290,89 @@ export default function Automations({ isProductsPage = false }) {
             )}
           </div>
         </div>
+
+        {/* ADD NEW PRODUCT POPUP MODAL */}
+        {showAddProductModal && (
+          <div className="modal d-block" style={{ background: 'rgba(15, 23, 42, 0.55)', overflowY: 'auto' }}>
+            <div className="modal-dialog modal-dialog-centered">
+              <div className="modal-content border-0 shadow-lg rounded-4">
+                <div className="modal-header border-bottom px-4 py-3">
+                  <h5 className="modal-title fw-bold">Add New Product</h5>
+                  <button type="button" className="btn-close" onClick={() => setShowAddProductModal(false)}></button>
+                </div>
+                <form onSubmit={handleAddProduct}>
+                  <div className="modal-body p-4">
+                    <div className="row g-3">
+                      <div className="col-12">
+                        <label className="form-label small fw-semibold">Product Name *</label>
+                        <input
+                          className="form-control"
+                          placeholder="e.g. Maitri AI Pro Plan"
+                          value={prodForm.name}
+                          onChange={e => setProdForm({ ...prodForm, name: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div className="col-md-6">
+                        <label className="form-label small fw-semibold">Price (₹)</label>
+                        <input
+                          className="form-control"
+                          type="number"
+                          min="0"
+                          placeholder="2999"
+                          value={prodForm.price}
+                          onChange={e => setProdForm({ ...prodForm, price: e.target.value })}
+                        />
+                      </div>
+                      <div className="col-md-6">
+                        <label className="form-label small fw-semibold">SKU (Optional)</label>
+                        <input
+                          className="form-control"
+                          placeholder="e.g. SKU-101"
+                          value={prodForm.sku}
+                          onChange={e => setProdForm({ ...prodForm, sku: e.target.value })}
+                        />
+                      </div>
+                      <div className="col-12">
+                        <label className="form-label small fw-semibold">Product Link (Optional)</label>
+                        <input
+                          className="form-control"
+                          type="url"
+                          placeholder="https://example.com/product"
+                          value={prodForm.product_url}
+                          onChange={e => setProdForm({ ...prodForm, product_url: e.target.value })}
+                        />
+                      </div>
+                      <div className="col-12">
+                        <label className="form-label small fw-semibold">Short Description</label>
+                        <textarea
+                          className="form-control"
+                          rows={3}
+                          placeholder="Key highlights shown to customers..."
+                          value={prodForm.description}
+                          onChange={e => setProdForm({ ...prodForm, description: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="modal-footer border-top px-4 py-3">
+                    <button type="button" className="btn btn-light rounded-3 px-3" onClick={() => setShowAddProductModal(false)}>
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn border-0 rounded-3 px-4 fw-semibold text-white"
+                      style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
+                      disabled={addingProduct}
+                    >
+                      {addingProduct ? 'Adding...' : 'Add Product'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
