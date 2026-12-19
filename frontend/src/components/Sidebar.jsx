@@ -107,7 +107,8 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
     {
       heading: 'AUTOMATION',
       items: [
-        { to: '/automations', icon: 'bi-diagram-3', name: 'Automations', shortName: 'Flows', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/automations', icon: 'bi-diagram-3', name: 'Automations', shortName: 'Flows', roles: ['owner', 'admin', 'marketer'], exact: true },
+        { to: '/automations/products', icon: 'bi-box-seam', name: 'Product Library', shortName: 'Products', roles: ['owner', 'admin', 'marketer'] },
         { to: '/auto-replies', icon: 'bi-robot', name: 'Auto-Replies & Bot', shortName: 'Bots', roles: ['owner', 'admin', 'marketer'] },
         { to: '/ai-assistant', icon: 'bi-stars', name: 'AI Copywriter', shortName: 'AI', roles: ['owner', 'admin', 'marketer'] },
         { to: '/ai-agents', icon: 'bi-shield-lock', name: 'AI Agent Builder', shortName: 'Agents', roles: ['owner', 'admin', 'marketer'] }
@@ -214,7 +215,8 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
                       className={({ isActive }) => {
                         const active =
                           isActive ||
-                          (item.to === '/billing' && location.pathname.startsWith('/billing'));
+                          (item.to === '/billing' && location.pathname.startsWith('/billing')) ||
+                          (item.to === '/automations' && location.pathname.startsWith('/automations/') && location.pathname !== '/automations/products');
                         return `sidebar-link ${active ? 'active' : ''}`;
                       }}
                       onClick={handleLinkClick}

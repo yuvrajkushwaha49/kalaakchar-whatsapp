@@ -3,7 +3,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 
-export default function Automations() {
+export default function Automations({ isProductsPage = false }) {
   const navigate = useNavigate();
   const outletContext = useOutletContext();
   const onToggleSidebar = outletContext?.onToggleSidebar;
@@ -160,6 +160,147 @@ export default function Automations() {
     if (st === 'archived') return { bg: '#F1F5F9', color: '#64748B', border: '#CBD5E1', dot: '#94A3B8', label: 'Archived' };
     return { bg: '#F1F5F9', color: '#475569', border: '#E2E8F0', dot: '#64748B', label: 'Draft' };
   };
+
+  if (isProductsPage) {
+    return (
+      <div style={{ background: '#F8FAFC', minHeight: '100vh' }}>
+        <AiwavoHeader
+          title="Product Library"
+          subtitle="Manage products used in your WhatsApp Automation flows and Product Catalogue messages."
+          onToggleSidebar={onToggleSidebar}
+        />
+
+        <div className="p-4" style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div className="d-flex align-items-center gap-3">
+              <div
+                className="d-flex align-items-center justify-content-center rounded-4 text-white flex-shrink-0"
+                style={{
+                  width: 48,
+                  height: 48,
+                  background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)',
+                  boxShadow: '0 6px 18px rgba(0, 102, 255, 0.22)'
+                }}
+              >
+                <i className="bi bi-box-seam-fill fs-4"></i>
+              </div>
+              <div>
+                <h4 className="fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>
+                  Product Library
+                </h4>
+                <p className="text-muted small mb-0">
+                  Add products to reuse across WhatsApp Automation Product Catalogue &amp; Enquiry flows.
+                </p>
+              </div>
+            </div>
+            <button
+              className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold shadow-sm"
+              style={{ fontSize: 13.5, color: '#334155', borderColor: '#E2E8F0' }}
+              onClick={() => navigate('/automations')}
+            >
+              <i className="bi bi-arrow-left me-1"></i> Back to Automations
+            </button>
+          </div>
+
+          {feedback.text && (
+            <div className={`alert alert-${feedback.type || 'info'} border-0 shadow-sm rounded-3 d-flex justify-content-between align-items-center mb-4`}>
+              <span>{feedback.text}</span>
+              <button className="btn-close btn-sm" onClick={() => setFeedback({ type: '', text: '' })}></button>
+            </div>
+          )}
+
+          {/* Add Product Card */}
+          <div className="bg-white rounded-4 p-4 mb-4" style={{ border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+            <h6 className="fw-bold mb-3" style={{ color: '#0F172A' }}>Add New Product</h6>
+            <form onSubmit={handleAddProduct} className="row g-3 align-items-end">
+              <div className="col-md-4">
+                <label className="form-label small fw-semibold text-muted">Product Name *</label>
+                <input
+                  className="form-control"
+                  placeholder="e.g. Maitri AI Pro Plan"
+                  value={prodForm.name}
+                  onChange={e => setProdForm({ ...prodForm, name: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label small fw-semibold text-muted">Price (₹)</label>
+                <input
+                  className="form-control"
+                  type="number"
+                  placeholder="2999"
+                  value={prodForm.price}
+                  onChange={e => setProdForm({ ...prodForm, price: e.target.value })}
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-semibold text-muted">Short Description</label>
+                <input
+                  className="form-control"
+                  placeholder="Key highlights shown to customers..."
+                  value={prodForm.description}
+                  onChange={e => setProdForm({ ...prodForm, description: e.target.value })}
+                />
+              </div>
+              <div className="col-md-2">
+                <button
+                  type="submit"
+                  className="btn border-0 rounded-3 w-100 py-2 text-white fw-semibold"
+                  style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
+                >
+                  <i className="bi bi-plus-lg me-1"></i> Add
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Products List Table */}
+          <div className="bg-white rounded-4 overflow-hidden" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
+            <div className="px-4 py-3 border-bottom d-flex justify-content-between align-items-center" style={{ borderColor: '#E2E8F0' }}>
+              <h6 className="fw-bold mb-0">Saved Products ({products.length})</h6>
+            </div>
+            {loading ? (
+              <div className="text-center py-5 text-muted">Loading products...</div>
+            ) : products.length === 0 ? (
+              <div className="text-center py-5 text-muted">
+                <i className="bi bi-box-seam fs-1 d-block mb-2 text-primary opacity-50"></i>
+                <p className="mb-0">No products in your library yet. Add your first product above.</p>
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-hover align-middle mb-0">
+                  <thead style={{ background: '#F8FAFC' }}>
+                    <tr style={{ fontSize: 12, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                      <th className="ps-4 py-3 fw-semibold border-bottom">Product Name</th>
+                      <th className="py-3 fw-semibold border-bottom">Price</th>
+                      <th className="py-3 fw-semibold border-bottom">Description</th>
+                      <th className="pe-4 py-3 fw-semibold border-bottom text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.map(p => (
+                      <tr key={p.id}>
+                        <td className="ps-4 py-3 fw-semibold text-dark">{p.name}</td>
+                        <td className="py-3 fw-semibold" style={{ color: '#059669' }}>
+                          ₹{Number(p.price || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-3 small text-muted">{p.description || '-'}</td>
+                        <td className="pe-4 py-3 text-end">
+                          <button className="btn btn-sm btn-light border rounded-2" onClick={() => handleDeleteProduct(p.id)} title="Delete">
+                            <i className="bi bi-trash text-danger"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ background: '#F8FAFC', minHeight: '100vh' }}>

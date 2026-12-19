@@ -220,6 +220,14 @@ export default function App() {
           }
         />
         <Route
+          path="/automations/products"
+          element={
+            <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
+              <Automations isProductsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/automations/:id"
           element={
             <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
