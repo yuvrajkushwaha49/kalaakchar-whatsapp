@@ -155,7 +155,17 @@ export default function Automations() {
         title="Automation messages"
         subtitle="Automatic WhatsApp conversations that explain products, answer common questions and collect call-back requests."
         onToggleSidebar={onToggleSidebar}
-        actions={
+      />
+
+      <div className="p-4">
+        {/* Page Header & Actions Bar */}
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+          <div>
+            <h4 className="fw-bold mb-1">Automation messages</h4>
+            <p className="text-muted small mb-0">
+              Automatic WhatsApp conversations that explain products, answer common questions and collect call-back requests.
+            </p>
+          </div>
           <div className="d-flex flex-wrap gap-2 align-items-center">
             <span className="badge bg-light text-dark border rounded-pill px-3 py-2">
               {automations.length} Automations
@@ -173,10 +183,7 @@ export default function Automations() {
               <i className="bi bi-plus-lg me-1"></i> New Automation
             </button>
           </div>
-        }
-      />
-
-      <div className="p-4">
+        </div>
         {feedback.text && (
           <div className={`alert alert-${feedback.type || 'info'} border-0 shadow-sm rounded-3 d-flex justify-content-between align-items-center mb-3`}>
             <span>{feedback.text}</span>

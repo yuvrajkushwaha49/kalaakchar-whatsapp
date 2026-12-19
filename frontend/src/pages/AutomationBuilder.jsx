@@ -355,7 +355,17 @@ export default function AutomationBuilder() {
         title={automation.name}
         subtitle={`Automation Builder • Status: ${automation.status.toUpperCase()}`}
         onToggleSidebar={onToggleSidebar}
-        actions={
+      />
+
+      <div className="p-4">
+        {/* Builder Header & Actions Bar */}
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div>
+            <h4 className="fw-bold mb-1">{automation.name}</h4>
+            <p className="text-muted small mb-0">
+              Automation Builder • Status: <span className="fw-semibold text-uppercase">{automation.status}</span>
+            </p>
+          </div>
           <div className="d-flex gap-2">
             <button className="btn btn-light btn-sm border rounded-3 px-3" onClick={() => navigate('/automations')}>
               <i className="bi bi-arrow-left me-1"></i> Back
@@ -367,10 +377,7 @@ export default function AutomationBuilder() {
               {publishing ? 'Publishing...' : 'Publish'}
             </button>
           </div>
-        }
-      />
-
-      <div className="p-4">
+        </div>
         {feedback.text && (
           <div className={`alert alert-${feedback.type || 'info'} border-0 shadow-sm rounded-3 d-flex justify-content-between align-items-center mb-3`}>
             <span>{feedback.text}</span>
