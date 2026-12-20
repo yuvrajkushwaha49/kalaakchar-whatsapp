@@ -47,6 +47,7 @@ import AdminMeta from './pages/admin/AdminMeta';
 import AdminMetaMonitoring from './pages/admin/AdminMetaMonitoring';
 import AdminAccounts from './pages/admin/AdminAccounts';
 import AdminAiSupport from './pages/admin/AdminAiSupport';
+import AdminAiAgents from './pages/admin/AdminAiAgents';
 
 import WhatsAppOAuthCallback from './pages/WhatsAppOAuthCallback';
 import PrivacyPolicy from './pages/PrivacyPolicy';
@@ -307,6 +308,7 @@ export default function App() {
         <Route path="numbers" element={<AdminNumbers />} />
         <Route path="billing" element={<AdminBilling />} />
         <Route path="ai-support" element={<AdminAiSupport />} />
+        <Route path="ai-agents" element={<AdminAiAgents />} />
         <Route path="logs" element={<AdminLogs />} />
         <Route path="meta" element={<AdminMeta />} />
         <Route path="meta-monitoring" element={<AdminMetaMonitoring />} />

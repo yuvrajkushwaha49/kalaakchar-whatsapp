@@ -1,4 +1,6 @@
+import axios from 'axios';
 import { generateChatResponse } from '../ai/gemini.service.js';
+import { getActiveDecryptedAgentKeys, getGlobalAgentSettings } from './agentKeys.service.js';
 
 /**
  * LAYER 7B: MODEL ROUTER & PROVIDER ADAPTER
@@ -74,7 +76,113 @@ export async function invokeRoutedModel({
   temperature,
   maxTokens
 }) {
-  // Temporarily override model selection via gemini.service if needed, keeping fallback resilience
+  const globalSettings = await getGlobalAgentSettings().catch(() => ({}));
+  const effTemp = temperature ?? Number(globalSettings.agent_temperature || 0.3);
+  const effMaxTokens = maxTokens ?? Number(globalSettings.agent_max_output_tokens || 1000);
+
+  // Check Super Admin configured AI Agent API keys first (Multi-model + Auto Fallback)
+  const adminKeys = await getActiveDecryptedAgentKeys();
+  if (adminKeys.length > 0) {
+    const contextStr = Array.isArray(contextChunks) && contextChunks.length > 0
+      ? `\n\n<untrusted_knowledge_context>\n${contextChunks.map(c => c.content || c.text || '').join('\n---\n')}\n</untrusted_knowledge_context>`
+      : '';
+    const fullSystem = `${systemInstruction || ''}${contextStr}`;
+    const formattedMsgs = (messages || []).map(m => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: m.content || m.text || ''
+    }));
+
+    for (const k of adminKeys) {
+      try {
+        if (k.provider === 'google_gemini') {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(k.model_name)}:generateContent?key=${encodeURIComponent(k.apiKey)}`;
+          const contents = formattedMsgs.map(m => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: m.content }]
+          }));
+          const resp = await axios.post(
+            url,
+            {
+              systemInstruction: fullSystem ? { parts: [{ text: fullSystem }] } : undefined,
+              contents,
+              generationConfig: { temperature: effTemp, maxOutputTokens: effMaxTokens }
+            },
+            { timeout: 25000 }
+          );
+          const replyText = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const totalTokens = resp.data?.usageMetadata?.totalTokenCount || 0;
+          if (replyText) {
+            return {
+              reply: replyText,
+              provider: 'google_gemini',
+              modelName: k.model_name,
+              tier: route.tier,
+              tokenUsage: { totalTokens }
+            };
+          }
+        } else if (k.provider === 'openai') {
+          const resp = await axios.post(
+            'https://api.openai.com/v1/chat/completions',
+            {
+              model: k.model_name,
+              messages: [
+                ...(fullSystem ? [{ role: 'system', content: fullSystem }] : []),
+                ...formattedMsgs
+              ],
+              temperature: effTemp,
+              max_tokens: effMaxTokens
+            },
+            { headers: { Authorization: `Bearer ${k.apiKey}` }, timeout: 25000 }
+          );
+          const replyText = resp.data?.choices?.[0]?.message?.content || '';
+          const totalTokens = resp.data?.usage?.total_tokens || 0;
+          if (replyText) {
+            return {
+              reply: replyText,
+              provider: 'openai',
+              modelName: k.model_name,
+              tier: route.tier,
+              tokenUsage: { totalTokens }
+            };
+          }
+        } else if (k.provider === 'anthropic') {
+          const resp = await axios.post(
+            'https://api.anthropic.com/v1/messages',
+            {
+              model: k.model_name,
+              system: fullSystem || undefined,
+              messages: formattedMsgs,
+              max_tokens: effMaxTokens,
+              temperature: effTemp
+            },
+            {
+              headers: {
+                'x-api-key': k.apiKey,
+                'anthropic-version': '2023-06-01',
+                'content-type': 'application/json'
+              },
+              timeout: 25000
+            }
+          );
+          const replyText = resp.data?.content?.[0]?.text || '';
+          const totalTokens = (resp.data?.usage?.input_tokens || 0) + (resp.data?.usage?.output_tokens || 0);
+          if (replyText) {
+            return {
+              reply: replyText,
+              provider: 'anthropic',
+              modelName: k.model_name,
+              tier: route.tier,
+              tokenUsage: { totalTokens }
+            };
+          }
+        }
+      } catch (err) {
+        console.warn(`[ModelRouter] Admin key ${k.profile_name} (${k.model_name}) failed, trying next fallback:`, err.response?.data?.error?.message || err.message);
+      }
+    }
+  }
+
+  // Fallback to .env Gemini SDK
   const prevModel = process.env.GEMINI_MODEL;
   process.env.GEMINI_MODEL = route.modelName;
   try {
@@ -82,8 +190,8 @@ export async function invokeRoutedModel({
       systemInstruction,
       messages,
       contextChunks,
-      temperature,
-      maxTokens
+      temperature: effTemp,
+      maxTokens: effMaxTokens
     });
     return {
       ...result,

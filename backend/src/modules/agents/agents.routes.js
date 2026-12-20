@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../../middleware/auth.js';
-import { requireTenant, requireRole } from '../../middleware/tenant.js';
+import { requireTenant, requireRole, requireSuperAdmin } from '../../middleware/tenant.js';
 import { validate } from '../../middleware/validate.js';
 import { attachRequestContext, enforceAiPayloadLimit, aiRateLimiter } from '../../middleware/aiGateway.js';
 import * as promptManager from './promptManager.service.js';
@@ -10,6 +10,7 @@ import * as toolsService from './tools.service.js';
 import * as oauthService from './oauth.service.js';
 import * as observabilityService from './observability.service.js';
 import * as evaluationsService from './evaluations.service.js';
+import * as agentKeysService from './agentKeys.service.js';
 import { runAgentChat } from './agentOrchestrator.service.js';
 
 const router = Router();
@@ -148,6 +149,92 @@ router.get('/widget/:slug/embed.js', async (req, res) => {
   };
 })();`;
   res.send(script);
+});
+
+// =========================================================================
+// SUPER ADMIN: AI AGENTS API KEYS, MODELS & GLOBAL OVERVIEW
+// =========================================================================
+router.get('/admin/overview', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const overview = await agentKeysService.getAdminAgentsOverview();
+    res.json({ success: true, data: overview });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/admin/keys', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const keys = await agentKeysService.listProviderKeys();
+    res.json({ success: true, data: keys });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/keys/test', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const result = await agentKeysService.testProviderKey(req.body || {});
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/keys', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const created = await agentKeysService.addProviderKey(req.user.id, req.body || {});
+    res.status(201).json({ success: true, data: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/admin/keys/:keyId', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const updated = await agentKeysService.updateProviderKeyStatus(req.params.keyId, req.body || {});
+    if (!updated) return res.status(404).json({ success: false, message: 'Key not found' });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/keys/:keyId', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const ok = await agentKeysService.deleteProviderKey(req.params.keyId);
+    if (!ok) return res.status(404).json({ success: false, message: 'Key not found' });
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/keys/:keyId/test', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const result = await agentKeysService.testExistingProviderKey(req.params.keyId);
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/admin/settings', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const settings = await agentKeysService.getGlobalAgentSettings();
+    res.json({ success: true, data: settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/settings', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const settings = await agentKeysService.saveGlobalAgentSettings(req.body || {});
+    res.json({ success: true, data: settings });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Layer 1: API Gateway applied to all protected /api/agents routes
