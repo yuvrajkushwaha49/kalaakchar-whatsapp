@@ -4,7 +4,7 @@ import api from '../../services/api';
 import AiwavoHeader from '../../components/AiwavoHeader';
 
 const PROVIDER_DEFAULT_MODELS = {
-  google_gemini: 'gemini-2.0-flash',
+  google_gemini: 'gemini-3.5-flash-lite',
   openai: 'gpt-4o-mini',
   anthropic: 'claude-3-5-sonnet-latest'
 };
@@ -26,7 +26,7 @@ export default function AdminAiAgents() {
   const [form, setForm] = useState({
     profileName: '',
     provider: 'google_gemini',
-    modelName: 'gemini-2.0-flash',
+    modelName: 'gemini-3.5-flash-lite',
     apiKey: '',
     isEnabled: true,
     isDefault: true
@@ -440,10 +440,10 @@ export default function AdminAiAgents() {
                       required
                     />
                     <datalist id="ai-agent-model-suggestions">
-                      <option value="gemini-2.5-flash" />
-                      <option value="gemini-2.0-flash" />
-                      <option value="gemini-1.5-flash" />
-                      <option value="gemini-1.5-pro" />
+                      <option value="gemini-3.5-flash-lite" />
+                      <option value="gemini-3.5-flash" />
+                      <option value="gemini-3.6-flash" />
+                      <option value="gemini-3.1-flash-lite" />
                       <option value="gpt-4o-mini" />
                       <option value="gpt-4o" />
                       <option value="claude-3-5-sonnet-latest" />

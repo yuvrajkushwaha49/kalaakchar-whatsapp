@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { GoogleGenAI } from '@google/genai';
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 import { encryptToken, decryptToken } from '../../utils/crypto.js';
 
@@ -59,14 +60,13 @@ export async function testProviderKey({ provider = 'google_gemini', modelName, a
 
   try {
     if (provider === 'google_gemini') {
-      const targetModel = (model || 'gemini-2.0-flash').replace(/^models\//i, '');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(key)}`;
-      const resp = await axios.post(
-        url,
-        { contents: [{ parts: [{ text: 'Reply with OK' }] }] },
-        { timeout: 12000 }
-      );
-      const reply = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || 'OK';
+      const targetModel = (model || 'gemini-3.5-flash-lite').replace(/^models\//i, '');
+      const ai = new GoogleGenAI({ apiKey: key });
+      const resp = await ai.models.generateContent({
+        model: targetModel,
+        contents: 'Reply with OK'
+      });
+      const reply = resp?.text || 'OK';
       return { valid: true, provider, modelName: targetModel, message: `Verified live (${reply.trim().slice(0, 30)})` };
     }
 

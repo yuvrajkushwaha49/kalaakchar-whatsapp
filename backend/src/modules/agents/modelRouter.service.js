@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { GoogleGenAI } from '@google/genai';
 import { generateChatResponse } from '../ai/gemini.service.js';
 import { getActiveDecryptedAgentKeys, getGlobalAgentSettings } from './agentKeys.service.js';
 
@@ -95,22 +96,22 @@ export async function invokeRoutedModel({
     for (const k of adminKeys) {
       try {
         if (k.provider === 'google_gemini') {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(k.model_name)}:generateContent?key=${encodeURIComponent(k.apiKey)}`;
+          const ai = new GoogleGenAI({ apiKey: k.apiKey });
           const contents = formattedMsgs.map(m => ({
             role: m.role === 'assistant' ? 'model' : 'user',
             parts: [{ text: m.content }]
           }));
-          const resp = await axios.post(
-            url,
-            {
-              systemInstruction: fullSystem ? { parts: [{ text: fullSystem }] } : undefined,
-              contents,
-              generationConfig: { temperature: effTemp, maxOutputTokens: effMaxTokens }
-            },
-            { timeout: 25000 }
-          );
-          const replyText = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const totalTokens = resp.data?.usageMetadata?.totalTokenCount || 0;
+          const resp = await ai.models.generateContent({
+            model: k.model_name.replace(/^models\//i, ''),
+            contents,
+            config: {
+              systemInstruction: fullSystem || undefined,
+              temperature: effTemp,
+              maxOutputTokens: effMaxTokens
+            }
+          });
+          const replyText = resp?.text || '';
+          const totalTokens = resp?.usageMetadata?.totalTokenCount || 0;
           if (replyText) {
             return {
               reply: replyText,
