@@ -59,7 +59,7 @@ export async function testProviderKey({ provider = 'google_gemini', modelName, a
 
   try {
     if (provider === 'google_gemini') {
-      const targetModel = model || 'gemini-2.0-flash';
+      const targetModel = (model || 'gemini-2.0-flash').replace(/^models\//i, '');
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(key)}`;
       const resp = await axios.post(
         url,

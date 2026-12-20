@@ -172,12 +172,16 @@ router.get('/admin/keys', authenticate, requireSuperAdmin, async (req, res, next
   }
 });
 
-router.post('/admin/keys/test', authenticate, requireSuperAdmin, async (req, res, next) => {
+router.post('/admin/keys/test', authenticate, requireSuperAdmin, async (req, res) => {
   try {
     const result = await agentKeysService.testProviderKey(req.body || {});
     res.json({ success: true, data: result });
   } catch (err) {
-    next(err);
+    res.json({
+      success: false,
+      data: { valid: false, message: err.message || 'Key verification failed' },
+      message: err.message || 'Key verification failed'
+    });
   }
 });
 

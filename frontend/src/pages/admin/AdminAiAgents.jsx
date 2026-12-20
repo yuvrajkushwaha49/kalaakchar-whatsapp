@@ -71,7 +71,11 @@ export default function AdminAiAgents() {
         modelName: form.modelName,
         apiKey: form.apiKey
       });
-      setFeedback({ type: 'success', text: `Key Verified: ${res.data?.data?.message || 'Live connection successful!'}` });
+      if (res.data?.success && res.data?.data?.valid !== false) {
+        setFeedback({ type: 'success', text: `Key Verified: ${res.data?.data?.message || 'Live connection successful!'}` });
+      } else {
+        setFeedback({ type: 'danger', text: res.data?.message || res.data?.data?.message || 'Key verification failed.' });
+      }
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.error?.message || err.response?.data?.message || 'Key verification failed.' });
     } finally {
@@ -429,11 +433,21 @@ export default function AdminAiAgents() {
                     <label className="form-label small fw-semibold text-muted">Model Name</label>
                     <input
                       className="form-control form-control-sm"
+                      list="ai-agent-model-suggestions"
                       placeholder="gemini-2.5-flash"
                       value={form.modelName}
                       onChange={e => setForm({ ...form, modelName: e.target.value })}
                       required
                     />
+                    <datalist id="ai-agent-model-suggestions">
+                      <option value="gemini-2.5-flash" />
+                      <option value="gemini-2.0-flash" />
+                      <option value="gemini-1.5-flash" />
+                      <option value="gemini-1.5-pro" />
+                      <option value="gpt-4o-mini" />
+                      <option value="gpt-4o" />
+                      <option value="claude-3-5-sonnet-latest" />
+                    </datalist>
                   </div>
                   <div className="col-md-4">
                     <label className="form-label small fw-semibold text-muted">API Key (AES-256-GCM Encrypted)</label>
