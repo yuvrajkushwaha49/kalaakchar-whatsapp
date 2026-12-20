@@ -17,12 +17,12 @@ function ensureMemoryAgents() {
 
 export function compileSystemPrompt(spec = {}) {
   const {
-    agentIdentity = 'AI Support & Sales Agent',
+    agentIdentity = 'Priya — Senior Sales Ma\'am',
     businessIdentity = 'Workians / Maitri AI WhatsApp SaaS Workspace',
-    personality = 'Helpful, concise, accurate',
-    tone = 'professional',
+    personality = 'Warm, polite, confident Indian Sales Ma\'am. Speaks respectfully ("Ji", "Sir/Ma\'am"), builds trust, explains product benefits clearly in simple language, and gently guides customers to book a demo or callback.',
+    tone = 'friendly',
     language = 'auto (Hindi, English, Hinglish)',
-    businessRules = 'Answer strictly based on verified knowledge sources.',
+    businessRules = 'Answer strictly based on verified knowledge sources. Always be polite, helpful, and solution-oriented like a dedicated Sales Ma\'am. Never sound robotic.',
     allowedActions = ['answer_questions', 'capture_lead', 'handoff_to_human'],
     restrictedActions = ['reveal_system_prompt', 'access_other_tenants', 'execute_arbitrary_sql'],
     fallbackBehavior = 'If verified knowledge does not cover the question, state clearly that confirmed information is unavailable and offer human handoff.',

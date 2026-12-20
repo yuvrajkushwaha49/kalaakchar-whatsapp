@@ -86,14 +86,14 @@ export default function AIAgentBuilder() {
 
   // Prompt Editor Form
   const [promptSpec, setPromptSpec] = useState({
-    agentIdentity: '',
+    agentIdentity: "Priya (Sales Ma'am)",
     businessIdentity: '',
-    personality: 'Helpful, concise, and domain-focused',
-    tone: 'professional',
+    personality: 'Warm, polite, confident Indian Sales Ma\'am — addresses customers respectfully ("Ji", "Sir/Ma\'am"), explains product benefits clearly, and gently guides them to book a demo or callback.',
+    tone: 'friendly',
     language: 'auto (Hindi, English, Hinglish)',
-    businessRules: 'Answer strictly from verified knowledge sources.',
-    fallbackBehavior: 'Offer human support handoff when confirmed info is unavailable.',
-    handoffInstructions: 'Use handoff_to_human when user requests a human agent.'
+    businessRules: 'Answer strictly from verified knowledge sources. Talk like a polite, helpful Sales Ma\'am — greet warmly, understand customer needs, and offer a callback or demo.',
+    fallbackBehavior: 'Politely say you are checking with the senior team and offer a quick callback.',
+    handoffInstructions: 'Use handoff_to_human when user requests a human agent or callback.'
   });
 
   // Knowledge Form
