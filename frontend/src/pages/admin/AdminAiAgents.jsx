@@ -145,6 +145,25 @@ export default function AdminAiAgents() {
     }
   }
 
+  async function handleMoveKey(index, delta) {
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= keys.length) return;
+    const reordered = [...keys];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIdx, 0, moved);
+    setKeys(reordered);
+    try {
+      const res = await api.post('/agents/admin/keys/reorder', {
+        orderedIds: reordered.map(k => k.id)
+      });
+      if (res.data?.data) setKeys(res.data.data);
+      setFeedback({ type: 'success', text: 'API Sequence order updated!' });
+    } catch {
+      setFeedback({ type: 'danger', text: 'Failed to save API sequence order.' });
+      loadAll();
+    }
+  }
+
   async function handleSaveTuning(e) {
     e?.preventDefault();
     setSavingTuning(true);
@@ -481,75 +500,116 @@ export default function AdminAiAgents() {
                   No custom AI Agent API keys added yet. Currently using backend <code>.env</code> fallback key.
                 </div>
               ) : (
-                <div className="table-responsive">
-                  <table className="table align-middle mb-0">
-                    <thead className="table-light">
-                      <tr style={{ fontSize: 12 }}>
-                        <th>Name</th>
-                        <th>Provider</th>
-                        <th>Model</th>
-                        <th>Key</th>
-                        <th>Use (ON/OFF)</th>
-                        <th className="text-end">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {keys.map(k => (
-                        <tr key={k.id}>
-                          <td className="fw-bold text-dark">
-                            {k.profile_name}{' '}
-                            {Boolean(k.is_default) && (
-                              <span className="badge rounded-pill ms-1" style={{ background: '#EFF6FF', color: '#0066FF', fontSize: 10.5 }}>
-                                Default
-                              </span>
-                            )}
-                          </td>
-                          <td className="small text-capitalize">{k.provider.replace('google_', '')}</td>
-                          <td><code style={{ color: '#0066FF' }}>{k.model_name}</code></td>
-                          <td className="small text-muted">{k.key_masked}</td>
-                          <td>
-                            <div className="form-check form-switch m-0">
-                              <input
-                                className="form-check-input"
-                                type="checkbox"
-                                style={{ cursor: 'pointer' }}
-                                checked={Boolean(k.is_enabled)}
-                                onChange={() => handleToggleKey(k)}
-                              />
-                            </div>
-                          </td>
-                          <td className="text-end">
-                            <div className="d-inline-flex gap-1">
-                              {!k.is_default && (
+                <div>
+                  <div className="alert alert-light border small py-2 px-3 mb-3 d-flex align-items-center gap-2">
+                    <i className="bi bi-arrow-down-up text-primary"></i>
+                    <span>
+                      <strong>Execution Sequence:</strong> Enabled API keys run in order (<strong>#1 → #2 → #3</strong>). If #1 fails or hits quota, it automatically falls back to #2.
+                    </span>
+                  </div>
+                  <div className="table-responsive">
+                    <table className="table align-middle mb-0">
+                      <thead className="table-light">
+                        <tr style={{ fontSize: 12 }}>
+                          <th>Sequence</th>
+                          <th>Name</th>
+                          <th>Provider</th>
+                          <th>Model</th>
+                          <th>Key</th>
+                          <th>Use (ON/OFF)</th>
+                          <th className="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {keys.map((k, idx) => (
+                          <tr key={k.id}>
+                            <td>
+                              <div className="d-inline-flex align-items-center gap-1">
+                                <span
+                                  className="badge rounded-pill px-2 py-1 fw-bold"
+                                  style={{
+                                    background: idx === 0 ? '#EFF6FF' : '#F1F5F9',
+                                    color: idx === 0 ? '#0066FF' : '#475569',
+                                    fontSize: 11.5
+                                  }}
+                                >
+                                  #{idx + 1}
+                                </span>
                                 <button
                                   type="button"
-                                  className="btn btn-sm btn-outline-primary rounded-2"
-                                  onClick={() => handleSetDefault(k)}
+                                  className="btn btn-sm btn-light border rounded-2 px-1 py-0"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveKey(idx, -1)}
+                                  title="Move Up"
                                 >
-                                  Set Default
+                                  <i className="bi bi-arrow-up"></i>
                                 </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-light border rounded-2 px-1 py-0"
+                                  disabled={idx === keys.length - 1}
+                                  onClick={() => handleMoveKey(idx, 1)}
+                                  title="Move Down"
+                                >
+                                  <i className="bi bi-arrow-down"></i>
+                                </button>
+                              </div>
+                            </td>
+                            <td className="fw-bold text-dark">
+                              {k.profile_name}{' '}
+                              {Boolean(k.is_default) && (
+                                <span className="badge rounded-pill ms-1" style={{ background: '#EFF6FF', color: '#0066FF', fontSize: 10.5 }}>
+                                  Default
+                                </span>
                               )}
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary rounded-2"
-                                onClick={() => handleTestExisting(k)}
-                                title="Test Key"
-                              >
-                                Test
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-danger rounded-2"
-                                onClick={() => handleDeleteKey(k.id, k.profile_name)}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                            </td>
+                            <td className="small text-capitalize">{k.provider.replace('google_', '')}</td>
+                            <td><code style={{ color: '#0066FF' }}>{k.model_name}</code></td>
+                            <td className="small text-muted">{k.key_masked}</td>
+                            <td>
+                              <div className="form-check form-switch m-0">
+                                <input
+                                  className="form-check-input"
+                                  type="checkbox"
+                                  style={{ cursor: 'pointer' }}
+                                  checked={Boolean(k.is_enabled)}
+                                  onChange={() => handleToggleKey(k)}
+                                />
+                              </div>
+                            </td>
+                            <td className="text-end">
+                              <div className="d-inline-flex gap-1">
+                                {!k.is_default && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-primary rounded-2"
+                                    onClick={() => handleSetDefault(k)}
+                                  >
+                                    Set Default
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-secondary rounded-2"
+                                  onClick={() => handleTestExisting(k)}
+                                  title="Test Key"
+                                >
+                                  Test
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-danger rounded-2"
+                                  onClick={() => handleDeleteKey(k.id, k.profile_name)}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

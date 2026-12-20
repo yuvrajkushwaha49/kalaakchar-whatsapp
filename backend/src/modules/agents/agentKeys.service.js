@@ -16,11 +16,20 @@ export async function ensureAgentKeysTables() {
       key_masked VARCHAR(40) NOT NULL,
       is_enabled TINYINT(1) NOT NULL DEFAULT 1,
       is_default TINYINT(1) NOT NULL DEFAULT 0,
+      priority_order INT NOT NULL DEFAULT 1,
       created_by BIGINT UNSIGNED NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  // Ensure priority_order column exists on existing installations
+  try {
+    const cols = await executeQuery("SHOW COLUMNS FROM ai_agent_provider_keys LIKE 'priority_order'");
+    if (!cols || cols.length === 0) {
+      await executeQuery('ALTER TABLE ai_agent_provider_keys ADD COLUMN priority_order INT NOT NULL DEFAULT 1 AFTER is_default');
+    }
+  } catch (_) {}
 
   await executeQuery(`
     CREATE TABLE IF NOT EXISTS ai_agent_global_settings (
@@ -106,13 +115,13 @@ export async function listProviderKeys() {
     return (store.ai_agent_provider_keys || []).map(({ api_key_encrypted, ...rest }) => rest);
   }
   return executeQuery(
-    `SELECT id, profile_name, provider, model_name, key_masked, is_enabled, is_default, created_at, updated_at
+    `SELECT id, profile_name, provider, model_name, key_masked, is_enabled, is_default, priority_order, created_at, updated_at
      FROM ai_agent_provider_keys
-     ORDER BY is_default DESC, id DESC`
+     ORDER BY priority_order ASC, is_default DESC, id ASC`
   );
 }
 
-export async function addProviderKey(userId, { profileName, provider = 'google_gemini', modelName, apiKey, isEnabled = true, isDefault = false }) {
+export async function addProviderKey(userId, { profileName, provider = 'google_gemini', modelName, apiKey, isEnabled = true, isDefault = false, priorityOrder = null }) {
   await ensureAgentKeysTables();
   // Verify live before saving
   await testProviderKey({ provider, modelName, apiKey });
@@ -124,6 +133,7 @@ export async function addProviderKey(userId, { profileName, provider = 'google_g
     const store = getMemoryStore();
     if (!store.ai_agent_provider_keys) store.ai_agent_provider_keys = [];
     if (isDefault) store.ai_agent_provider_keys.forEach(k => { k.is_default = 0; });
+    const nextOrder = priorityOrder ? Number(priorityOrder) : (store.ai_agent_provider_keys.length + 1);
     const rec = {
       id: (store.ai_agent_provider_keys.reduce((m, x) => Math.max(m, x.id), 0) || 0) + 1,
       profile_name: profileName,
@@ -133,6 +143,7 @@ export async function addProviderKey(userId, { profileName, provider = 'google_g
       key_masked: masked,
       is_enabled: isEnabled ? 1 : 0,
       is_default: isDefault ? 1 : 0,
+      priority_order: nextOrder,
       created_by: userId,
       created_at: new Date().toISOString()
     };
@@ -146,17 +157,41 @@ export async function addProviderKey(userId, { profileName, provider = 'google_g
     await executeQuery('UPDATE ai_agent_provider_keys SET is_default = 0');
   }
 
+  let seqOrder = priorityOrder ? Number(priorityOrder) : null;
+  if (!seqOrder || seqOrder < 1) {
+    const maxRows = await executeQuery('SELECT COALESCE(MAX(priority_order), 0) AS maxOrder FROM ai_agent_provider_keys');
+    seqOrder = Number(maxRows?.[0]?.maxOrder || 0) + 1;
+  }
+
   const res = await executeQuery(
-    `INSERT INTO ai_agent_provider_keys (profile_name, provider, model_name, api_key_encrypted, key_masked, is_enabled, is_default, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [profileName, provider, modelName, encrypted, masked, isEnabled ? 1 : 0, isDefault ? 1 : 0, userId || null]
+    `INSERT INTO ai_agent_provider_keys (profile_name, provider, model_name, api_key_encrypted, key_masked, is_enabled, is_default, priority_order, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [profileName, provider, modelName, encrypted, masked, isEnabled ? 1 : 0, isDefault ? 1 : 0, seqOrder, userId || null]
   );
 
   const rows = await executeQuery(
-    `SELECT id, profile_name, provider, model_name, key_masked, is_enabled, is_default, created_at FROM ai_agent_provider_keys WHERE id = ? LIMIT 1`,
+    `SELECT id, profile_name, provider, model_name, key_masked, is_enabled, is_default, priority_order, created_at FROM ai_agent_provider_keys WHERE id = ? LIMIT 1`,
     [res.insertId]
   );
   return rows[0];
+}
+
+export async function reorderProviderKeys(orderedIds = []) {
+  await ensureAgentKeysTables();
+  const ids = (Array.isArray(orderedIds) ? orderedIds : []).map(Number).filter(n => Number.isFinite(n) && n > 0);
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    ids.forEach((id, idx) => {
+      const k = (store.ai_agent_provider_keys || []).find(x => Number(x.id) === id);
+      if (k) k.priority_order = idx + 1;
+    });
+    saveMemoryStore();
+    return listProviderKeys();
+  }
+  for (let i = 0; i < ids.length; i++) {
+    await executeQuery('UPDATE ai_agent_provider_keys SET priority_order = ? WHERE id = ?', [i + 1, ids[i]]);
+  }
+  return listProviderKeys();
 }
 
 export async function updateProviderKeyStatus(id, { isEnabled, isDefault }) {
@@ -202,10 +237,10 @@ export async function getActiveDecryptedAgentKeys() {
     await ensureAgentKeysTables();
     if (isUsingFallback()) return [];
     const rows = await executeQuery(
-      `SELECT id, profile_name, provider, model_name, api_key_encrypted, is_default
+      `SELECT id, profile_name, provider, model_name, api_key_encrypted, is_default, priority_order
        FROM ai_agent_provider_keys
        WHERE is_enabled = 1
-       ORDER BY is_default DESC, id ASC`
+       ORDER BY priority_order ASC, is_default DESC, id ASC`
     );
     return rows.map(r => ({
       ...r,

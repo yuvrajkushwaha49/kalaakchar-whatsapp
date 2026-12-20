@@ -190,6 +190,15 @@ router.post('/admin/keys', authenticate, requireSuperAdmin, async (req, res, nex
   }
 });
 
+router.post('/admin/keys/reorder', authenticate, requireSuperAdmin, async (req, res, next) => {
+  try {
+    const list = await agentKeysService.reorderProviderKeys(req.body?.orderedIds || []);
+    res.json({ success: true, data: list });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.patch('/admin/keys/:keyId', authenticate, requireSuperAdmin, async (req, res, next) => {
   try {
     const updated = await agentKeysService.updateProviderKeyStatus(req.params.keyId, req.body || {});
