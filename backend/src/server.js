@@ -16,7 +16,12 @@ const RUN_STANDALONE_WORKER = process.env.RUN_STANDALONE_WORKER === 'true';
 
 async function startServer() {
   logger.info('⚡ [Server] Checking database connection...');
-  await checkConnection();
+  try {
+    await checkConnection();
+  } catch (err) {
+    logger.error(`❌ [Server] Cannot start without Server MySQL connection: ${err.code || err.message}`);
+    process.exit(1);
+  }
 
   const httpServer = http.createServer(app);
   initSocketServer(httpServer);

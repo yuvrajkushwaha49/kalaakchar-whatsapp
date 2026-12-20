@@ -944,10 +944,9 @@ export async function checkConnection() {
 
     return true;
   } catch (err) {
-    useFallback = true;
-    await initFallbackStore();
-    console.warn(`⚠️ [Database] MySQL not reachable at ${host}:${port} (${err.code || err.message}). Running in resilient Development/Mock DB Adapter mode.`);
-    return false;
+    useFallback = false;
+    console.error(`❌ [Database] MySQL server not reachable at ${host}:${port} (${err.code || err.message}). Local fallback DB is disabled — always using Server DB.`);
+    throw err;
   }
 }
 
@@ -1067,19 +1066,9 @@ export async function executeQuery(sql, params = []) {
     return executeFallbackQuery(sql, safeParams);
   }
 
-  try {
-    const p = getPool();
-    const [rows] = await p.execute(sql, safeParams);
-    return rows;
-  } catch (err) {
-    if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND') {
-      useFallback = true;
-      await initFallbackStore();
-      console.warn(`⚠️ [Database] MySQL connection dropped (${err.code}). Switching to Development Mock Adapter.`);
-      return executeFallbackQuery(sql, safeParams);
-    }
-    throw err;
-  }
+  const p = getPool();
+  const [rows] = await p.execute(sql, safeParams);
+  return rows;
 }
 
 /**
