@@ -135,7 +135,19 @@ router.post('/:id/prompts', requireRole(['owner', 'admin', 'marketer']), validat
   }
 });
 
-// RAG Knowledge Ingestion & Deletion
+// RAG Knowledge Listing, Ingestion & Deletion
+router.get('/:id/knowledge', async (req, res, next) => {
+  try {
+    const list = await ragService.listKnowledgeSources({
+      tenantId: req.businessId,
+      agentId: Number(req.params.id)
+    });
+    res.json({ success: true, requestId: req.requestId, data: list });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/:id/knowledge', requireRole(['owner', 'admin', 'marketer']), validate(knowledgeIngestSchema), async (req, res, next) => {
   try {
     if (req.body.sourceType === 'file') {

@@ -368,6 +368,22 @@ export async function retrieveAgentKnowledge({ tenantId, agentId, query, topK = 
   return { chunks: scored, confidence };
 }
 
+export async function listKnowledgeSources({ tenantId, agentId }) {
+  if (isUsingFallback()) {
+    const store = ensureMemoryRag();
+    return (store.ai_knowledge_sources || [])
+      .filter(s => Number(s.tenant_id) === Number(tenantId) && Number(s.agent_id) === Number(agentId) && s.status !== 'deleted')
+      .reverse();
+  }
+  return executeQuery(
+    `SELECT id, tenant_id, agent_id, source_type, source_name, source_uri, status, chunk_count, created_at
+     FROM ai_knowledge_sources
+     WHERE tenant_id = ? AND agent_id = ? AND status <> 'deleted'
+     ORDER BY created_at DESC`,
+    [Number(tenantId), Number(agentId)]
+  );
+}
+
 /**
  * Delete knowledge source and remove from vector search + invalidate cache
  */

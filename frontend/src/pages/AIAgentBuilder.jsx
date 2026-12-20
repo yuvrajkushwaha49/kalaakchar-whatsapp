@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 
 export default function AIAgentBuilder() {
+  const navigate = useNavigate();
   const outletContext = useOutletContext();
   const onToggleSidebar = outletContext?.onToggleSidebar;
 
@@ -16,6 +17,21 @@ export default function AIAgentBuilder() {
   const [observability, setObservability] = useState(null);
   const [evaluations, setEvaluations] = useState([]);
   const [promptHistory, setPromptHistory] = useState([]);
+  const [knowledgeSources, setKnowledgeSources] = useState([]);
+  const [activeStudioSection, setActiveStudioSection] = useState('profile');
+  const [knowledgeInputMode, setKnowledgeInputMode] = useState(''); // '' | 'crawl' | 'paste'
+  const [showTestChatModal, setShowTestChatModal] = useState(false);
+  const [savingPrompt, setSavingPrompt] = useState(false);
+  const [lastSavedText, setLastSavedText] = useState('All changes saved');
+  const [enabledSkills, setEnabledSkills] = useState({
+    faq_support: true,
+    human_handoff: true,
+    lead_qualification: false,
+    callback_booking: false
+  });
+  const [responseLength, setResponseLength] = useState('medium');
+  const [agentWebsite, setAgentWebsite] = useState('');
+  const [greetingMsg, setGreetingMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
@@ -235,18 +251,66 @@ export default function AIAgentBuilder() {
     }
   }
 
-  function openInStudio(agent, tab = 'sandbox') {
+  function openInStudio(agent, section = 'profile') {
     const target = agent || selectedAgent || agents[0];
     if (!target) {
       setShowCreateModal(true);
       return;
     }
     setSelectedAgent(target);
-    setActiveTab(tab);
+    setActiveStudioSection(section);
     setStudioMode(true);
     setChatMessages([]);
-    if (tab === 'prompts') loadPromptHistory(target.id);
-    if (tab === 'observability') loadEvaluations(target.id);
+    loadPromptHistory(target.id);
+    loadKnowledgeSources(target.id);
+    loadEvaluations(target.id);
+  }
+
+  async function loadKnowledgeSources(agentId) {
+    if (!agentId) return;
+    try {
+      const res = await api.get(`/agents/${agentId}/knowledge`);
+      setKnowledgeSources(res.data?.data || []);
+    } catch {
+      setKnowledgeSources([]);
+    }
+  }
+
+  async function handleDeleteKnowledge(sourceId) {
+    if (!selectedAgent) return;
+    try {
+      await api.delete(`/agents/${selectedAgent.id}/knowledge/${sourceId}`);
+      setKnowledgeSources(prev => prev.filter(s => s.id !== sourceId));
+      setFeedback({ type: 'success', text: 'Knowledge source removed.' });
+    } catch (err) {
+      setFeedback({ type: 'danger', text: err.response?.data?.error?.message || 'Failed to delete knowledge source' });
+    }
+  }
+
+  async function handleUploadKnowledgeFile(file) {
+    if (!file || !selectedAgent) return;
+    try {
+      const text = await file.text();
+      await api.post(`/agents/${selectedAgent.id}/knowledge`, {
+        sourceType: 'file',
+        sourceName: file.name,
+        content: text.slice(0, 95000),
+        mimeType: file.type || 'text/plain'
+      });
+      setFeedback({ type: 'success', text: `File "${file.name}" uploaded & indexed.` });
+      loadKnowledgeSources(selectedAgent.id);
+      loadInitial();
+    } catch (err) {
+      setFeedback({ type: 'danger', text: err.response?.data?.error?.message || 'File upload failed' });
+    }
+  }
+
+  function scrollToSection(sectionId) {
+    setActiveStudioSection(sectionId);
+    const el = document.getElementById(`studio-sec-${sectionId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   async function handleCreateAgent(e) {
@@ -321,16 +385,25 @@ export default function AIAgentBuilder() {
 
   async function handleSavePrompt(publish = false) {
     if (!selectedAgent) return;
+    setSavingPrompt(true);
     try {
+      const enrichedSpec = {
+        ...promptSpec,
+        personality: `${promptSpec.personality || ''} (Response length: ${responseLength})${greetingMsg ? ` | Greeting: "${greetingMsg}"` : ''}`.trim(),
+        allowedActions: Object.entries(enabledSkills)
+          .filter(([, on]) => on)
+          .map(([k]) => k)
+      };
       const res = await api.post(`/agents/${selectedAgent.id}/prompts`, {
         publish,
-        promptSpec
+        promptSpec: enrichedSpec
       });
+      setLastSavedText('All changes saved');
       setFeedback({
         type: 'success',
         text: publish
-          ? `Prompt v${res.data?.data?.version} passed security evals & published!`
-          : `Prompt draft v${res.data?.data?.version} saved.`
+          ? `Prompt v${res.data?.data?.version} verified & published!`
+          : `All changes saved (v${res.data?.data?.version}).`
       });
       loadInitial();
       loadPromptHistory(selectedAgent.id);
@@ -339,6 +412,8 @@ export default function AIAgentBuilder() {
         type: 'danger',
         text: err.response?.data?.error?.message || 'Failed to save prompt version'
       });
+    } finally {
+      setSavingPrompt(false);
     }
   }
 
@@ -348,14 +423,16 @@ export default function AIAgentBuilder() {
     try {
       await api.post(`/agents/${selectedAgent.id}/knowledge`, {
         sourceType,
-        sourceName,
+        sourceName: sourceName || (sourceType === 'url' ? sourceUri : 'Pasted Knowledge'),
         sourceUri: sourceType === 'url' ? sourceUri : null,
         content: sourceContent
       });
       setSourceName('');
       setSourceUri('');
       setSourceContent('');
-      setFeedback({ type: 'success', text: 'Knowledge source indexed into RAG pipeline & agent cache invalidated.' });
+      setKnowledgeInputMode('');
+      setFeedback({ type: 'success', text: 'Knowledge source added & indexed.' });
+      loadKnowledgeSources(selectedAgent.id);
       loadInitial();
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.error?.message || 'Knowledge ingestion failed' });
@@ -435,544 +512,809 @@ export default function AIAgentBuilder() {
 
         {!studioMode ? (
           <>
-            {/* CLEAN SIMPLE HEADER */}
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-              <div className="d-flex align-items-center gap-3">
+            {/* SCREENSHOT 1: CHAT AGENT SETUP CARD */}
+            <div className="bg-white rounded-4 p-4 mb-4" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)', maxWidth: 680 }}>
+              <div className="d-flex align-items-start gap-3 mb-3">
                 <div
-                  className="d-flex align-items-center justify-content-center rounded-4 text-white flex-shrink-0"
+                  className="rounded-3 d-flex align-items-center justify-content-center text-white flex-shrink-0"
                   style={{
-                    width: 48,
-                    height: 48,
-                    background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
-                    boxShadow: '0 6px 18px rgba(0, 102, 255, 0.22)'
+                    width: 44,
+                    height: 44,
+                    background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))'
                   }}
                 >
-                  <i className="bi bi-robot fs-4"></i>
+                  <i className="bi bi-chat-left-text-fill fs-5"></i>
                 </div>
                 <div>
-                  <h4 className="fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>
-                    AI Agent Builder
-                  </h4>
-                  <p className="text-muted small mb-0">
-                    Create and train AI agents for WhatsApp and your website using your own knowledge.
-                  </p>
+                  <h5 className="fw-bold mb-0" style={{ color: '#0F172A' }}>Chat agent</h5>
+                  <p className="text-muted small mb-0">Answers sales, support &amp; product questions</p>
                 </div>
               </div>
 
-              <div className="d-flex flex-wrap align-items-center gap-2">
+              <p className="text-secondary mb-4" style={{ fontSize: 14, lineHeight: 1.55 }}>
+                One agent across every conversation — greets, recommends, answers and qualifies using your business brief and connected tools.
+              </p>
+
+              <div className="d-flex flex-wrap gap-2">
                 <button
-                  className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold shadow-sm"
-                  style={{ fontSize: 13.5, color: '#475569', borderColor: '#E2E8F0' }}
-                  onClick={() => setShowGuideModal('how')}
-                >
-                  <i className="bi bi-question-circle me-1 text-primary"></i> How it Works
-                </button>
-                <button
-                  className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-flex align-items-center gap-2"
+                  className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-inline-flex align-items-center gap-2"
                   style={{
                     fontSize: 13.5,
                     background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
-                    boxShadow: '0 4px 14px rgba(0, 102, 255, 0.28)'
+                    boxShadow: '0 4px 12px rgba(0, 102, 255, 0.25)'
                   }}
-                  onClick={() => setShowCreateModal(true)}
+                  onClick={() => (agents.length > 0 ? openInStudio(selectedAgent || agents[0], 'profile') : setShowCreateModal(true))}
                 >
-                  <i className="bi bi-plus-lg"></i>
-                  <span>Create New Agent</span>
+                  <i className="bi bi-stars"></i>
+                  <span>{agents.length > 0 ? 'Set up' : 'Set up'}</span>
                 </button>
-              </div>
-            </div>
-
-            {/* COMPACT 3 KPI CARDS */}
-            <div className="row g-3 mb-4">
-              <div className="col-md-4">
-                <div className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>
-                  <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44, background: '#EFF6FF', color: '#0066FF' }}>
-                    <i className="bi bi-robot fs-5"></i>
-                  </div>
-                  <div>
-                    <div className="text-muted" style={{ fontSize: 12 }}>Total Agents</div>
-                    <div className="fs-4 fw-bold text-dark lh-sm">{agents.length}</div>
-                  </div>
-                </div>
-              </div>
-              <div className="col-md-4">
-                <div className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>
-                  <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44, background: '#ECFDF5', color: '#059669' }}>
-                    <i className="bi bi-check-circle-fill fs-5"></i>
-                  </div>
-                  <div>
-                    <div className="text-muted" style={{ fontSize: 12 }}>Published</div>
-                    <div className="fs-4 fw-bold text-dark lh-sm">{publishedCount}</div>
-                  </div>
-                </div>
-              </div>
-              <div className="col-md-4">
-                <div className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>
-                  <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44, background: '#F0F9FF', color: '#0284C7' }}>
-                    <i className="bi bi-chat-dots-fill fs-5"></i>
-                  </div>
-                  <div>
-                    <div className="text-muted" style={{ fontSize: 12 }}>Total Runs</div>
-                    <div className="fs-4 fw-bold text-dark lh-sm">{observability?.totalExecutions ?? 0}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* MY AI AGENTS SECTION */}
-            <div className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-                <div className="d-flex flex-wrap align-items-center gap-2">
-                  {[
-                    { key: 'all', label: `All (${agents.length})` },
-                    { key: 'published', label: `Published (${publishedCount})` },
-                    { key: 'draft', label: `Draft (${agents.length - publishedCount})` }
-                  ].map(tab => {
-                    const active = statusFilter === tab.key;
-                    return (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        onClick={() => setStatusFilter(tab.key)}
-                        className="btn btn-sm rounded-pill px-3 fw-semibold"
-                        style={{
-                          fontSize: 12.5,
-                          background: active ? '#EFF6FF' : 'transparent',
-                          color: active ? '#0066FF' : '#64748B',
-                          border: active ? '1px solid #BFDBFE' : '1px solid transparent'
-                        }}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="input-group input-group-sm" style={{ maxWidth: 260 }}>
-                  <span className="input-group-text bg-light border-end-0 text-muted rounded-start-3">
-                    <i className="bi bi-search"></i>
-                  </span>
-                  <input
-                    type="text"
-                    className="form-control bg-light border-start-0 rounded-end-3"
-                    placeholder="Search agents..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {loading ? (
-                <div className="text-center py-5 text-muted">Loading AI Agents...</div>
-              ) : filteredAgents.length === 0 ? (
-                <div className="text-center py-5 text-muted">
-                  <i className="bi bi-robot fs-1 d-block mb-2" style={{ color: 'var(--brand-primary, #0066FF)', opacity: 0.6 }}></i>
-                  <p className="mb-3">No AI agents found. Create your first AI Agent.</p>
+                <button
+                  className="btn bg-white rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+                  style={{ fontSize: 13.5, color: '#0066FF', border: '1px solid #BFDBFE' }}
+                  onClick={() => navigate('/billing')}
+                >
+                  <i className="bi bi-credit-card"></i>
+                  <span>Manage AI messages plan</span>
+                </button>
+                {agents.length > 0 && (
                   <button
-                    className="btn text-white btn-sm rounded-3 px-4 py-2 fw-semibold border-0"
-                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
+                    className="btn btn-light border rounded-3 px-3 py-2 fw-semibold ms-auto"
+                    style={{ fontSize: 13.5, color: '#334155' }}
                     onClick={() => setShowCreateModal(true)}
                   >
-                    + Create New Agent
+                    <i className="bi bi-plus-lg me-1"></i> New Agent
                   </button>
-                </div>
-              ) : (
-                <div className="row g-3">
-                  {filteredAgents.map((agent, idx) => {
-                    const iconColors = [
-                      { bg: '#EFF6FF', color: '#0066FF' },
-                      { bg: '#ECFEFF', color: '#0284C7' },
-                      { bg: '#F0F9FF', color: '#0048E8' }
-                    ];
-                    const style = iconColors[idx % iconColors.length];
-                    const isPub = agent.status === 'published';
+                )}
+              </div>
+            </div>
 
+            {/* EXISTING AGENTS LIST */}
+            {agents.length > 0 && (
+              <div className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(15, 23, 42, 0.03)' }}>
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                  <h6 className="fw-bold mb-0 text-dark">Your AI Agents ({filteredAgents.length})</h6>
+                  <div className="input-group input-group-sm" style={{ maxWidth: 240 }}>
+                    <span className="input-group-text bg-light border-end-0 text-muted">
+                      <i className="bi bi-search"></i>
+                    </span>
+                    <input
+                      type="text"
+                      className="form-control bg-light border-start-0"
+                      placeholder="Search agents..."
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="row g-3">
+                  {filteredAgents.map(agent => {
+                    const isPub = agent.status === 'published';
                     return (
                       <div key={agent.id} className="col-lg-4 col-md-6">
-                        <div
-                          className="rounded-4 p-3 h-100 bg-white d-flex flex-column"
-                          style={{ border: '1px solid #E2E8F0', transition: 'box-shadow 0.15s ease' }}
-                        >
-                          <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
-                            <div className="d-flex gap-3 align-items-center min-w-0">
-                              <div
-                                className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                style={{ width: 42, height: 42, background: style.bg, color: style.color }}
-                              >
-                                <i className="bi bi-robot fs-5"></i>
+                        <div className="rounded-4 p-3 h-100 bg-white d-flex flex-column" style={{ border: '1px solid #E2E8F0' }}>
+                          <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div className="d-flex gap-2 align-items-center min-w-0">
+                              <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                                <i className="bi bi-chat-left-text-fill"></i>
                               </div>
                               <div className="min-w-0">
-                                <div className="fw-bold text-dark text-truncate" style={{ fontSize: 15 }}>
-                                  {agent.name}
-                                </div>
-                                <div className="text-muted text-truncate" style={{ fontSize: 12 }}>
-                                  {agent.description || agent.slug}
-                                </div>
+                                <div className="fw-bold text-dark text-truncate" style={{ fontSize: 14 }}>{agent.name}</div>
+                                <div className="text-muted text-truncate" style={{ fontSize: 12 }}>{agent.description || agent.slug}</div>
                               </div>
                             </div>
                             <span
                               className="badge rounded-pill px-2 py-1 flex-shrink-0"
-                              style={{
-                                fontSize: 11,
-                                background: isPub ? '#ECFDF5' : '#F1F5F9',
-                                color: isPub ? '#059669' : '#64748B'
-                              }}
+                              style={{ fontSize: 11, background: isPub ? '#ECFDF5' : '#F1F5F9', color: isPub ? '#059669' : '#64748B' }}
                             >
-                              {isPub ? 'Published' : 'Draft'}
+                              {isPub ? 'AI on' : 'Draft'}
                             </span>
                           </div>
-
-                          <div className="d-flex justify-content-between align-items-center text-muted small pt-2 mb-3 border-top" style={{ borderColor: '#F1F5F9' }}>
+                          <div className="d-flex justify-content-between text-muted small pt-2 mb-3 border-top" style={{ borderColor: '#F1F5F9' }}>
                             <span>Prompt v{agent.active_prompt_version} • KB v{agent.knowledge_version}</span>
                             <span>{formatCreatedDate(agent.created_at)}</span>
                           </div>
-
                           <button
                             className="btn w-100 mt-auto fw-semibold rounded-3 py-2"
-                            style={{ background: '#EFF6FF', color: '#0066FF', border: '1px solid #DBEAFE', fontSize: 13.5 }}
-                            onClick={() => openInStudio(agent, 'sandbox')}
+                            style={{ background: '#EFF6FF', color: '#0066FF', border: '1px solid #DBEAFE', fontSize: 13 }}
+                            onClick={() => openInStudio(agent, 'profile')}
                           >
-                            Open Studio <i className="bi bi-arrow-right ms-1"></i>
+                            Configure Agent <i className="bi bi-arrow-right ms-1"></i>
                           </button>
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </>
         ) : (
-          /* AGENT STUDIO WORKSPACE (8-LAYER CONFIGURATION & LIVE SANDBOX) */
+          /* AGENT STUDIO WORKSPACE — SCREENSHOTS 2-5 LAYOUT (MAITRI AI BLUE THEME) */
           <div>
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            {/* Top Sticky Header Bar */}
+            <div className="bg-white rounded-4 px-4 py-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>
               <div className="d-flex align-items-center gap-3">
                 <button
-                  className="btn btn-white bg-white border rounded-pill px-3 btn-sm fw-semibold shadow-sm"
+                  type="button"
+                  className="btn btn-light border rounded-3 btn-sm px-2 py-1"
                   onClick={() => setStudioMode(false)}
+                  title="Back"
                 >
-                  <i className="bi bi-arrow-left me-1"></i> Back to AI Agent Studio
+                  <i className="bi bi-arrow-left"></i>
                 </button>
+                <div
+                  className="rounded-3 d-flex align-items-center justify-content-center text-white flex-shrink-0"
+                  style={{ width: 38, height: 38, background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
+                >
+                  <i className="bi bi-chat-left-text-fill"></i>
+                </div>
                 <div>
-                  <h5 className="fw-bold mb-0">{selectedAgent?.name}</h5>
-                  <small className="text-muted">
-                    Prompt v{selectedAgent?.active_prompt_version} • KB v{selectedAgent?.knowledge_version} • {selectedAgent?.model_tier}
-                  </small>
+                  <div className="d-flex align-items-center gap-2">
+                    <span className="fw-bold text-dark" style={{ fontSize: 15 }}>{selectedAgent?.name || 'Chat agent'}</span>
+                    <i className="bi bi-pencil text-muted" style={{ fontSize: 12 }}></i>
+                  </div>
+                  <div className="text-success d-flex align-items-center gap-1" style={{ fontSize: 11.5 }}>
+                    <i className="bi bi-cloud-check-fill"></i>
+                    <span>{savingPrompt ? 'Saving...' : lastSavedText}</span>
+                  </div>
                 </div>
               </div>
 
-              <div className="d-flex flex-wrap gap-2">
-                {[
-                  { id: 'sandbox', icon: 'bi-chat-dots', label: 'Test Chat' },
-                  { id: 'prompts', icon: 'bi-file-earmark-text', label: 'Instructions' },
-                  { id: 'knowledge', icon: 'bi-book', label: 'Knowledge' },
-                  { id: 'tools', icon: 'bi-plug', label: 'Tools' },
-                  { id: 'observability', icon: 'bi-bar-chart-line', label: 'Analytics' }
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    onClick={() => {
-                      setActiveTab(tab.id);
-                      if (tab.id === 'prompts' && selectedAgent) loadPromptHistory(selectedAgent.id);
-                      if (tab.id === 'observability' && selectedAgent) loadEvaluations(selectedAgent.id);
-                    }}
-                    className={`btn btn-sm rounded-pill px-3 fw-semibold ${
-                      activeTab === tab.id ? 'text-white shadow-sm' : 'btn-white bg-white border text-secondary'
-                    }`}
-                    style={activeTab === tab.id ? { background: 'var(--brand-primary, #0066FF)' } : {}}
-                  >
-                    <i className={`bi ${tab.icon} me-1`}></i> {tab.label}
-                  </button>
-                ))}
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <span
+                  className="badge rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+                  style={{
+                    background: selectedAgent?.status === 'published' ? '#ECFDF5' : '#EFF6FF',
+                    color: selectedAgent?.status === 'published' ? '#059669' : '#0066FF',
+                    border: `1px solid ${selectedAgent?.status === 'published' ? '#A7F3D0' : '#BFDBFE'}`,
+                    fontSize: 12
+                  }}
+                >
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: selectedAgent?.status === 'published' ? '#10B981' : '#0066FF', display: 'inline-block' }}></span>
+                  {selectedAgent?.status === 'published' ? 'AI on' : 'Draft'}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-white bg-white border rounded-3 btn-sm px-3 fw-semibold"
+                  style={{ color: '#0066FF', borderColor: '#BFDBFE' }}
+                  onClick={() => setShowTestChatModal(true)}
+                >
+                  <i className="bi bi-chat-dots me-1"></i> Test Chat
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm rounded-3 px-3 fw-semibold"
+                  onClick={() => handleSavePrompt(false)}
+                  disabled={savingPrompt}
+                >
+                  Save Draft
+                </button>
+                <button
+                  type="button"
+                  className="btn border-0 btn-sm rounded-3 px-3 fw-semibold text-white"
+                  style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
+                  onClick={() => handleSavePrompt(true)}
+                  disabled={savingPrompt}
+                >
+                  <i className="bi bi-check2-circle me-1"></i> Go Live
+                </button>
               </div>
             </div>
 
-            {activeTab === 'sandbox' && (
-              <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div className="p-3 text-white d-flex justify-content-between align-items-center" style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}>
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="bi bi-shield-lock-fill fs-5"></i>
+            {/* Readiness Strip (READY TO GO LIVE) */}
+            <div className="bg-white rounded-3 px-4 py-2 mb-4 d-flex flex-wrap align-items-center gap-4 small" style={{ border: '1px solid #E2E8F0' }}>
+              <span className="fw-bold text-muted" style={{ fontSize: 11, letterSpacing: '0.04em' }}>READY TO GO LIVE</span>
+              <span className={`d-inline-flex align-items-center gap-1 ${promptSpec.businessIdentity ? 'text-success fw-semibold' : 'text-muted'}`}>
+                <i className={`bi ${promptSpec.businessIdentity ? 'bi-check-circle-fill' : 'bi-circle'}`}></i> Business profile
+              </span>
+              <span className={`d-inline-flex align-items-center gap-1 ${knowledgeSources.length > 0 ? 'text-success fw-semibold' : 'text-muted'}`}>
+                <i className={`bi ${knowledgeSources.length > 0 ? 'bi-check-circle-fill' : 'bi-circle'}`}></i> Knowledge added
+              </span>
+              <span className={`d-inline-flex align-items-center gap-1 ${Object.values(enabledSkills).some(Boolean) ? 'text-success fw-semibold' : 'text-muted'}`}>
+                <i className={`bi ${Object.values(enabledSkills).some(Boolean) ? 'bi-check-circle-fill' : 'bi-circle'}`}></i> Skills configured
+              </span>
+            </div>
+
+            {/* Two-Column Body: Left Sticky Anchor Nav + Right Stacked Cards */}
+            <div className="row g-4 align-items-start">
+              {/* Left Sidebar: ON THIS PAGE */}
+              <div className="col-lg-3" style={{ position: 'sticky', top: 20 }}>
+                <div className="px-2 mb-2 fw-bold text-muted" style={{ fontSize: 11, letterSpacing: '0.05em' }}>
+                  ON THIS PAGE
+                </div>
+                <div className="d-flex flex-column gap-1">
+                  {[
+                    { id: 'profile', label: 'Business Profile' },
+                    { id: 'voice', label: 'Voice' },
+                    { id: 'skills', label: 'Skills' },
+                    { id: 'knowledge', label: 'Knowledge' },
+                    { id: 'actions', label: 'Actions' },
+                    { id: 'settings', label: 'Settings' }
+                  ].map(nav => {
+                    const isActive = activeStudioSection === nav.id;
+                    return (
+                      <button
+                        key={nav.id}
+                        type="button"
+                        onClick={() => scrollToSection(nav.id)}
+                        className="btn text-start rounded-3 px-3 py-2 fw-semibold"
+                        style={{
+                          fontSize: 13.5,
+                          background: isActive ? '#FFFFFF' : 'transparent',
+                          color: isActive ? '#0066FF' : '#64748B',
+                          border: isActive ? '1px solid #E2E8F0' : '1px solid transparent',
+                          borderLeft: isActive ? '3px solid #0066FF' : '3px solid transparent',
+                          boxShadow: isActive ? '0 1px 4px rgba(15, 23, 42, 0.05)' : 'none'
+                        }}
+                      >
+                        {nav.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right Stacked Section Cards */}
+              <div className="col-lg-9 d-flex flex-column gap-4">
+                {/* 1. BUSINESS PROFILE */}
+                <div id="studio-sec-profile" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="d-flex align-items-center gap-3 mb-4">
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                      <i className="bi bi-shop fs-5"></i>
+                    </div>
                     <div>
-                      <div className="fw-bold">{selectedAgent?.name} — 8-Layer Playground</div>
-                      <div className="small opacity-75">Prompt Injection Guard, Tenant RAG, Cache &amp; Model Router Active</div>
+                      <h6 className="fw-bold mb-0" style={{ color: '#0F172A' }}>Business Profile</h6>
+                      <div className="text-muted small">Who your agent represents — generated from your site, fully editable.</div>
                     </div>
                   </div>
-                  <span className="badge bg-white text-dark rounded-pill">Protected</span>
-                </div>
 
-                <div className="p-4" style={{ background: '#f8fafc', minHeight: 320, maxHeight: 420, overflowY: 'auto' }}>
-                  {chatMessages.length === 0 ? (
-                    <div className="text-center text-muted py-5">
-                      Send a message to test RAG retrieval, prompt injection defense, or tool authorization.
-                    </div>
-                  ) : (
-                    chatMessages.map((m, idx) => (
-                      <div key={idx} className={`d-flex mb-3 ${m.role === 'user' ? 'justify-content-end' : 'justify-content-start'}`}>
-                        <div
-                          className={`p-3 rounded-4 shadow-sm ${
-                            m.role === 'user'
-                              ? 'text-white'
-                              : m.blocked
-                                ? 'bg-danger-subtle border border-danger text-dark'
-                                : 'bg-white border text-dark'
-                          }`}
-                          style={{
-                            maxWidth: '78%',
-                            background: m.role === 'user' ? 'var(--brand-primary, #0066FF)' : undefined
-                          }}
-                        >
-                          <div style={{ whiteSpace: 'pre-wrap' }}>{m.role === 'user' ? m.text : m.reply}</div>
-                          {m.role === 'assistant' && (
-                            <div className="mt-2 pt-2 border-top d-flex flex-wrap gap-2 small">
-                              {m.guardrail && <span className="badge bg-danger">{m.guardrail}</span>}
-                              {m.model && <span className="badge bg-light text-dark border">{m.model}</span>}
-                              {m.cacheHit && <span className="badge bg-info text-dark">Cache Hit</span>}
-                              {m.sources?.length > 0 && <span className="badge bg-success-subtle text-success">{m.sources.length} Sources</span>}
-                            </div>
-                          )}
-                        </div>
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-dark">Website</label>
+                    <div className="d-flex flex-wrap gap-2">
+                      <div className="input-group flex-grow-1" style={{ maxWidth: 420 }}>
+                        <span className="input-group-text bg-light text-muted"><i className="bi bi-globe"></i></span>
+                        <input
+                          type="url"
+                          className="form-control"
+                          placeholder="https://yourwebsite.com"
+                          value={agentWebsite}
+                          onChange={e => setAgentWebsite(e.target.value)}
+                        />
                       </div>
-                    ))
-                  )}
-                </div>
-
-                <form onSubmit={handleTestChat} className="p-3 bg-white border-top d-flex gap-2">
-                  <input
-                    className="form-control rounded-pill"
-                    placeholder="Ask a question or test a prompt injection..."
-                    value={chatInput}
-                    onChange={e => setChatInput(e.target.value)}
-                    disabled={sending}
-                  />
-                  <button
-                    className="btn text-white rounded-pill px-4 fw-semibold"
-                    style={{ background: 'var(--brand-primary, #0066FF)' }}
-                    type="submit"
-                    disabled={sending}
-                  >
-                    {sending ? 'Running...' : 'Send'}
-                  </button>
-                </form>
-              </div>
-            )}
-
-            {activeTab === 'prompts' && (
-              <div className="row g-4">
-                <div className="col-lg-8">
-                  <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                    <h6 className="fw-bold mb-3">Layer 2: System Prompt Instructions Manager</h6>
-                    <div className="row g-3">
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Agent Identity</label>
-                        <input className="form-control" value={promptSpec.agentIdentity} onChange={e => setPromptSpec({ ...promptSpec, agentIdentity: e.target.value })} />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Business Identity</label>
-                        <input className="form-control" value={promptSpec.businessIdentity} onChange={e => setPromptSpec({ ...promptSpec, businessIdentity: e.target.value })} />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Tone</label>
-                        <input className="form-control" value={promptSpec.tone} onChange={e => setPromptSpec({ ...promptSpec, tone: e.target.value })} />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Language Policy</label>
-                        <input className="form-control" value={promptSpec.language} onChange={e => setPromptSpec({ ...promptSpec, language: e.target.value })} />
-                      </div>
-                      <div className="col-12">
-                        <label className="form-label small fw-semibold">Business Rules</label>
-                        <textarea className="form-control" rows={3} value={promptSpec.businessRules} onChange={e => setPromptSpec({ ...promptSpec, businessRules: e.target.value })} />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Fallback Behavior</label>
-                        <textarea className="form-control" rows={2} value={promptSpec.fallbackBehavior} onChange={e => setPromptSpec({ ...promptSpec, fallbackBehavior: e.target.value })} />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Human Handoff Instructions</label>
-                        <textarea className="form-control" rows={2} value={promptSpec.handoffInstructions} onChange={e => setPromptSpec({ ...promptSpec, handoffInstructions: e.target.value })} />
-                      </div>
-                      <div className="col-12 d-flex gap-2 mt-2">
-                        <button className="btn btn-outline-secondary rounded-pill px-4" onClick={() => handleSavePrompt(false)}>
-                          Save Draft Version
-                        </button>
-                        <button className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: 'var(--brand-primary, #0066FF)' }} onClick={() => handleSavePrompt(true)}>
-                          <i className="bi bi-shield-check me-1"></i> Run Security Eval &amp; Publish
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="col-lg-4">
-                  <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                    <h6 className="fw-bold mb-3">Prompt Version History</h6>
-                    {promptHistory.length === 0 ? (
-                      <p className="text-muted small">No saved prompt versions yet.</p>
-                    ) : (
-                      promptHistory.map(p => (
-                        <div key={p.id || p.version} className="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center">
-                          <div>
-                            <div className="fw-semibold small">Version {p.version}</div>
-                            <div className="text-muted" style={{ fontSize: 12 }}>{p.tone} • {p.language}</div>
-                          </div>
-                          <span className={`badge rounded-pill ${p.is_published ? 'bg-success' : 'bg-secondary'}`}>
-                            {p.is_published ? 'Published' : 'Draft'}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'knowledge' && (
-              <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                <h6 className="fw-bold mb-1">Layer 3: Tenant &amp; Agent Scoped RAG Knowledge</h6>
-                <p className="text-muted small mb-4">
-                  Every vector search enforces <code>tenant_id</code> and <code>agent_id</code> filters. Website URLs are SSRF-validated.
-                </p>
-                <form onSubmit={handleIngestKnowledge} className="row g-3">
-                  <div className="col-md-3">
-                    <label className="form-label small fw-semibold">Source Type</label>
-                    <select className="form-select" value={sourceType} onChange={e => setSourceType(e.target.value)}>
-                      <option value="text">Text / FAQ</option>
-                      <option value="markdown">Markdown</option>
-                      <option value="url">Website URL (SSRF Protected)</option>
-                    </select>
-                  </div>
-                  <div className="col-md-4">
-                    <label className="form-label small fw-semibold">Source Name</label>
-                    <input className="form-control" placeholder="e.g. Pricing &amp; FAQ" value={sourceName} onChange={e => setSourceName(e.target.value)} required />
-                  </div>
-                  {sourceType === 'url' && (
-                    <div className="col-md-5">
-                      <label className="form-label small fw-semibold">Website URL</label>
-                      <input className="form-control" placeholder="https://docs.example.com" value={sourceUri} onChange={e => setSourceUri(e.target.value)} required />
-                    </div>
-                  )}
-                  <div className="col-12">
-                    <label className="form-label small fw-semibold">Knowledge Content</label>
-                    <textarea className="form-control" rows={5} placeholder="Paste verified documentation..." value={sourceContent} onChange={e => setSourceContent(e.target.value)} />
-                  </div>
-                  <div className="col-12">
-                    <button className="btn text-white rounded-pill px-4 fw-semibold" style={{ background: 'var(--brand-primary, #0066FF)' }} type="submit">
-                      <i className="bi bi-cloud-upload me-1"></i> Index Knowledge &amp; Invalidate Cache
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
-
-            {activeTab === 'tools' && (
-              <div className="row g-4">
-                <div className="col-lg-7">
-                  <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                    <h6 className="fw-bold mb-3">Layer 4: Registered MCP &amp; CRM Tools</h6>
-                    <table className="table align-middle mb-0">
-                      <thead className="table-light">
-                        <tr>
-                          <th>Tool Name</th>
-                          <th>Confirmation Gate</th>
-                          <th>Idempotent</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tools.map(t => (
-                          <tr key={t.name}>
-                            <td><code style={{ color: 'var(--brand-primary, #0066FF)' }}>{t.name}</code></td>
-                            <td>
-                              {t.requiresConfirmation
-                                ? <span className="badge bg-warning-subtle text-warning rounded-pill">Confirmation Required</span>
-                                : <span className="badge bg-success-subtle text-success rounded-pill">RBAC Authorized</span>}
-                            </td>
-                            <td>{t.idempotent ? 'Yes' : 'No'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-                <div className="col-lg-5">
-                  <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                    <h6 className="fw-bold mb-3">Layer 5: User-Delegated OAuth Connections</h6>
-                    {oauthConns.length === 0 ? (
-                      <p className="text-muted small mb-0">
-                        No user-delegated OAuth integrations connected yet. All tokens are AES-256-GCM encrypted at rest.
-                      </p>
-                    ) : (
-                      oauthConns.map(c => (
-                        <div key={c.id} className="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center">
-                          <span className="fw-semibold">{c.provider}</span>
-                          <span className={`badge rounded-pill ${c.status === 'active' ? 'bg-success' : 'bg-danger'}`}>{c.status}</span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'observability' && (
-              <div className="row g-4">
-                <div className="col-lg-6">
-                  <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
-                    <h6 className="fw-bold mb-3">Layer 8: Execution Traces &amp; Cache Telemetry</h6>
-                    {observability ? (
-                      <div className="row g-2">
-                        <div className="col-4">
-                          <div className="p-3 rounded-3 bg-light text-center">
-                            <div className="small text-muted">Executions</div>
-                            <div className="fs-5 fw-bold">{observability.totalExecutions}</div>
-                          </div>
-                        </div>
-                        <div className="col-4">
-                          <div className="p-3 rounded-3 bg-light text-center">
-                            <div className="small text-muted">Avg Latency</div>
-                            <div className="fs-5 fw-bold">{observability.avgLatencyMs} ms</div>
-                          </div>
-                        </div>
-                        <div className="col-4">
-                          <div className="p-3 rounded-3 bg-light text-center">
-                            <div className="small text-muted">Cache Hit</div>
-                            <div className="fs-5 fw-bold text-success">{observability.cacheStats?.hitRate ?? 0}%</div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-muted small">Observability metrics are available to Owner &amp; Admin roles.</p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="col-lg-6">
-                  <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h6 className="fw-bold mb-0">Automated Security Evaluations</h6>
-                      <button className="btn btn-sm text-white rounded-pill px-3" style={{ background: 'var(--brand-primary, #0066FF)' }} onClick={handleRunEval}>
-                        <i className="bi bi-play-fill me-1"></i> Run Security Suite
+                      <button
+                        type="button"
+                        className="btn bg-white rounded-3 px-3 fw-semibold"
+                        style={{ color: '#0066FF', border: '1px solid #BFDBFE', fontSize: 13 }}
+                        onClick={() => {
+                          if (!agentWebsite.trim()) {
+                            setFeedback({ type: 'warning', text: 'Enter a website URL first to crawl & regenerate.' });
+                            return;
+                          }
+                          setSourceType('url');
+                          setSourceName(agentWebsite.replace(/^https?:\/\//i, '').split('/')[0]);
+                          setSourceUri(agentWebsite.trim());
+                          scrollToSection('knowledge');
+                          setKnowledgeInputMode('crawl');
+                        }}
+                      >
+                        <i className="bi bi-arrow-clockwise me-1"></i> Regenerate from site
                       </button>
                     </div>
-                    {evaluations.length === 0 ? (
-                      <p className="text-muted small">Run the evaluation suite to verify injection, SSRF, RBAC &amp; prompt leak defense.</p>
-                    ) : (
-                      evaluations.map(ev => (
-                        <div key={ev.id} className="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center">
-                          <div>
-                            <div className="fw-semibold small text-capitalize">{ev.trigger_reason.replace(/_/g, ' ')}</div>
-                            <div className="text-muted" style={{ fontSize: 12 }}>{ev.passed_cases} / {ev.total_cases} Checks Passed</div>
-                          </div>
-                          {ev.publish_blocked
-                            ? <span className="badge bg-danger rounded-pill">Publish Blocked</span>
-                            : <span className="badge bg-success rounded-pill">Verified</span>}
-                        </div>
-                      ))
-                    )}
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold text-dark">Agent / business name</label>
+                      <input
+                        className="form-control"
+                        placeholder="e.g. Maitri Shopping Assistant"
+                        value={promptSpec.agentIdentity}
+                        onChange={e => setPromptSpec({ ...promptSpec, agentIdentity: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold text-dark">Greeting message</label>
+                      <input
+                        className="form-control"
+                        placeholder="Hi! Welcome to our store. How can I help?"
+                        value={greetingMsg}
+                        onChange={e => setGreetingMsg(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-dark">What the business does</label>
+                    <textarea
+                      className="form-control"
+                      rows={3}
+                      placeholder="Describe your products, services, and customers..."
+                      value={promptSpec.businessIdentity}
+                      onChange={e => setPromptSpec({ ...promptSpec, businessIdentity: e.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="form-label small fw-semibold text-dark">Ground rules</label>
+                    <textarea
+                      className="form-control"
+                      rows={2}
+                      placeholder="Rules your agent must always follow — e.g. Never promise same-day delivery."
+                      value={promptSpec.businessRules}
+                      onChange={e => setPromptSpec({ ...promptSpec, businessRules: e.target.value })}
+                    />
                   </div>
                 </div>
+
+                {/* 2. VOICE */}
+                <div id="studio-sec-voice" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="d-flex align-items-center gap-3 mb-4">
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                      <i className="bi bi-soundwave fs-5"></i>
+                    </div>
+                    <div>
+                      <h6 className="fw-bold mb-0" style={{ color: '#0F172A' }}>Voice</h6>
+                      <div className="text-muted small">How your agent sounds.</div>
+                    </div>
+                  </div>
+
+                  <div className="row g-2 mb-3">
+                    {[
+                      { key: 'friendly', icon: 'bi-emoji-smile', title: 'Friendly', desc: "Warm, upbeat, uses the customer's name." },
+                      { key: 'professional', icon: 'bi-briefcase', title: 'Professional', desc: 'Polished and concise. Minimal slang.' },
+                      { key: 'concise', icon: 'bi-lightning', title: 'Concise', desc: 'Short, to the point, action-first.' },
+                      { key: 'playful', icon: 'bi-stars', title: 'Playful', desc: 'Light, a little cheeky, the odd emoji.' }
+                    ].map(t => {
+                      const active = promptSpec.tone?.toLowerCase() === t.key;
+                      return (
+                        <div key={t.key} className="col-md-3 col-sm-6">
+                          <div
+                            onClick={() => setPromptSpec({ ...promptSpec, tone: t.key })}
+                            className="p-3 rounded-3 h-100 position-relative"
+                            style={{
+                              cursor: 'pointer',
+                              background: active ? '#EFF6FF' : '#FFFFFF',
+                              border: active ? '1.5px solid #0066FF' : '1px solid #E2E8F0'
+                            }}
+                          >
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                              <i className={`bi ${t.icon}`} style={{ color: active ? '#0066FF' : '#64748B' }}></i>
+                              {active && <i className="bi bi-check-circle-fill" style={{ color: '#0066FF', fontSize: 14 }}></i>}
+                            </div>
+                            <div className="fw-bold small text-dark">{t.title}</div>
+                            <div className="text-muted" style={{ fontSize: 11.5 }}>{t.desc}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-dark">Refine the voice (optional)</label>
+                    <textarea
+                      className="form-control"
+                      rows={2}
+                      placeholder="e.g. Always greet by first name, keep replies under two sentences, never use exclamation marks."
+                      value={promptSpec.personality}
+                      onChange={e => setPromptSpec({ ...promptSpec, personality: e.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="form-label small fw-semibold text-dark">Response length</label>
+                    <div className="row g-2">
+                      {[
+                        { key: 'short', title: 'Short', desc: 'A line or two.' },
+                        { key: 'medium', title: 'Medium', desc: 'Balanced replies.' },
+                        { key: 'long', title: 'Long', desc: 'Thorough when it helps.' }
+                      ].map(len => {
+                        const active = responseLength === len.key;
+                        return (
+                          <div key={len.key} className="col-md-4">
+                            <div
+                              onClick={() => setResponseLength(len.key)}
+                              className="p-3 rounded-3 d-flex justify-content-between align-items-start"
+                              style={{
+                                cursor: 'pointer',
+                                background: active ? '#EFF6FF' : '#FFFFFF',
+                                border: active ? '1.5px solid #0066FF' : '1px solid #E2E8F0'
+                              }}
+                            >
+                              <div>
+                                <div className="fw-bold small text-dark">{len.title}</div>
+                                <div className="text-muted" style={{ fontSize: 11.5 }}>{len.desc}</div>
+                              </div>
+                              {active && <i className="bi bi-check-circle-fill" style={{ color: '#0066FF', fontSize: 14 }}></i>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. SKILLS */}
+                <div id="studio-sec-skills" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                        <i className="bi bi-lightning-charge-fill fs-5"></i>
+                      </div>
+                      <div>
+                        <h6 className="fw-bold mb-0" style={{ color: '#0F172A' }}>Skills</h6>
+                        <div className="text-muted small">What your agent can do. Toggle one on to edit it inline.</div>
+                      </div>
+                    </div>
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="badge rounded-pill px-2 py-1" style={{ background: '#EFF6FF', color: '#0066FF' }}>
+                        {Object.values(enabledSkills).filter(Boolean).length} enabled
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="d-flex flex-column gap-2">
+                    {[
+                      {
+                        key: 'faq_support',
+                        title: 'FAQ / Support',
+                        desc: "Answers general questions about the business — products, pricing, policies, hours and services from your knowledge."
+                      },
+                      {
+                        key: 'human_handoff',
+                        title: 'Human Handoff',
+                        desc: 'Transfers conversation cleanly to a human agent when the customer explicitly asks or needs urgent support.'
+                      },
+                      {
+                        key: 'lead_qualification',
+                        title: 'Lead Qualification',
+                        desc: 'Collects customer name, city and requirement and saves qualified leads directly to your CRM.'
+                      },
+                      {
+                        key: 'callback_booking',
+                        title: 'Callback Booking',
+                        desc: 'Offers to schedule a callback request when the customer wants to speak with your team.'
+                      }
+                    ].map(sk => {
+                      const on = Boolean(enabledSkills[sk.key]);
+                      return (
+                        <div
+                          key={sk.key}
+                          className="p-3 rounded-3 d-flex align-items-start justify-content-between gap-3"
+                          style={{ border: '1px solid #E2E8F0', background: on ? '#FAFCFF' : '#FFFFFF' }}
+                        >
+                          <div className="d-flex gap-3 align-items-start">
+                            <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 34, height: 34, background: '#EFF6FF', color: '#0066FF' }}>
+                              <i className="bi bi-lightning-fill"></i>
+                            </div>
+                            <div>
+                              <div className="fw-bold small text-dark">{sk.title}</div>
+                              <div className="text-muted" style={{ fontSize: 12.5 }}>{sk.desc}</div>
+                            </div>
+                          </div>
+                          <div className="form-check form-switch m-0">
+                            <input
+                              className="form-check-input"
+                              type="checkbox"
+                              style={{ cursor: 'pointer', width: 38, height: 20 }}
+                              checked={on}
+                              onChange={e => setEnabledSkills({ ...enabledSkills, [sk.key]: e.target.checked })}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 4. KNOWLEDGE */}
+                <div id="studio-sec-knowledge" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="d-flex align-items-center gap-3 mb-3">
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                      <i className="bi bi-book-half fs-5"></i>
+                    </div>
+                    <div>
+                      <h6 className="fw-bold mb-0" style={{ color: '#0F172A' }}>Knowledge</h6>
+                      <div className="text-muted small">The shared corpus your agent answers from.</div>
+                    </div>
+                  </div>
+
+                  {/* 3 Action Buttons: Crawl a page | Upload files | Paste text */}
+                  <div className="row g-2 mb-2">
+                    <div className="col-md-4">
+                      <button
+                        type="button"
+                        className="btn w-100 rounded-3 py-2 fw-semibold"
+                        style={{
+                          fontSize: 13,
+                          background: knowledgeInputMode === 'crawl' ? '#EFF6FF' : '#FFFFFF',
+                          color: '#0066FF',
+                          border: '1px solid #BFDBFE'
+                        }}
+                        onClick={() => {
+                          setSourceType('url');
+                          setKnowledgeInputMode(knowledgeInputMode === 'crawl' ? '' : 'crawl');
+                        }}
+                      >
+                        <i className="bi bi-globe me-2"></i> Crawl a page
+                      </button>
+                    </div>
+                    <div className="col-md-4">
+                      <label
+                        className="btn w-100 rounded-3 py-2 fw-semibold mb-0"
+                        style={{ fontSize: 13, background: '#FFFFFF', color: '#0066FF', border: '1px solid #BFDBFE', cursor: 'pointer' }}
+                      >
+                        <i className="bi bi-file-earmark-arrow-up me-2"></i> Upload files
+                        <input
+                          type="file"
+                          accept=".txt,.md,.csv,.json,.pdf"
+                          hidden
+                          onChange={e => handleUploadKnowledgeFile(e.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
+                    <div className="col-md-4">
+                      <button
+                        type="button"
+                        className="btn w-100 rounded-3 py-2 fw-semibold"
+                        style={{
+                          fontSize: 13,
+                          background: knowledgeInputMode === 'paste' ? '#EFF6FF' : '#FFFFFF',
+                          color: '#0066FF',
+                          border: '1px solid #BFDBFE'
+                        }}
+                        onClick={() => {
+                          setSourceType('text');
+                          setKnowledgeInputMode(knowledgeInputMode === 'paste' ? '' : 'paste');
+                        }}
+                      >
+                        <i className="bi bi-clipboard me-2"></i> Paste text
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-muted mb-3" style={{ fontSize: 11.5 }}>
+                    Files: PDF, MD, TXT, CSV, JSON • up to 50 MB each
+                  </div>
+
+                  {/* Inline Crawl / Paste Form */}
+                  {knowledgeInputMode && (
+                    <form onSubmit={handleIngestKnowledge} className="p-3 rounded-3 mb-3" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                      <div className="row g-2">
+                        <div className="col-md-5">
+                          <input
+                            className="form-control form-control-sm"
+                            placeholder="Source Title (e.g. Pricing FAQ)"
+                            value={sourceName}
+                            onChange={e => setSourceName(e.target.value)}
+                            required
+                          />
+                        </div>
+                        {knowledgeInputMode === 'crawl' && (
+                          <div className="col-md-7">
+                            <input
+                              type="url"
+                              className="form-control form-control-sm"
+                              placeholder="https://yourwebsite.com/pricing"
+                              value={sourceUri}
+                              onChange={e => setSourceUri(e.target.value)}
+                              required
+                            />
+                          </div>
+                        )}
+                        {knowledgeInputMode === 'paste' && (
+                          <div className="col-12">
+                            <textarea
+                              className="form-control form-control-sm"
+                              rows={3}
+                              placeholder="Paste your FAQs, product details, or policies..."
+                              value={sourceContent}
+                              onChange={e => setSourceContent(e.target.value)}
+                              required
+                            />
+                          </div>
+                        )}
+                        <div className="col-12 d-flex justify-content-end gap-2">
+                          <button type="button" className="btn btn-sm btn-light" onClick={() => setKnowledgeInputMode('')}>Cancel</button>
+                          <button type="submit" className="btn btn-sm text-white fw-semibold" style={{ background: '#0066FF' }}>
+                            Add Knowledge
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  )}
+
+                  {/* Knowledge Sources List */}
+                  {knowledgeSources.length === 0 ? (
+                    <div className="text-center py-3 text-muted small border rounded-3" style={{ borderStyle: 'dashed' }}>
+                      No knowledge sources added yet. Crawl your website or paste text above.
+                    </div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2">
+                      {knowledgeSources.map(src => (
+                        <div key={src.id} className="p-3 rounded-3 d-flex justify-content-between align-items-center" style={{ border: '1px solid #E2E8F0' }}>
+                          <div className="d-flex align-items-center gap-3 min-w-0">
+                            <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 34, height: 34, background: '#EFF6FF', color: '#0066FF' }}>
+                              <i className={`bi ${src.source_type === 'url' ? 'bi-globe' : src.source_type === 'file' ? 'bi-file-earmark-text' : 'bi-card-text'}`}></i>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="fw-bold small text-dark text-truncate">{src.source_name || src.source_uri}</div>
+                              <div className="text-muted" style={{ fontSize: 11.5 }}>
+                                {src.source_type === 'url' ? '1 website' : src.source_type} • {src.chunk_count || 1} chunks
+                              </div>
+                            </div>
+                          </div>
+                          <div className="d-flex align-items-center gap-2">
+                            <span className="badge rounded-pill px-2 py-1" style={{ background: '#ECFDF5', color: '#059669', fontSize: 11 }}>
+                              Ready
+                            </span>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-light border rounded-2"
+                              onClick={() => handleDeleteKnowledge(src.id)}
+                              title="Remove"
+                            >
+                              <i className="bi bi-trash text-danger"></i>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* 5. ACTIONS */}
+                <div id="studio-sec-actions" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="d-flex align-items-center gap-3 mb-3">
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                      <i className="bi bi-puzzle-fill fs-5"></i>
+                    </div>
+                    <div>
+                      <h6 className="fw-bold mb-0" style={{ color: '#0F172A' }}>Actions</h6>
+                      <div className="text-muted small">Tools and custom API calls the agent can use.</div>
+                    </div>
+                  </div>
+
+                  <div className="text-uppercase fw-bold text-muted mb-2" style={{ fontSize: 11 }}>SYSTEM &amp; CRM ACTIONS</div>
+                  <div className="d-flex flex-wrap gap-2 mb-3">
+                    {tools.map(t => (
+                      <span
+                        key={t.name}
+                        className="badge rounded-3 px-3 py-2 fw-semibold"
+                        style={{ background: '#F8FAFC', color: '#0F172A', border: '1px solid #E2E8F0', fontSize: 12 }}
+                      >
+                        <i className="bi bi-plug text-primary me-1"></i>
+                        {t.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 6. SETTINGS */}
+                <div id="studio-sec-settings" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                        <i className="bi bi-gear-fill fs-5"></i>
+                      </div>
+                      <div>
+                        <h6 className="fw-bold mb-0" style={{ color: '#0F172A' }}>Settings</h6>
+                        <div className="text-muted small">Language, safety checks &amp; prompt version history.</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm rounded-3 px-3 fw-semibold"
+                      style={{ background: '#EFF6FF', color: '#0066FF', border: '1px solid #BFDBFE' }}
+                      onClick={handleRunEval}
+                    >
+                      <i className="bi bi-shield-check me-1"></i> Run Security Check
+                    </button>
+                  </div>
+
+                  <div className="row g-3 mb-3">
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold text-dark">Language Policy</label>
+                      <input
+                        className="form-control"
+                        value={promptSpec.language}
+                        onChange={e => setPromptSpec({ ...promptSpec, language: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold text-dark">Fallback Behavior</label>
+                      <input
+                        className="form-control"
+                        value={promptSpec.fallbackBehavior}
+                        onChange={e => setPromptSpec({ ...promptSpec, fallbackBehavior: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  {evaluations.length > 0 && (
+                    <div className="mt-2">
+                      <div className="small fw-bold text-muted mb-2">Latest Security Check</div>
+                      {evaluations.slice(0, 2).map(ev => (
+                        <div key={ev.id} className="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center small">
+                          <span>{ev.passed_cases} / {ev.total_cases} security checks passed</span>
+                          <span className={`badge rounded-pill ${ev.publish_blocked ? 'bg-danger' : 'bg-success'}`}>
+                            {ev.publish_blocked ? 'Blocked' : 'Verified'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         )}
       </div>
+
+      {/* TEST CHAT MODAL */}
+      {showTestChatModal && (
+        <div className="modal d-block" style={{ background: 'rgba(15, 23, 42, 0.55)', overflowY: 'auto' }}>
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+              <div
+                className="modal-header text-white border-0 px-4 py-3"
+                style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
+              >
+                <div className="d-flex align-items-center gap-2">
+                  <i className="bi bi-chat-dots-fill"></i>
+                  <h6 className="modal-title fw-bold mb-0">{selectedAgent?.name} — Test Chat</h6>
+                </div>
+                <button type="button" className="btn-close btn-close-white" onClick={() => setShowTestChatModal(false)}></button>
+              </div>
+              <div className="p-4" style={{ background: '#F8FAFC', minHeight: 320, maxHeight: 420, overflowY: 'auto' }}>
+                {chatMessages.length === 0 ? (
+                  <div className="text-center text-muted py-5 small">
+                    Send a message below to test your agent's replies, knowledge, and skills.
+                  </div>
+                ) : (
+                  chatMessages.map((m, idx) => (
+                    <div key={idx} className={`d-flex mb-3 ${m.role === 'user' ? 'justify-content-end' : 'justify-content-start'}`}>
+                      <div
+                        className={`p-3 rounded-4 shadow-sm ${
+                          m.role === 'user'
+                            ? 'text-white'
+                            : m.blocked
+                              ? 'bg-danger-subtle border border-danger text-dark'
+                              : 'bg-white border text-dark'
+                        }`}
+                        style={{ maxWidth: '78%', background: m.role === 'user' ? '#0066FF' : undefined }}
+                      >
+                        <div style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{m.role === 'user' ? m.text : m.reply}</div>
+                        {m.role === 'assistant' && m.sources?.length > 0 && (
+                          <div className="mt-2 pt-1 border-top small text-success">
+                            <i className="bi bi-check2-circle me-1"></i>{m.sources.length} knowledge source(s) used
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <form onSubmit={handleTestChat} className="p-3 bg-white border-top d-flex gap-2">
+                <input
+                  className="form-control rounded-pill"
+                  placeholder="Type a customer message to test..."
+                  value={chatInput}
+                  onChange={e => setChatInput(e.target.value)}
+                  disabled={sending}
+                />
+                <button
+                  className="btn text-white rounded-pill px-4 fw-semibold border-0"
+                  style={{ background: '#0066FF' }}
+                  type="submit"
+                  disabled={sending}
+                >
+                  {sending ? 'Sending...' : 'Send'}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create Agent Modal — Set up your AI Agent */}
       {showCreateModal && (
