@@ -425,7 +425,7 @@ export default function AIAgentBuilder() {
         onToggleSidebar={onToggleSidebar}
       />
 
-      <div className="p-4">
+      <div className="p-4" style={{ maxWidth: 1320, margin: '0 auto' }}>
         {feedback.text && (
           <div className={`alert alert-${feedback.type || 'info'} border-0 shadow-sm rounded-3 d-flex justify-content-between align-items-center mb-4`}>
             <span><i className="bi bi-info-circle me-2"></i>{feedback.text}</span>
@@ -435,220 +435,130 @@ export default function AIAgentBuilder() {
 
         {!studioMode ? (
           <>
-            {/* HERO BANNER — AI Agent Studio */}
-            <div
-              className="rounded-4 p-4 p-lg-5 mb-4 border shadow-sm position-relative overflow-hidden"
-              style={{
-                background: 'linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 55%, #ECFEFF 100%)',
-                borderColor: 'var(--brand-border, #7DD3FC)'
-              }}
-            >
-              <div className="row align-items-center g-4">
-                <div className="col-lg-7">
-                  <span
-                    className="badge rounded-pill px-3 py-2 mb-3 fw-semibold"
-                    style={{ background: '#DBEAFE', color: 'var(--brand-primary-dark, #0048E8)', fontSize: 12 }}
-                  >
+            {/* CLEAN SIMPLE HEADER */}
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+              <div className="d-flex align-items-center gap-3">
+                <div
+                  className="d-flex align-items-center justify-content-center rounded-4 text-white flex-shrink-0"
+                  style={{
+                    width: 48,
+                    height: 48,
+                    background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
+                    boxShadow: '0 6px 18px rgba(0, 102, 255, 0.22)'
+                  }}
+                >
+                  <i className="bi bi-robot fs-4"></i>
+                </div>
+                <div>
+                  <h4 className="fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>
                     AI Agent Builder
-                  </span>
-                  <h1 className="fw-bold mb-2" style={{ fontSize: '2.2rem', color: '#0f172a' }}>
-                    AI Agent <span style={{ color: 'var(--brand-primary, #0066FF)' }}>Studio</span>
-                  </h1>
-                  <p className="text-secondary mb-4" style={{ maxWidth: 520, fontSize: '0.98rem' }}>
-                    Create, train and deploy AI agents for WhatsApp, your website and more — using your business knowledge, documents and tools.
+                  </h4>
+                  <p className="text-muted small mb-0">
+                    Create and train AI agents for WhatsApp and your website using your own knowledge.
                   </p>
-                  <div className="d-flex flex-wrap gap-2">
-                    <button
-                      className="btn text-white fw-semibold px-4 py-2 rounded-3 shadow-sm"
-                      style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}
-                      onClick={() => setShowCreateModal(true)}
-                    >
-                      <i className="bi bi-plus-lg me-2"></i>Create New Agent
-                    </button>
-                    <button
-                      className="btn bg-white border fw-semibold px-3 py-2 rounded-3 text-dark shadow-sm"
-                      onClick={() => setShowGuideModal('how')}
-                    >
-                      <i className="bi bi-play-circle me-2 text-primary"></i>How it Works
-                    </button>
-                    <button
-                      className="btn bg-white border fw-semibold px-3 py-2 rounded-3 text-dark shadow-sm"
-                      onClick={() => setShowGuideModal('docs')}
-                    >
-                      <i className="bi bi-book me-2 text-secondary"></i>Documentation
-                    </button>
-                  </div>
                 </div>
+              </div>
 
-                {/* Right side Channel Cards + AI Bot Graphic */}
-                <div className="col-lg-5">
-                  <div className="d-flex align-items-center justify-content-lg-end gap-3 flex-wrap">
-                    <div
-                      className="rounded-4 d-none d-md-flex flex-column align-items-center justify-content-center shadow-sm"
-                      style={{
-                        width: 120,
-                        height: 132,
-                        background: 'linear-gradient(180deg, #ffffff 0%, #EFF6FF 100%)',
-                        border: '1px solid #BFDBFE'
-                      }}
-                    >
-                      <div
-                        className="rounded-circle d-flex align-items-center justify-content-center mb-2 shadow-sm"
-                        style={{ width: 58, height: 58, background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', color: '#fff' }}
-                      >
-                        <i className="bi bi-robot fs-3"></i>
-                      </div>
-                      <span className="badge rounded-pill" style={{ background: 'var(--brand-primary, #0066FF)', color: '#fff', fontSize: 11 }}>
-                        8-Layer AI
-                      </span>
-                    </div>
-
-                    <div className="d-flex flex-column gap-2" style={{ minWidth: 220 }}>
-                      <div className="bg-white rounded-3 px-3 py-2 shadow-sm d-flex align-items-center gap-2 border">
-                        <div className="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style={{ width: 32, height: 32 }}>
-                          <i className="bi bi-whatsapp"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold small text-dark">WhatsApp</div>
-                          <div className="text-muted" style={{ fontSize: 11 }}>AI Support &amp; Sales</div>
-                        </div>
-                      </div>
-                      <div className="bg-white rounded-3 px-3 py-2 shadow-sm d-flex align-items-center gap-2 border">
-                        <div className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style={{ width: 32, height: 32 }}>
-                          <i className="bi bi-globe"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold small text-dark">Website Widget</div>
-                          <div className="text-muted" style={{ fontSize: 11 }}>Chat on your website</div>
-                        </div>
-                      </div>
-                      <div className="bg-white rounded-3 px-3 py-2 shadow-sm d-flex align-items-center gap-2 border">
-                        <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: 32, height: 32, background: '#ECFEFF', color: '#0284C7' }}>
-                          <i className="bi bi-code-slash"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold small text-dark">API Integration</div>
-                          <div className="text-muted" style={{ fontSize: 11 }}>Connect with your apps</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <button
+                  className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold shadow-sm"
+                  style={{ fontSize: 13.5, color: '#475569', borderColor: '#E2E8F0' }}
+                  onClick={() => setShowGuideModal('how')}
+                >
+                  <i className="bi bi-question-circle me-1 text-primary"></i> How it Works
+                </button>
+                <button
+                  className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-flex align-items-center gap-2"
+                  style={{
+                    fontSize: 13.5,
+                    background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
+                    boxShadow: '0 4px 14px rgba(0, 102, 255, 0.28)'
+                  }}
+                  onClick={() => setShowCreateModal(true)}
+                >
+                  <i className="bi bi-plus-lg"></i>
+                  <span>Create New Agent</span>
+                </button>
               </div>
             </div>
 
-            {/* 4 KPI CARDS */}
+            {/* COMPACT 3 KPI CARDS */}
             <div className="row g-3 mb-4">
-              <div className="col-lg-3 col-sm-6">
-                <div className="card border rounded-4 shadow-sm p-3 h-100 bg-white">
-                  <div className="d-flex align-items-center gap-3">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 46, height: 46, background: 'var(--brand-tint, #EFF6FF)', color: 'var(--brand-primary, #0066FF)' }}>
-                      <i className="bi bi-robot fs-4"></i>
-                    </div>
-                    <div>
-                      <div className="text-muted small">Total Agents</div>
-                      <div className="fs-4 fw-bold text-dark">{agents.length}</div>
-                    </div>
+              <div className="col-md-4">
+                <div className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44, background: '#EFF6FF', color: '#0066FF' }}>
+                    <i className="bi bi-robot fs-5"></i>
+                  </div>
+                  <div>
+                    <div className="text-muted" style={{ fontSize: 12 }}>Total Agents</div>
+                    <div className="fs-4 fw-bold text-dark lh-sm">{agents.length}</div>
                   </div>
                 </div>
               </div>
-              <div className="col-lg-3 col-sm-6">
-                <div className="card border rounded-4 shadow-sm p-3 h-100 bg-white">
-                  <div className="d-flex align-items-center gap-3">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center bg-success-subtle text-success" style={{ width: 46, height: 46 }}>
-                      <i className="bi bi-layers fs-4"></i>
-                    </div>
-                    <div>
-                      <div className="text-muted small">Published Agents</div>
-                      <div className="fs-4 fw-bold text-dark">{publishedCount}</div>
-                    </div>
+              <div className="col-md-4">
+                <div className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44, background: '#ECFDF5', color: '#059669' }}>
+                    <i className="bi bi-check-circle-fill fs-5"></i>
+                  </div>
+                  <div>
+                    <div className="text-muted" style={{ fontSize: 12 }}>Published</div>
+                    <div className="fs-4 fw-bold text-dark lh-sm">{publishedCount}</div>
                   </div>
                 </div>
               </div>
-              <div className="col-lg-3 col-sm-6">
-                <div className="card border rounded-4 shadow-sm p-3 h-100 bg-white">
-                  <div className="d-flex align-items-center gap-3">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style={{ width: 46, height: 46 }}>
-                      <i className="bi bi-chat-square-text fs-4"></i>
-                    </div>
-                    <div>
-                      <div className="text-muted small">Total Executions</div>
-                      <div className="fs-4 fw-bold text-dark">{observability?.totalExecutions ?? 0}</div>
-                    </div>
+              <div className="col-md-4">
+                <div className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>
+                  <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44, background: '#F0F9FF', color: '#0284C7' }}>
+                    <i className="bi bi-chat-dots-fill fs-5"></i>
                   </div>
-                </div>
-              </div>
-              <div className="col-lg-3 col-sm-6">
-                <div className="card border rounded-4 shadow-sm p-3 h-100 bg-white">
-                  <div className="d-flex align-items-center gap-3">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center bg-warning-subtle text-warning" style={{ width: 46, height: 46 }}>
-                      <i className="bi bi-shield-check fs-4"></i>
-                    </div>
-                    <div>
-                      <div className="text-muted small">Security &amp; Tools</div>
-                      <div className="fs-4 fw-bold text-dark">8 Layers • {tools.length}</div>
-                    </div>
+                  <div>
+                    <div className="text-muted" style={{ fontSize: 12 }}>Total Runs</div>
+                    <div className="fs-4 fw-bold text-dark lh-sm">{observability?.totalExecutions ?? 0}</div>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* MY AI AGENTS SECTION */}
-            <div className="card border rounded-4 shadow-sm p-4 mb-4 bg-white">
+            <div className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-                <h5 className="fw-bold mb-0 text-dark">My AI Agents ({filteredAgents.length})</h5>
                 <div className="d-flex flex-wrap align-items-center gap-2">
-                  <div className="input-group input-group-sm" style={{ width: 220 }}>
-                    <span className="input-group-text bg-white border-end-0 text-muted">
-                      <i className="bi bi-search"></i>
-                    </span>
-                    <input
-                      type="text"
-                      className="form-control border-start-0"
-                      placeholder="Search agents..."
-                      value={searchQuery}
-                      onChange={e => setSearchQuery(e.target.value)}
-                    />
-                  </div>
-                  <select
-                    className="form-select form-select-sm"
-                    style={{ width: 135 }}
-                    value={channelFilter}
-                    onChange={e => setChannelFilter(e.target.value)}
-                  >
-                    <option value="all">All Channels</option>
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="web_widget">Website Widget</option>
-                    <option value="api">API</option>
-                  </select>
-                  <select
-                    className="form-select form-select-sm"
-                    style={{ width: 120 }}
-                    value={statusFilter}
-                    onChange={e => setStatusFilter(e.target.value)}
-                  >
-                    <option value="all">All Status</option>
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
-                  </select>
-                  <div className="btn-group btn-group-sm">
-                    <button
-                      className={`btn ${viewMode === 'grid' ? 'text-white' : 'btn-outline-secondary'}`}
-                      style={viewMode === 'grid' ? { background: 'var(--brand-primary, #0066FF)', borderColor: 'var(--brand-primary, #0066FF)' } : {}}
-                      onClick={() => setViewMode('grid')}
-                      title="Grid view"
-                    >
-                      <i className="bi bi-grid-fill"></i>
-                    </button>
-                    <button
-                      className={`btn ${viewMode === 'list' ? 'text-white' : 'btn-outline-secondary'}`}
-                      style={viewMode === 'list' ? { background: 'var(--brand-primary, #0066FF)', borderColor: 'var(--brand-primary, #0066FF)' } : {}}
-                      onClick={() => setViewMode('list')}
-                      title="List view"
-                    >
-                      <i className="bi bi-list-ul"></i>
-                    </button>
-                  </div>
+                  {[
+                    { key: 'all', label: `All (${agents.length})` },
+                    { key: 'published', label: `Published (${publishedCount})` },
+                    { key: 'draft', label: `Draft (${agents.length - publishedCount})` }
+                  ].map(tab => {
+                    const active = statusFilter === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setStatusFilter(tab.key)}
+                        className="btn btn-sm rounded-pill px-3 fw-semibold"
+                        style={{
+                          fontSize: 12.5,
+                          background: active ? '#EFF6FF' : 'transparent',
+                          color: active ? '#0066FF' : '#64748B',
+                          border: active ? '1px solid #BFDBFE' : '1px solid transparent'
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="input-group input-group-sm" style={{ maxWidth: 260 }}>
+                  <span className="input-group-text bg-light border-end-0 text-muted rounded-start-3">
+                    <i className="bi bi-search"></i>
+                  </span>
+                  <input
+                    type="text"
+                    className="form-control bg-light border-start-0 rounded-end-3"
+                    placeholder="Search agents..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                  />
                 </div>
               </div>
 
@@ -657,10 +567,10 @@ export default function AIAgentBuilder() {
               ) : filteredAgents.length === 0 ? (
                 <div className="text-center py-5 text-muted">
                   <i className="bi bi-robot fs-1 d-block mb-2" style={{ color: 'var(--brand-primary, #0066FF)', opacity: 0.6 }}></i>
-                  <p className="mb-3">No AI agents found. Create your first 8-layer secure AI Agent.</p>
+                  <p className="mb-3">No AI agents found. Create your first AI Agent.</p>
                   <button
-                    className="btn text-white btn-sm rounded-3 px-4 py-2 fw-semibold"
-                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}
+                    className="btn text-white btn-sm rounded-3 px-4 py-2 fw-semibold border-0"
+                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
                     onClick={() => setShowCreateModal(true)}
                   >
                     + Create New Agent
@@ -670,76 +580,59 @@ export default function AIAgentBuilder() {
                 <div className="row g-3">
                   {filteredAgents.map((agent, idx) => {
                     const iconColors = [
-                      { bg: '#EFF6FF', color: '#0066FF', icon: 'bi-laptop' },
-                      { bg: '#ECFEFF', color: '#0284C7', icon: 'bi-display' },
-                      { bg: '#E0F2FE', color: '#0048E8', icon: 'bi-buildings' }
+                      { bg: '#EFF6FF', color: '#0066FF' },
+                      { bg: '#ECFEFF', color: '#0284C7' },
+                      { bg: '#F0F9FF', color: '#0048E8' }
                     ];
                     const style = iconColors[idx % iconColors.length];
+                    const isPub = agent.status === 'published';
 
                     return (
-                      <div key={agent.id} className={viewMode === 'grid' ? 'col-lg-4 col-md-6' : 'col-12'}>
-                        <div className="card border rounded-4 p-3 h-100 shadow-sm bg-white">
-                          <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-                            <div className="d-flex gap-3 align-items-start">
+                      <div key={agent.id} className="col-lg-4 col-md-6">
+                        <div
+                          className="rounded-4 p-3 h-100 bg-white d-flex flex-column"
+                          style={{ border: '1px solid #E2E8F0', transition: 'box-shadow 0.15s ease' }}
+                        >
+                          <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <div className="d-flex gap-3 align-items-center min-w-0">
                               <div
                                 className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                style={{ width: 44, height: 44, background: style.bg, color: style.color }}
+                                style={{ width: 42, height: 42, background: style.bg, color: style.color }}
                               >
-                                <i className={`bi ${style.icon} fs-5`}></i>
+                                <i className="bi bi-robot fs-5"></i>
                               </div>
-                              <div>
-                                <div className="fw-bold text-dark" style={{ fontSize: '0.96rem' }}>
+                              <div className="min-w-0">
+                                <div className="fw-bold text-dark text-truncate" style={{ fontSize: 15 }}>
                                   {agent.name}
                                 </div>
-                                <div className="text-muted small text-truncate" style={{ maxWidth: 190 }}>
+                                <div className="text-muted text-truncate" style={{ fontSize: 12 }}>
                                   {agent.description || agent.slug}
-                                </div>
-                                <div className="d-flex align-items-center gap-2 mt-2">
-                                  <span className="badge rounded-circle p-1 bg-success-subtle text-success" title="WhatsApp">
-                                    <i className="bi bi-whatsapp"></i>
-                                  </span>
-                                  <span className="badge rounded-circle p-1 bg-primary-subtle text-primary" title="Website Widget">
-                                    <i className="bi bi-globe"></i>
-                                  </span>
-                                  <span className="badge rounded-circle p-1" style={{ background: '#EFF6FF', color: '#0066FF' }} title="API">
-                                    <i className="bi bi-code-slash"></i>
-                                  </span>
                                 </div>
                               </div>
                             </div>
                             <span
-                              className={`badge rounded-pill px-2 py-1 ${
-                                agent.status === 'published'
-                                  ? 'bg-success-subtle text-success'
-                                  : 'bg-secondary-subtle text-secondary'
-                              }`}
-                              style={{ fontSize: 11 }}
+                              className="badge rounded-pill px-2 py-1 flex-shrink-0"
+                              style={{
+                                fontSize: 11,
+                                background: isPub ? '#ECFDF5' : '#F1F5F9',
+                                color: isPub ? '#059669' : '#64748B'
+                              }}
                             >
-                              ● {agent.status === 'published' ? 'Published' : 'Draft'}
+                              {isPub ? 'Published' : 'Draft'}
                             </span>
                           </div>
 
-                          <div className="row g-2 my-2 pt-2 border-top text-muted small">
-                            <div className="col-4">
-                              <div className="fw-bold text-dark">v{agent.active_prompt_version}</div>
-                              <div style={{ fontSize: 11 }}>Prompt</div>
-                            </div>
-                            <div className="col-4">
-                              <div className="fw-bold text-dark">v{agent.knowledge_version}</div>
-                              <div style={{ fontSize: 11 }}>Knowledge</div>
-                            </div>
-                            <div className="col-4">
-                              <div className="fw-bold text-dark text-truncate">{formatCreatedDate(agent.created_at)}</div>
-                              <div style={{ fontSize: 11 }}>Created</div>
-                            </div>
+                          <div className="d-flex justify-content-between align-items-center text-muted small pt-2 mb-3 border-top" style={{ borderColor: '#F1F5F9' }}>
+                            <span>Prompt v{agent.active_prompt_version} • KB v{agent.knowledge_version}</span>
+                            <span>{formatCreatedDate(agent.created_at)}</span>
                           </div>
 
                           <button
                             className="btn w-100 mt-auto fw-semibold rounded-3 py-2"
-                            style={{ background: 'var(--brand-tint, #EFF6FF)', color: 'var(--brand-primary, #0066FF)', border: '1px solid #DBEAFE' }}
+                            style={{ background: '#EFF6FF', color: '#0066FF', border: '1px solid #DBEAFE', fontSize: 13.5 }}
                             onClick={() => openInStudio(agent, 'sandbox')}
                           >
-                            Open in Studio <i className="bi bi-arrow-right ms-1"></i>
+                            Open Studio <i className="bi bi-arrow-right ms-1"></i>
                           </button>
                         </div>
                       </div>
@@ -747,67 +640,6 @@ export default function AIAgentBuilder() {
                   })}
                 </div>
               )}
-            </div>
-
-            {/* GET STARTED WITH AI AGENTS (4-STEP FOOTER CARDS) */}
-            <h6 className="fw-bold text-dark mb-3">Get Started with AI Agents</h6>
-            <div className="row g-3">
-              {[
-                {
-                  tab: 'knowledge',
-                  title: 'Add Knowledge',
-                  sub: 'Website, documents, FAQs and more',
-                  icon: 'bi-link-45deg',
-                  bg: '#EFF6FF',
-                  color: '#0066FF'
-                },
-                {
-                  tab: 'prompts',
-                  title: 'Configure Behaviour',
-                  sub: 'Set personality, tone and instructions',
-                  icon: 'bi-gear',
-                  bg: '#e0f2fe',
-                  color: '#0284c7'
-                },
-                {
-                  tab: 'sandbox',
-                  title: 'Test Your Agent',
-                  sub: 'Try it in the playground',
-                  icon: 'bi-play-fill',
-                  bg: '#ccfbf1',
-                  color: '#0d9488'
-                },
-                {
-                  tab: 'observability',
-                  title: 'Deploy & Go Live',
-                  sub: 'On WhatsApp, website or via API',
-                  icon: 'bi-rocket-takeoff',
-                  bg: '#dcfce7',
-                  color: '#16a34a'
-                }
-              ].map(step => (
-                <div key={step.tab} className="col-lg-3 col-sm-6">
-                  <div
-                    className="card border rounded-4 p-3 shadow-sm bg-white h-100 d-flex flex-row align-items-center justify-content-between"
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => openInStudio(selectedAgent || agents[0], step.tab)}
-                  >
-                    <div className="d-flex align-items-center gap-3">
-                      <div
-                        className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                        style={{ width: 42, height: 42, background: step.bg, color: step.color }}
-                      >
-                        <i className={`bi ${step.icon} fs-5`}></i>
-                      </div>
-                      <div>
-                        <div className="fw-bold small text-dark">{step.title}</div>
-                        <div className="text-muted" style={{ fontSize: 12 }}>{step.sub}</div>
-                      </div>
-                    </div>
-                    <i className="bi bi-arrow-right text-muted"></i>
-                  </div>
-                </div>
-              ))}
             </div>
           </>
         ) : (
@@ -831,11 +663,11 @@ export default function AIAgentBuilder() {
 
               <div className="d-flex flex-wrap gap-2">
                 {[
-                  { id: 'sandbox', icon: 'bi-chat-dots', label: 'Playground' },
-                  { id: 'prompts', icon: 'bi-file-earmark-code', label: 'System Prompts' },
-                  { id: 'knowledge', icon: 'bi-database', label: 'RAG Knowledge' },
-                  { id: 'tools', icon: 'bi-plug', label: 'MCP Tools & OAuth' },
-                  { id: 'observability', icon: 'bi-activity', label: 'Observability & Evals' }
+                  { id: 'sandbox', icon: 'bi-chat-dots', label: 'Test Chat' },
+                  { id: 'prompts', icon: 'bi-file-earmark-text', label: 'Instructions' },
+                  { id: 'knowledge', icon: 'bi-book', label: 'Knowledge' },
+                  { id: 'tools', icon: 'bi-plug', label: 'Tools' },
+                  { id: 'observability', icon: 'bi-bar-chart-line', label: 'Analytics' }
                 ].map(tab => (
                   <button
                     key={tab.id}
