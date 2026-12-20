@@ -158,6 +158,26 @@ export async function getAgentById(agentId, tenantId) {
   return rows[0] || null;
 }
 
+export async function getPublishedAgentBySlugOrId(slugOrId) {
+  const raw = String(slugOrId || '').trim();
+  if (!raw) return null;
+  const numId = /^\d+$/.test(raw) ? Number(raw) : -1;
+
+  if (isUsingFallback()) {
+    const store = ensureMemoryAgents();
+    return store.ai_agents.find(a => (a.slug === raw || Number(a.id) === numId) && a.status === 'published') || null;
+  }
+
+  const rows = await executeQuery(
+    `SELECT id, tenant_id, name, slug, description, status, active_prompt_version, knowledge_version, model_tier, guardrail_policy, channel_config, allowed_tools
+     FROM ai_agents
+     WHERE (slug = ? OR id = ?) AND status = 'published'
+     LIMIT 1`,
+    [raw, numId]
+  );
+  return rows[0] || null;
+}
+
 export async function createPromptVersion(agentId, tenantId, userId, spec, publish = false) {
   const agent = await getAgentById(agentId, tenantId);
   if (!agent) {

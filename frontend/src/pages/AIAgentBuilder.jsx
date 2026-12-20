@@ -1230,6 +1230,33 @@ export default function AIAgentBuilder() {
                     </div>
                   </div>
 
+                  {/* Website Chatbot Embed Code */}
+                  <div className="p-3 rounded-3 mb-3" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <div>
+                        <div className="fw-bold small text-dark">Website AI Chatbot Embed Code</div>
+                        <div className="text-muted" style={{ fontSize: 11.5 }}>
+                          Paste this 1-line script before <code>&lt;/body&gt;</code> on any website (make sure agent status is <strong>AI on / Go Live</strong>).
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary rounded-3 px-3 fw-semibold"
+                        onClick={() => {
+                          const apiOrigin = (import.meta.env.VITE_API_URL || window.location.origin).replace(/\/api\/?$/, '').replace(/\/+$/, '');
+                          const code = `<script src="${apiOrigin}/api/agents/widget/${selectedAgent?.slug || selectedAgent?.id}/embed.js" async></script>`;
+                          navigator.clipboard?.writeText(code);
+                          setFeedback({ type: 'success', text: 'Website Embed Code copied to clipboard!' });
+                        }}
+                      >
+                        <i className="bi bi-clipboard me-1"></i> Copy Code
+                      </button>
+                    </div>
+                    <pre className="bg-white border rounded-3 p-2 mb-0 small text-dark" style={{ overflowX: 'auto', fontSize: 12 }}>
+{`<script src="${(import.meta.env.VITE_API_URL || window.location.origin).replace(/\/api\/?$/, '').replace(/\/+$/, '')}/api/agents/widget/${selectedAgent?.slug || selectedAgent?.id}/embed.js" async></script>`}
+                    </pre>
+                  </div>
+
                   {evaluations.length > 0 && (
                     <div className="mt-2">
                       <div className="small fw-bold text-muted mb-2">Latest Security Check</div>
