@@ -102,6 +102,7 @@ export async function testProviderKey({ provider = 'google_gemini', modelName, a
     throw new Error(`Unsupported provider: ${provider}`);
   } catch (err) {
     const apiMsg = err.response?.data?.error?.message || err.message || 'Key verification failed';
+    console.warn(`[AgentKeys] ${provider} (${model}) verification failed:`, apiMsg);
     const outErr = new Error(apiMsg);
     outErr.statusCode = 400;
     throw outErr;
