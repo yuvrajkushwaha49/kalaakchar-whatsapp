@@ -473,6 +473,53 @@ export async function createProduct(businessId, { name, sku = '', price = 0, cur
   return rows[0];
 }
 
+export async function getProductById(businessId, productId) {
+  const numBiz = Number(businessId);
+  const numId = Number(productId);
+  if (isUsingFallback()) {
+    const store = ensureMemAutomations();
+    return store.automation_products.find(x => Number(x.id) === numId && Number(x.business_id) === numBiz && x.is_active) || null;
+  }
+  const rows = await executeQuery(
+    'SELECT * FROM automation_products WHERE id = ? AND business_id = ? AND is_active = 1 LIMIT 1',
+    [numId, numBiz]
+  );
+  return rows[0] || null;
+}
+
+export async function updateProduct(businessId, productId, payload = {}) {
+  const existing = await getProductById(businessId, productId);
+  if (!existing) return null;
+
+  const nextName = payload.name !== undefined ? String(payload.name).trim() : existing.name;
+  const nextSku = payload.sku !== undefined ? (payload.sku || null) : existing.sku;
+  const nextPrice = payload.price !== undefined ? Number(payload.price || 0) : Number(existing.price || 0);
+  const nextCurrency = payload.currency !== undefined ? (payload.currency || 'INR') : existing.currency;
+  const nextDesc = payload.description !== undefined ? (payload.description || null) : existing.description;
+  const nextImg = payload.image_url !== undefined ? (payload.image_url || null) : existing.image_url;
+  const nextUrl = payload.product_url !== undefined ? (payload.product_url || null) : existing.product_url;
+
+  if (isUsingFallback()) {
+    existing.name = nextName;
+    existing.sku = nextSku;
+    existing.price = nextPrice;
+    existing.currency = nextCurrency;
+    existing.description = nextDesc;
+    existing.image_url = nextImg;
+    existing.product_url = nextUrl;
+    saveMemoryStore();
+    return existing;
+  }
+
+  await executeQuery(
+    `UPDATE automation_products
+     SET name = ?, sku = ?, price = ?, currency = ?, description = ?, image_url = ?, product_url = ?
+     WHERE id = ? AND business_id = ?`,
+    [nextName, nextSku, nextPrice, nextCurrency, nextDesc, nextImg, nextUrl, Number(productId), Number(businessId)]
+  );
+  return getProductById(businessId, productId);
+}
+
 export async function deleteProduct(businessId, productId) {
   const numBiz = Number(businessId);
   const numId = Number(productId);
@@ -611,7 +658,9 @@ export default {
   getAutomationConversations,
   getAutomationVersions,
   listProducts,
+  getProductById,
   createProduct,
+  updateProduct,
   deleteProduct,
   checkKeywordConflicts,
   listCallbacks

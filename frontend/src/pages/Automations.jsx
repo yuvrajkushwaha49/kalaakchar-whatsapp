@@ -265,7 +265,13 @@ export default function Automations({ isProductsPage = false }) {
                     {products.map(p => (
                       <tr key={p.id}>
                         <td className="ps-4 py-3 fw-semibold text-dark">
-                          <div>{p.name}</div>
+                          <div
+                            style={{ cursor: 'pointer', color: '#0F172A' }}
+                            className="fw-bold"
+                            onClick={() => navigate(`/automations/products/${p.id}`)}
+                          >
+                            {p.name}
+                          </div>
                           {p.product_url && (
                             <a href={p.product_url} target="_blank" rel="noreferrer" className="small text-primary text-decoration-none">
                               {p.product_url}
@@ -278,9 +284,18 @@ export default function Automations({ isProductsPage = false }) {
                         </td>
                         <td className="py-3 small text-muted">{p.description || '-'}</td>
                         <td className="pe-4 py-3 text-end">
-                          <button className="btn btn-sm btn-light border rounded-2" onClick={() => handleDeleteProduct(p.id)} title="Delete">
-                            <i className="bi bi-trash text-danger"></i>
-                          </button>
+                          <div className="d-inline-flex gap-1">
+                            <button
+                              className="btn btn-sm btn-light border rounded-2"
+                              onClick={() => navigate(`/automations/products/${p.id}`)}
+                              title="Product Details"
+                            >
+                              <i className="bi bi-eye text-primary"></i>
+                            </button>
+                            <button className="btn btn-sm btn-light border rounded-2" onClick={() => handleDeleteProduct(p.id)} title="Delete">
+                              <i className="bi bi-trash text-danger"></i>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}

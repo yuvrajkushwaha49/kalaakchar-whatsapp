@@ -142,6 +142,26 @@ router.post('/products', requireRole(['owner', 'admin', 'marketer']), validate(p
   }
 });
 
+router.get('/products/:productId', async (req, res, next) => {
+  try {
+    const prod = await automationsService.getProductById(req.businessId, req.params.productId);
+    if (!prod) return res.status(404).json({ success: false, message: 'Product not found' });
+    res.json({ success: true, data: prod });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/products/:productId', requireRole(['owner', 'admin', 'marketer']), validate(productSchema), async (req, res, next) => {
+  try {
+    const updated = await automationsService.updateProduct(req.businessId, req.params.productId, req.body);
+    if (!updated) return res.status(404).json({ success: false, message: 'Product not found' });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.delete('/products/:productId', requireRole(['owner', 'admin', 'marketer']), async (req, res, next) => {
   try {
     const ok = await automationsService.deleteProduct(req.businessId, req.params.productId);

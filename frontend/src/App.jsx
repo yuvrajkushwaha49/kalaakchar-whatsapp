@@ -29,6 +29,7 @@ import AIAgentBuilder from './pages/AIAgentBuilder';
 import AutoReplies from './pages/AutoReplies';
 import Automations from './pages/Automations';
 import AutomationBuilder from './pages/AutomationBuilder';
+import ProductDetails from './pages/ProductDetails';
 import TeamManagement from './pages/TeamManagement';
 import Billing from './pages/Billing';
 import ActivityLogs from './pages/ActivityLogs';
@@ -224,6 +225,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
               <Automations isProductsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/automations/products/:productId"
+          element={
+            <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
+              <ProductDetails />
             </ProtectedRoute>
           }
         />
