@@ -1,3 +1,25 @@
+self.addEventListener('push', function (event) {
+  let data = { title: 'Maitri AI', body: 'New notification', url: '/inbox' };
+  try {
+    if (event.data) {
+      data = Object.assign(data, event.data.json());
+    }
+  } catch (_) {
+    if (event.data) data.body = event.data.text();
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Maitri AI', {
+      body: data.body || '',
+      icon: '/logo.png',
+      badge: '/logo.png',
+      tag: data.tag || 'maitri_push',
+      data: { url: data.url || '/inbox' },
+      actions: [{ action: 'close', title: 'Close' }]
+    })
+  );
+});
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   if (event.action === 'close') return;

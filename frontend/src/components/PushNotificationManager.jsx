@@ -3,6 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { getSocket, initSocket } from '../services/socket';
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 function playNotificationChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -34,6 +45,28 @@ export default function PushNotificationManager() {
   );
   const [toasts, setToasts] = useState([]);
 
+  const subscribeToWebPush = async (reg) => {
+    try {
+      if (!reg || !reg.pushManager || Notification.permission !== 'granted') return;
+      if (!localStorage.getItem('cf_token')) return;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const keyRes = await api.get('/notifications/vapid-public-key');
+        const publicKey = keyRes.data?.data?.publicKey;
+        if (!publicKey) return;
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        });
+      }
+      if (sub) {
+        await api.post('/notifications/push-subscribe', { subscription: sub.toJSON() });
+      }
+    } catch (err) {
+      console.warn('[WebPush] Subscribe notice:', err?.message);
+    }
+  };
+
   // Register Service Worker & auto-prompt permission on first user interaction if 'default'
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -43,6 +76,9 @@ export default function PushNotificationManager() {
         .then(() => navigator.serviceWorker.ready)
         .then((reg) => {
           swRegRef.current = reg;
+          if ('Notification' in window && Notification.permission === 'granted') {
+            subscribeToWebPush(reg);
+          }
         })
         .catch(() => {});
     }
@@ -54,6 +90,9 @@ export default function PushNotificationManager() {
             .then((res) => {
               setPermission(res);
               if (res !== 'default') setPromptDismissed(true);
+              if (res === 'granted' && swRegRef.current) {
+                subscribeToWebPush(swRegRef.current);
+              }
             })
             .catch(() => {});
         }
@@ -154,6 +193,9 @@ export default function PushNotificationManager() {
       }
       if (perm === 'granted') {
         playNotificationChime();
+        const reg = swRegRef.current || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready.catch(() => null) : null);
+        if (reg) await subscribeToWebPush(reg);
+        await api.post('/notifications/push-test').catch(() => {});
         await showPush({
           title: 'Maitri AI — New Message',
           body: 'Desktop Push Notifications are active!',
@@ -162,7 +204,7 @@ export default function PushNotificationManager() {
         });
         addToast({
           title: 'Desktop Push Triggered',
-          body: 'Sent to Windows/Chrome. If hidden, check Windows Notifications & turn OFF Do Not Disturb.',
+          body: 'Web Push & Chrome notification sent!',
           accent: '#10B981'
         });
       }

@@ -621,6 +621,19 @@ export async function processWebhookPayload(payload) {
                 emitToTenant(matchedBusinessId, 'inbox:new_message', socketPayload);
                 emitToTenant(matchedBusinessId, 'inbox:conversation_updated', { conversation: socketPayload.conversation });
 
+                // Send real background Web Push to subscribed browsers for this tenant
+                try {
+                  const { sendWebPushToTenant } = await import('../notifications/webPush.service.js');
+                  const senderTitle = socketPayload.conversation?.contact?.name || from || 'WhatsApp Message';
+                  const msgPreview = textBody || `[${msgType}]`;
+                  sendWebPushToTenant(matchedBusinessId, {
+                    title: `WhatsApp: ${senderTitle}`,
+                    body: msgPreview,
+                    url: '/inbox',
+                    tag: `wa_msg_${conversationId}`
+                  }).catch(() => {});
+                } catch (_) {}
+
                 // Auto-capture Grey Lead if inbound message matches Lead Capture Keywords
                 if (textBody && msgType === 'text') {
                   try {

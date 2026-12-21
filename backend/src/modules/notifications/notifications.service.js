@@ -1,5 +1,6 @@
 import { executeQuery, isUsingFallback, getMemoryStore } from '../../database/db.js';
 import { emitToTenant } from '../../socket.js';
+import { sendWebPushToTenant } from './webPush.service.js';
 
 /**
  * Get all notifications for a business / user
@@ -207,6 +208,12 @@ export async function createNotification({
       try {
         emitToTenant(businessId, 'notification:new', { notification: created });
       } catch (_) {}
+      sendWebPushToTenant(businessId, {
+        title: title || 'Maitri AI Notification',
+        body: message || '',
+        url: link || '/dashboard',
+        tag: `notif_${result.insertId}`
+      }).catch(() => {});
     }
     return created;
   } catch (err) {
