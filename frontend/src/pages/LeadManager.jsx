@@ -168,159 +168,147 @@ export default function LeadManager() {
         onToggleSidebar={onToggleSidebar}
       />
 
-      <div className="p-4" style={{ maxWidth: 1440, margin: '0 auto' }}>
-        {/* Clean Page Header */}
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-          <div className="d-flex align-items-center gap-3">
-            <div
-              className="d-flex align-items-center justify-content-center rounded-4 text-white flex-shrink-0"
-              style={{
-                width: 46,
-                height: 46,
-                background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
-                boxShadow: '0 6px 16px rgba(0, 102, 255, 0.22)'
-              }}
-            >
-              <i className="bi bi-person-lines-fill fs-5"></i>
+      <div className="cnt-page-container">
+        {feedback.text && (
+          <div className={`alert alert-${feedback.type || 'info'} alert-dismissible fade show mb-4 shadow-sm`} role="alert">
+            <div className="d-flex align-items-center gap-2">
+              <i className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} fs-5`}></i>
+              <div>{feedback.text}</div>
+            </div>
+            <button type="button" className="btn-close" onClick={() => setFeedback({ type: '', text: '' })}></button>
+          </div>
+        )}
+
+        {/* 1. Hero Banner (matches Contacts & other pages) */}
+        <div className="cnt-hero-banner">
+          <div className="cnt-hero-left">
+            <div className="cnt-hero-icon">
+              <i className="bi bi-person-lines-fill"></i>
             </div>
             <div>
-              <h4 className="fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>Lead Manager</h4>
-              <p className="text-muted small mb-0">Track, qualify, assign, and follow up on WhatsApp &amp; AI leads.</p>
+              <h1 className="cnt-hero-title">Lead Manager</h1>
+              <p className="cnt-hero-subtitle">
+                Track, qualify, assign, and follow up on WhatsApp, AI Agent, and Campaign leads.
+              </p>
             </div>
           </div>
 
-          <div className="d-flex flex-wrap gap-2">
+          <div className="cnt-hero-actions">
             <button
               type="button"
-              className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
-              style={{ fontSize: 13.5, color: '#0066FF', borderColor: '#BFDBFE' }}
+              className="cnt-hero-btn-outline"
               onClick={() => navigate('/leads/settings')}
+              title="Configure Statuses, Sources & Capture Keywords"
             >
               <i className="bi bi-sliders"></i>
               <span>Lead Settings</span>
             </button>
             <button
               type="button"
-              className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-inline-flex align-items-center gap-2"
-              style={{
-                fontSize: 13.5,
-                background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
-                boxShadow: '0 4px 12px rgba(0, 102, 255, 0.25)'
-              }}
+              className="cnt-hero-btn-green-solid"
               onClick={() => setShowAddModal(true)}
+              title="Add New Lead"
             >
-              <i className="bi bi-plus-lg"></i>
+              <i className="bi bi-person-plus-fill"></i>
               <span>Add Lead</span>
             </button>
           </div>
         </div>
 
-        {feedback.text && (
-          <div className={`alert alert-${feedback.type || 'info'} alert-dismissible fade show rounded-3 mb-3`} role="alert">
-            {feedback.text}
-            <button type="button" className="btn-close" onClick={() => setFeedback({ type: '', text: '' })}></button>
-          </div>
-        )}
-
-        {/* 4 KPI STAT CARDS (MAITRI AI THEME) */}
-        <div className="row g-3 mb-4">
-          {[
-            { label: 'Total Leads', value: stats.total, icon: 'bi-people-fill', bg: '#EFF6FF', color: '#0066FF' },
-            { label: 'New & Callback', value: stats.newAndCallback, icon: 'bi-telephone-inbound-fill', bg: '#ECFEFF', color: '#0284C7' },
-            { label: 'Qualified & Converted', value: stats.qualifiedAndConverted, icon: 'bi-check-circle-fill', bg: '#ECFDF5', color: '#059669' },
-            { label: 'Assigned Leads', value: stats.assigned, icon: 'bi-person-check-fill', bg: '#F0F9FF', color: '#0048E8' }
-          ].map((k, idx) => (
-            <div key={idx} className="col-sm-6 col-xl-3">
-              <div
-                className="bg-white rounded-4 p-3 d-flex align-items-center gap-3 h-100"
-                style={{ border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)' }}
-              >
-                <div
-                  className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{ width: 46, height: 46, background: k.bg, color: k.color }}
-                >
-                  <i className={`bi ${k.icon} fs-5`}></i>
-                </div>
-                <div>
-                  <div className="text-muted small fw-medium">{k.label}</div>
-                  <div className="fs-4 fw-bold text-dark lh-sm">{k.value}</div>
-                </div>
-              </div>
+        {/* 2. Four KPI Metric Cards */}
+        <div className="cnt-kpi-grid">
+          <div className="cnt-kpi-card">
+            <div className="cnt-kpi-icon-circle" style={{ background: '#EFF6FF', color: '#0066FF' }}>
+              <i className="bi bi-people-fill"></i>
             </div>
-          ))}
+            <div className="cnt-kpi-info">
+              <div className="cnt-kpi-val-row">
+                <span className="cnt-kpi-value">{stats.total}</span>
+                <span className="cnt-kpi-trend">Live</span>
+              </div>
+              <span className="cnt-kpi-label">Total Leads</span>
+            </div>
+          </div>
+
+          <div className="cnt-kpi-card">
+            <div className="cnt-kpi-icon-circle" style={{ background: '#ECFEFF', color: '#0284C7' }}>
+              <i className="bi bi-telephone-inbound-fill"></i>
+            </div>
+            <div className="cnt-kpi-info">
+              <div className="cnt-kpi-val-row">
+                <span className="cnt-kpi-value">{stats.newAndCallback}</span>
+              </div>
+              <span className="cnt-kpi-label">New &amp; Callback</span>
+            </div>
+          </div>
+
+          <div className="cnt-kpi-card">
+            <div className="cnt-kpi-icon-circle" style={{ background: '#ECFDF5', color: '#059669' }}>
+              <i className="bi bi-check-circle-fill"></i>
+            </div>
+            <div className="cnt-kpi-info">
+              <div className="cnt-kpi-val-row">
+                <span className="cnt-kpi-value">{stats.qualifiedAndConverted}</span>
+              </div>
+              <span className="cnt-kpi-label">Qualified &amp; Converted</span>
+            </div>
+          </div>
+
+          <div className="cnt-kpi-card">
+            <div className="cnt-kpi-icon-circle" style={{ background: '#F0F9FF', color: '#0048E8' }}>
+              <i className="bi bi-person-check-fill"></i>
+            </div>
+            <div className="cnt-kpi-info">
+              <div className="cnt-kpi-val-row">
+                <span className="cnt-kpi-value">{stats.assigned}</span>
+              </div>
+              <span className="cnt-kpi-label">Assigned Leads</span>
+            </div>
+          </div>
         </div>
 
-        {/* ALL LEADS TABLE CARD */}
-        <div
-          className="bg-white rounded-4 overflow-hidden"
-          style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}
-        >
-          {/* Top Bar */}
-          <div className="p-4 pb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <h5 className="fw-bold mb-0" style={{ color: '#0F172A' }}>
-              All Leads ({leads.length})
-            </h5>
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              <div className="input-group input-group-sm" style={{ width: 250 }}>
-                <span className="input-group-text bg-white border-end-0 text-muted rounded-start-3">
-                  <i className="bi bi-search"></i>
-                </span>
-                <input
-                  type="text"
-                  className="form-control border-start-0 rounded-end-3"
-                  placeholder="Search name, phone, email..."
-                  value={filters.search}
-                  onChange={e => setFilters({ ...filters, search: e.target.value })}
-                />
-              </div>
-              <button
-                type="button"
-                className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-inline-flex align-items-center gap-1"
-                style={{
-                  fontSize: 13.5,
-                  background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
-                  boxShadow: '0 4px 12px rgba(0, 102, 255, 0.25)'
-                }}
-                onClick={() => setShowAddModal(true)}
-              >
-                <i className="bi bi-plus-lg"></i>
-                <span>Add Lead</span>
-              </button>
+        {/* 3. Search & Filter Bar */}
+        <div className="cnt-search-card">
+          <div className="cnt-filter-form" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <div className="cnt-search-input-wrap" style={{ minWidth: 240, flex: '1 1 240px' }}>
+              <i className="bi bi-search text-muted"></i>
+              <input
+                type="text"
+                placeholder="Search name, phone, email..."
+                value={filters.search}
+                onChange={e => setFilters({ ...filters, search: e.target.value })}
+              />
             </div>
-          </div>
 
-          {/* Single-Row Scrollable Filter Bar (matches Screenshot 1) */}
-          <div className="px-4 pb-3 d-flex align-items-center gap-2" style={{ overflowX: 'auto' }}>
             <select
-              className="form-select form-select-sm flex-shrink-0"
-              style={{ width: 140 }}
+              className="cnt-select"
               value={filters.status}
               onChange={e => setFilters({ ...filters, status: e.target.value })}
             >
               <option value="all">All statuses</option>
               {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
+
             <select
-              className="form-select form-select-sm flex-shrink-0"
-              style={{ width: 135 }}
+              className="cnt-select"
               value={filters.source}
               onChange={e => setFilters({ ...filters, source: e.target.value })}
             >
               <option value="all">All sources</option>
               {sourceOptions.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
+
             <select
-              className="form-select form-select-sm flex-shrink-0"
-              style={{ width: 145 }}
+              className="cnt-select"
               value={filters.campaign}
               onChange={e => setFilters({ ...filters, campaign: e.target.value })}
             >
               <option value="all">All campaigns</option>
               {filterOptions.campaigns.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
+
             <select
-              className="form-select form-select-sm flex-shrink-0"
-              style={{ width: 140 }}
+              className="cnt-select"
               value={filters.assignedTo}
               onChange={e => setFilters({ ...filters, assignedTo: e.target.value })}
             >
@@ -328,50 +316,62 @@ export default function LeadManager() {
               <option value="unassigned">Unassigned</option>
               {filterOptions.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
+
             <select
-              className="form-select form-select-sm flex-shrink-0"
-              style={{ width: 130 }}
+              className="cnt-select"
               value={filters.state}
               onChange={e => setFilters({ ...filters, state: e.target.value })}
             >
               <option value="all">All states</option>
               {filterOptions.states.map(st => <option key={st} value={st}>{st}</option>)}
             </select>
+
             <select
-              className="form-select form-select-sm flex-shrink-0"
-              style={{ width: 135 }}
+              className="cnt-select"
               value={filters.district}
               onChange={e => setFilters({ ...filters, district: e.target.value })}
             >
               <option value="all">All districts</option>
               {filterOptions.districts.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
+
             <input
               type="date"
-              className="form-control form-control-sm flex-shrink-0"
-              style={{ width: 142 }}
+              className="cnt-select"
               value={filters.dateFrom}
               onChange={e => setFilters({ ...filters, dateFrom: e.target.value })}
               title="From date"
             />
+
             <input
               type="date"
-              className="form-control form-control-sm flex-shrink-0"
-              style={{ width: 142 }}
+              className="cnt-select"
               value={filters.dateTo}
               onChange={e => setFilters({ ...filters, dateTo: e.target.value })}
               title="To date"
             />
+
             {hasActiveFilters && (
               <button
                 type="button"
-                className="btn btn-sm btn-light border flex-shrink-0 text-muted"
+                className="cnt-hero-btn-outline"
+                style={{ padding: '7px 14px', fontSize: 13 }}
                 onClick={resetFilters}
-                title="Clear filters"
               >
-                <i className="bi bi-x-lg me-1"></i>Clear
+                <i className="bi bi-x-lg"></i>
+                <span>Clear</span>
               </button>
             )}
+          </div>
+        </div>
+
+        {/* 4. Leads Directory Table Card */}
+        <div className="cnt-table-card mb-4">
+          <div className="cnt-table-header-row">
+            <div>
+              <h5 className="cnt-table-title">All Leads ({leads.length})</h5>
+              <span className="cnt-table-subtext">Leads captured from WhatsApp, AI Agents, and Campaigns</span>
+            </div>
           </div>
 
           {/* Table */}
