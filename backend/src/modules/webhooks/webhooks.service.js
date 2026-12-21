@@ -621,6 +621,21 @@ export async function processWebhookPayload(payload) {
                 emitToTenant(matchedBusinessId, 'inbox:new_message', socketPayload);
                 emitToTenant(matchedBusinessId, 'inbox:conversation_updated', { conversation: socketPayload.conversation });
 
+                // Auto-capture Grey Lead if inbound message matches Lead Capture Keywords
+                if (textBody && msgType === 'text') {
+                  try {
+                    const { captureLeadByKeyword } = await import('../leads/leads.service.js');
+                    await captureLeadByKeyword({
+                      businessId: matchedBusinessId,
+                      phone: from,
+                      contactName: profileName || `${contactObj.first_name || ''} ${contactObj.last_name || ''}`.trim(),
+                      messageText: textBody
+                    });
+                  } catch (leadCapErr) {
+                    logger.warn(`[Webhook] Lead keyword capture notice: ${leadCapErr.message}`);
+                  }
+                }
+
                 // 4. Trigger Event-Driven Automation Engine (active session priority) or fallback to simple keyword auto-reply
                 let automationHandled = false;
                 try {

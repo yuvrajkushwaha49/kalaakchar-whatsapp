@@ -32,6 +32,7 @@ import AutomationBuilder from './pages/AutomationBuilder';
 import ProductDetails from './pages/ProductDetails';
 import LeadManager from './pages/LeadManager';
 import LeadDetails from './pages/LeadDetails';
+import LeadSettings from './pages/LeadSettings';
 import TeamManagement from './pages/TeamManagement';
 import Billing from './pages/Billing';
 import ActivityLogs from './pages/ActivityLogs';
@@ -240,6 +241,7 @@ export default function App() {
           }
         />
         <Route path="/leads" element={<LeadManager />} />
+        <Route path="/leads/settings" element={<LeadSettings />} />
         <Route path="/leads/:id" element={<LeadDetails />} />
         <Route
           path="/automations/:id"
@@ -313,6 +315,7 @@ export default function App() {
         <Route path="billing" element={<AdminBilling />} />
         <Route path="ai-support" element={<AdminAiSupport />} />
         <Route path="ai-agents" element={<AdminAiAgents />} />
+        <Route path="lead-settings" element={<LeadSettings isSuperAdminDefault />} />
         <Route path="logs" element={<AdminLogs />} />
         <Route path="meta" element={<AdminMeta />} />
         <Route path="meta-monitoring" element={<AdminMetaMonitoring />} />

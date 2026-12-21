@@ -203,6 +203,15 @@ export default function LeadManager() {
               </div>
               <button
                 type="button"
+                className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1"
+                style={{ fontSize: 13.5, color: '#0066FF', borderColor: '#BFDBFE' }}
+                onClick={() => navigate('/leads/settings')}
+              >
+                <i className="bi bi-sliders"></i>
+                <span>Lead Settings</span>
+              </button>
+              <button
+                type="button"
                 className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-inline-flex align-items-center gap-1"
                 style={{
                   fontSize: 13.5,

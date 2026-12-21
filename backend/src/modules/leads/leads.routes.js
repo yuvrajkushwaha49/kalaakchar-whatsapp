@@ -8,6 +8,68 @@ import * as leadsService from './leads.service.js';
 const router = Router();
 router.use(authenticate, requireTenant);
 
+function resolveConfigScope(req) {
+  const isSuper = req.user?.role === 'superadmin';
+  const scope = req.query?.scope || req.body?.scope;
+  const bizParam = req.query?.businessId ?? req.body?.businessId;
+  if (isSuper && scope === 'defaults') return 0;
+  if (isSuper && bizParam !== undefined && bizParam !== '') return Number(bizParam);
+  return req.businessId;
+}
+
+const configSchema = {
+  body: z.object({
+    config_type: z.enum(['status', 'source', 'keyword']),
+    name: z.string().min(1).max(120),
+    color: z.string().max(30).optional(),
+    sort_order: z.union([z.number(), z.string()]).optional().nullable(),
+    scope: z.string().optional(),
+    businessId: z.union([z.number(), z.string()]).optional().nullable()
+  })
+};
+
+router.get('/config', async (req, res, next) => {
+  try {
+    const scopeBiz = resolveConfigScope(req);
+    const data = await leadsService.getLeadConfigs(scopeBiz);
+    res.json({ success: true, data, scopeBusinessId: scopeBiz });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/config', validate(configSchema), async (req, res, next) => {
+  try {
+    const scopeBiz = resolveConfigScope(req);
+    const created = await leadsService.createLeadConfig(scopeBiz, req.body);
+    res.status(201).json({ success: true, data: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/config/:configId', async (req, res, next) => {
+  try {
+    const scopeBiz = resolveConfigScope(req);
+    const updated = await leadsService.updateLeadConfig(scopeBiz, req.params.configId, req.body || {});
+    if (!updated) return res.status(404).json({ success: false, message: 'Config item not found' });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/config/:configId', async (req, res, next) => {
+  try {
+    const scopeBiz = resolveConfigScope(req);
+    const result = await leadsService.deleteLeadConfig(scopeBiz, req.params.configId);
+    if (!result.found) return res.status(404).json({ success: false, message: 'Config item not found' });
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 const createLeadSchema = {
   body: z.object({
     name: z.string().max(150).optional(),
