@@ -97,26 +97,24 @@ export default function PushNotificationManager() {
     const iconUrl = `${window.location.origin}/logo.png`;
     const uniqueTag = tag || `maitri_${Date.now()}`;
 
-    // Prefer ServiceWorker showNotification (renders Windows Chrome toast with Close button)
+    // Only use ServiceWorker showNotification if SW is already active (never await .ready which can hang forever)
     try {
-      if ('serviceWorker' in navigator) {
-        const reg = swRegRef.current || (await navigator.serviceWorker.ready);
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, {
-            body: body || '',
-            icon: iconUrl,
-            tag: uniqueTag,
-            data: { url: link },
-            actions: [{ action: 'close', title: 'Close' }]
-          });
-          return;
-        }
+      const reg = swRegRef.current;
+      if (reg && reg.active && reg.showNotification) {
+        await reg.showNotification(title, {
+          body: body || '',
+          icon: iconUrl,
+          tag: uniqueTag,
+          data: { url: link },
+          actions: [{ action: 'close', title: 'Close' }]
+        });
+        return;
       }
     } catch (swErr) {
       console.warn('[PushNotification] SW showNotification fallback:', swErr?.message);
     }
 
-    // Fallback to direct Notification API
+    // Immediate native Chrome / Windows Desktop Notification
     try {
       const n = new Notification(title, {
         body: body || '',
