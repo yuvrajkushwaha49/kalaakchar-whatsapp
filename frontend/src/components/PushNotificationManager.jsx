@@ -34,15 +34,33 @@ export default function PushNotificationManager() {
   );
   const [toasts, setToasts] = useState([]);
 
-  // Register Service Worker for desktop notifications
+  // Register Service Worker & auto-prompt permission on first user interaction if 'default'
   useEffect(() => {
-    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
-    navigator.serviceWorker
-      .register('/sw.js')
-      .then((reg) => {
-        swRegRef.current = reg;
-      })
-      .catch(() => {});
+    if (typeof window === 'undefined') return;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((reg) => {
+          swRegRef.current = reg;
+        })
+        .catch(() => {});
+    }
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      const onFirstClick = () => {
+        if (Notification.permission === 'default') {
+          Notification.requestPermission()
+            .then((res) => {
+              setPermission(res);
+              if (res !== 'default') setPromptDismissed(true);
+            })
+            .catch(() => {});
+        }
+        window.removeEventListener('pointerdown', onFirstClick);
+      };
+      window.addEventListener('pointerdown', onFirstClick, { once: true });
+      return () => window.removeEventListener('pointerdown', onFirstClick);
+    }
   }, []);
 
   const requestBrowserPermission = async () => {
@@ -80,28 +98,24 @@ export default function PushNotificationManager() {
       icon: iconImg,
       badge: iconImg,
       tag: tag || `maitri_${Date.now()}`,
+      renotify: true,
       data: { url: link }
     };
 
     try {
+      // Native Chrome / Windows Desktop Toast directly
+      const n = new Notification(title, options);
+      n.onclick = () => {
+        window.focus();
+        if (link) navigate(link);
+        n.close();
+      };
+    } catch (_) {
+      // Fallback for mobile Chrome where ServiceWorker showNotification is required
       if (swRegRef.current && swRegRef.current.showNotification) {
-        swRegRef.current.showNotification(title, options).catch(() => {
-          const n = new Notification(title, options);
-          n.onclick = () => {
-            window.focus();
-            if (link) navigate(link);
-            n.close();
-          };
-        });
-      } else {
-        const n = new Notification(title, options);
-        n.onclick = () => {
-          window.focus();
-          if (link) navigate(link);
-          n.close();
-        };
+        swRegRef.current.showNotification(title, options).catch(() => {});
       }
-    } catch (_) {}
+    }
   };
 
   // Subscribe to global Socket.IO events for Messages and Notifications
