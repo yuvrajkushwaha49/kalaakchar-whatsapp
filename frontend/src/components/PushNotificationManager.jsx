@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getSocket, initSocket } from '../services/socket';
-import iconImg from '../assets/icon.png';
 
 function playNotificationChime() {
   try {
@@ -93,30 +92,70 @@ export default function PushNotificationManager() {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
 
-    const options = {
-      body: body || '',
-      icon: iconImg,
-      badge: iconImg,
-      tag: tag || `maitri_${Date.now()}`,
-      renotify: true,
-      data: { url: link }
-    };
+    const iconUrl = `${window.location.origin}/logo.png`;
 
     try {
-      // Native Chrome / Windows Desktop Toast directly
-      const n = new Notification(title, options);
+      // Native Chrome / Windows Desktop Toast directly (no non-standard options that can throw)
+      const n = new Notification(title, {
+        body: body || '',
+        icon: iconUrl,
+        tag: tag || `maitri_${Date.now()}`
+      });
       n.onclick = () => {
         window.focus();
         if (link) navigate(link);
         n.close();
       };
-    } catch (_) {
-      // Fallback for mobile Chrome where ServiceWorker showNotification is required
+    } catch (err) {
+      console.warn('[PushNotification] Direct Notification failed, trying SW:', err?.message);
       if (swRegRef.current && swRegRef.current.showNotification) {
-        swRegRef.current.showNotification(title, options).catch(() => {});
+        swRegRef.current
+          .showNotification(title, {
+            body: body || '',
+            icon: iconUrl,
+            tag: tag || `maitri_${Date.now()}`,
+            data: { url: link },
+            actions: [{ action: 'close', title: 'Close' }]
+          })
+          .catch(() => {});
       }
     }
   };
+
+  // Allow 1-click "Test Desktop Push" from the Header Bell dropdown
+  useEffect(() => {
+    const onTest = async () => {
+      if (typeof window === 'undefined' || !('Notification' in window)) {
+        addToast({ title: 'Not Supported', body: 'This browser does not support Desktop Notifications.', accent: '#EF4444' });
+        return;
+      }
+      let perm = Notification.permission;
+      if (perm === 'default') {
+        perm = await Notification.requestPermission();
+        setPermission(perm);
+        setPromptDismissed(true);
+      }
+      if (perm === 'denied') {
+        addToast({
+          title: 'Notifications Blocked in Browser',
+          body: 'Click the lock/settings icon left of the URL bar and set Notifications to Allow.',
+          accent: '#EF4444'
+        });
+        return;
+      }
+      if (perm === 'granted') {
+        playNotificationChime();
+        showPush({
+          title: 'Maitri AI — Desktop Push Active',
+          body: 'New WhatsApp messages & alerts will pop up here!',
+          link: '/inbox',
+          tag: `maitri_test_${Date.now()}`
+        });
+      }
+    };
+    window.addEventListener('maitri:test_desktop_push', onTest);
+    return () => window.removeEventListener('maitri:test_desktop_push', onTest);
+  }, []);
 
   // Subscribe to global Socket.IO events for Messages and Notifications
   useEffect(() => {

@@ -270,6 +270,15 @@ export default function AiwavoHeader({
                   )}
                 </div>
                 <div className="aiwavo-notif-header-actions">
+                  <button
+                    type="button"
+                    className="aiwavo-notif-action-btn"
+                    onClick={() => window.dispatchEvent(new CustomEvent('maitri:test_desktop_push'))}
+                    title="Enable or Test Windows/Chrome Desktop Push Notification"
+                  >
+                    <i className="bi bi-broadcast"></i>
+                    <span>Desktop Push</span>
+                  </button>
                   {unreadCount > 0 && (
                     <button
                       type="button"
