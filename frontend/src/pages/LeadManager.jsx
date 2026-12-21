@@ -269,8 +269,11 @@ export default function LeadManager() {
 
         {/* 3. Search & Filter Bar */}
         <div className="cnt-search-card">
-          <div className="cnt-filter-form" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div className="cnt-search-input-wrap" style={{ minWidth: 240, flex: '1 1 240px' }}>
+          <div
+            className="cnt-filter-form"
+            style={{ display: 'flex', flexWrap: 'nowrap', overflowX: 'auto', gap: 10, paddingBottom: 6, alignItems: 'center' }}
+          >
+            <div className="cnt-search-input-wrap" style={{ minWidth: 230, flexShrink: 0 }}>
               <i className="bi bi-search text-muted"></i>
               <input
                 type="text"
@@ -281,7 +284,8 @@ export default function LeadManager() {
             </div>
 
             <select
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 135 }}
               value={filters.status}
               onChange={e => setFilters({ ...filters, status: e.target.value })}
             >
@@ -290,7 +294,8 @@ export default function LeadManager() {
             </select>
 
             <select
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 130 }}
               value={filters.source}
               onChange={e => setFilters({ ...filters, source: e.target.value })}
             >
@@ -299,7 +304,8 @@ export default function LeadManager() {
             </select>
 
             <select
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 140 }}
               value={filters.campaign}
               onChange={e => setFilters({ ...filters, campaign: e.target.value })}
             >
@@ -308,7 +314,8 @@ export default function LeadManager() {
             </select>
 
             <select
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 135 }}
               value={filters.assignedTo}
               onChange={e => setFilters({ ...filters, assignedTo: e.target.value })}
             >
@@ -318,7 +325,8 @@ export default function LeadManager() {
             </select>
 
             <select
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 125 }}
               value={filters.state}
               onChange={e => setFilters({ ...filters, state: e.target.value })}
             >
@@ -327,7 +335,8 @@ export default function LeadManager() {
             </select>
 
             <select
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 130 }}
               value={filters.district}
               onChange={e => setFilters({ ...filters, district: e.target.value })}
             >
@@ -337,7 +346,8 @@ export default function LeadManager() {
 
             <input
               type="date"
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 142 }}
               value={filters.dateFrom}
               onChange={e => setFilters({ ...filters, dateFrom: e.target.value })}
               title="From date"
@@ -345,7 +355,8 @@ export default function LeadManager() {
 
             <input
               type="date"
-              className="cnt-select"
+              className="cnt-select flex-shrink-0"
+              style={{ minWidth: 142 }}
               value={filters.dateTo}
               onChange={e => setFilters({ ...filters, dateTo: e.target.value })}
               title="To date"
@@ -354,7 +365,7 @@ export default function LeadManager() {
             {hasActiveFilters && (
               <button
                 type="button"
-                className="cnt-hero-btn-outline"
+                className="cnt-hero-btn-outline flex-shrink-0"
                 style={{ padding: '7px 14px', fontSize: 13 }}
                 onClick={resetFilters}
               >
