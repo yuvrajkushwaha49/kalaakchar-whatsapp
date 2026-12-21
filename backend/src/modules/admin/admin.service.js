@@ -4,6 +4,29 @@ import bcrypt from 'bcryptjs';
 import { signAccessToken } from '../../utils/jwt.js';
 import * as authService from '../auth/auth.service.js';
 
+let allowedModulesColReady = false;
+export async function ensureAllowedModulesColumn() {
+  if (allowedModulesColReady || isUsingFallback()) return;
+  try {
+    const cols = await executeQuery("SHOW COLUMNS FROM businesses LIKE 'allowed_modules'");
+    if (!cols || cols.length === 0) {
+      await executeQuery('ALTER TABLE businesses ADD COLUMN allowed_modules TEXT NULL');
+    }
+    allowedModulesColReady = true;
+  } catch (_) {}
+}
+
+function parseAllowedModules(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function buildRealRevenueAnalytics(transactions = [], currentMRR = 0) {
   const now = new Date();
   const buckets = [];
@@ -711,6 +734,7 @@ export async function getBusinessDetail(businessId) {
     business: {
       ...biz,
       allowed_phone_numbers: allowed,
+      allowed_modules: parseAllowedModules(biz.allowed_modules),
       max_whatsapp_numbers: biz.max_whatsapp_numbers ?? null,
       enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? true : Boolean(Number(biz.enforce_number_matrix)),
       allow_whatsapp_connect: biz.allow_whatsapp_connect === undefined || biz.allow_whatsapp_connect === null ? true : Boolean(Number(biz.allow_whatsapp_connect)),
@@ -733,7 +757,8 @@ export async function getBusinessDetail(businessId) {
 /**
  * Super Admin: Update Business Governance Settings (name, timezone, status, allowed numbers)
  */
-export async function updateBusinessGovernance(businessId, { name, timezone, status, allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix, allow_whatsapp_connect, allow_multi_app_scan }) {
+export async function updateBusinessGovernance(businessId, { name, timezone, status, allowed_phone_numbers, max_whatsapp_numbers, enforce_number_matrix, allow_whatsapp_connect, allow_multi_app_scan, allowed_modules }) {
+  await ensureAllowedModulesColumn();
   const bId = Number(businessId);
   if (isUsingFallback()) {
     const store = getMemoryStore();
@@ -786,6 +811,10 @@ export async function updateBusinessGovernance(businessId, { name, timezone, sta
   if (allow_multi_app_scan !== undefined) {
     updates.push('allow_multi_app_scan = ?');
     params.push(allow_multi_app_scan ? 1 : 0);
+  }
+  if (allowed_modules !== undefined) {
+    updates.push('allowed_modules = ?');
+    params.push(Array.isArray(allowed_modules) ? JSON.stringify(allowed_modules) : null);
   }
 
   if (updates.length > 0) {

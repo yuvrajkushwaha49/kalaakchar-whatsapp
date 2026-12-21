@@ -4,6 +4,21 @@ import { decodeId } from '../../utils/idHash';
 import { formatMessagingTier } from '../../utils/whatsappFormat';
 import api from '../../services/api';
 
+const PLATFORM_MODULES = [
+  { key: 'inbox', label: 'WhatsApp Inbox', icon: 'bi-chat-dots' },
+  { key: 'whatsapp', label: 'Connected Numbers & Profile', icon: 'bi-whatsapp' },
+  { key: 'templates', label: 'Templates', icon: 'bi-file-earmark-text' },
+  { key: 'automations', label: 'Automations & Products', icon: 'bi-diagram-3' },
+  { key: 'auto_replies', label: 'Auto-Replies & Bot', icon: 'bi-robot' },
+  { key: 'ai_assistant', label: 'AI Copywriter', icon: 'bi-stars' },
+  { key: 'ai_agents', label: 'AI Agent Builder', icon: 'bi-shield-lock' },
+  { key: 'leads', label: 'Lead Manager', icon: 'bi-person-lines-fill' },
+  { key: 'contacts', label: 'Contacts & Groups', icon: 'bi-people' },
+  { key: 'campaigns', label: 'Campaigns & Broadcast', icon: 'bi-send' },
+  { key: 'analytics', label: 'Analytics & Logs', icon: 'bi-bar-chart' },
+  { key: 'team', label: 'Team & Billing', icon: 'bi-credit-card' }
+];
+
 export default function AdminBusinessDetail() {
   const { id: rawId } = useParams();
   const id = decodeId(rawId);
@@ -42,6 +57,10 @@ export default function AdminBusinessDetail() {
   const [allowMultiAppScan, setAllowMultiAppScan] = useState(true);
   const [savingNumberPolicy, setSavingNumberPolicy] = useState(false);
 
+  // Module Allotment Matrix
+  const [allowedModules, setAllowedModules] = useState(null); // null = all enabled
+  const [savingModules, setSavingModules] = useState(false);
+
   const fetchTenantDetail = async () => {
     try {
       setLoading(true);
@@ -63,6 +82,7 @@ export default function AdminBusinessDetail() {
         setEnforceMatrix(b.enforce_number_matrix === undefined || b.enforce_number_matrix === null ? true : Boolean(b.enforce_number_matrix));
         setAllowConnect(b.allow_whatsapp_connect === undefined || b.allow_whatsapp_connect === null ? true : Boolean(b.allow_whatsapp_connect));
         setAllowMultiAppScan(b.allow_multi_app_scan === undefined || b.allow_multi_app_scan === null ? true : Boolean(b.allow_multi_app_scan));
+        setAllowedModules(Array.isArray(b.allowed_modules) ? b.allowed_modules : null);
       }
       if (resPlans.data?.success) {
         setPlans(resPlans.data.data);
@@ -85,6 +105,39 @@ export default function AdminBusinessDetail() {
   }, [id]);
 
   // Governance Actions
+  const effectiveModules = allowedModules === null ? PLATFORM_MODULES.map(m => m.key) : allowedModules;
+
+  const handleToggleModule = (modKey) => {
+    const base = allowedModules === null ? PLATFORM_MODULES.map(m => m.key) : [...allowedModules];
+    const next = base.includes(modKey) ? base.filter(k => k !== modKey) : [...base, modKey];
+    setAllowedModules(next);
+  };
+
+  const handleSaveModules = async (overrideList = undefined) => {
+    try {
+      setSavingModules(true);
+      const payloadList = overrideList !== undefined ? overrideList : allowedModules;
+      const res = await api.patch(`/admin/businesses/${id}`, {
+        allowed_modules: payloadList
+      });
+      if (res.data?.success) {
+        setData(res.data.data);
+        const savedMods = res.data.data?.business?.allowed_modules;
+        setAllowedModules(Array.isArray(savedMods) ? savedMods : null);
+        setFeedback({
+          type: 'success',
+          text: payloadList === null
+            ? 'All platform modules enabled for this business!'
+            : `Module allotment saved (${payloadList.length} module(s) active).`
+        });
+      }
+    } catch (err) {
+      setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to save module allotment.' });
+    } finally {
+      setSavingModules(false);
+    }
+  };
+
   const handleToggleStatus = async () => {
     if (!data?.business) return;
     const current = data.business.status;
@@ -805,6 +858,68 @@ export default function AdminBusinessDetail() {
                     </button>
                   )}
                 </form>
+              </div>
+
+              {/* Module Allotment Matrix */}
+              <div className="p-3 bg-light rounded-3 border mt-3">
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div>
+                    <div className="fw-bold text-dark small">Module Allotment Matrix</div>
+                    <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                      Control which modules this business &amp; its users can access ({effectiveModules.length} / {PLATFORM_MODULES.length} active).
+                    </div>
+                  </div>
+                  <div className="d-flex gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary btn-sm"
+                      disabled={savingModules}
+                      onClick={() => {
+                        setAllowedModules(null);
+                        handleSaveModules(null);
+                      }}
+                    >
+                      Enable All
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={savingModules}
+                      onClick={() => handleSaveModules()}
+                    >
+                      {savingModules ? 'Saving...' : 'Save Modules'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="row g-2">
+                  {PLATFORM_MODULES.map((mod) => {
+                    const checked = effectiveModules.includes(mod.key);
+                    return (
+                      <div key={mod.key} className="col-md-6 col-xl-4">
+                        <label
+                          className="d-flex align-items-center justify-content-between gap-2 p-2 px-3 bg-white rounded-3 border m-0"
+                          style={{ cursor: 'pointer', borderColor: checked ? '#93C5FD' : '#E2E8F0' }}
+                        >
+                          <div className="d-flex align-items-center gap-2 min-w-0">
+                            <i className={`bi ${mod.icon} ${checked ? 'text-primary' : 'text-muted'}`}></i>
+                            <span className="small fw-semibold text-dark text-truncate">{mod.label}</span>
+                          </div>
+                          <div className="form-check form-switch m-0">
+                            <input
+                              type="checkbox"
+                              className="form-check-input m-0"
+                              style={{ cursor: 'pointer' }}
+                              checked={checked}
+                              disabled={savingModules}
+                              onChange={() => handleToggleModule(mod.key)}
+                            />
+                          </div>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Pre-Approved / Allowed Numbers (Number Matrix) */}

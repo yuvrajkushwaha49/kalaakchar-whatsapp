@@ -7,8 +7,10 @@ import iconImg from '../assets/icon.png';
 import logoImg from '../assets/logo.png';
 
 export default function Sidebar({ isOpen, onClose, onToggle }) {
-  const { user, isSuperAdmin } = useAuth();
+  const { user, business, isSuperAdmin } = useAuth();
   const location = useLocation();
+  const isImpersonating = typeof window !== 'undefined' && localStorage.getItem('cf_impersonating') === 'true';
+  const allottedModules = Array.isArray(business?.allowed_modules) ? business.allowed_modules : null;
 
   const userRole = user?.role || 'owner';
   const isMarketer = userRole === 'marketer';
@@ -87,9 +89,9 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
     {
       heading: 'WHATSAPP',
       items: [
-        { to: '/whatsapp', icon: 'bi-telephone', name: 'Connected Numbers', shortName: 'Numbers', roles: ['owner', 'admin', 'marketer'] },
-        { to: '/settings', icon: 'bi-person-vcard', name: 'Business Profile', shortName: 'Profile', roles: ['owner', 'admin'] },
-        { to: '/templates', icon: 'bi-file-earmark-text', name: 'Templates', shortName: 'Templates', roles: ['owner', 'admin', 'marketer'] }
+        { to: '/whatsapp', icon: 'bi-telephone', name: 'Connected Numbers', shortName: 'Numbers', moduleKey: 'whatsapp', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/settings', icon: 'bi-person-vcard', name: 'Business Profile', shortName: 'Profile', moduleKey: 'whatsapp', roles: ['owner', 'admin'] },
+        { to: '/templates', icon: 'bi-file-earmark-text', name: 'Templates', shortName: 'Templates', moduleKey: 'templates', roles: ['owner', 'admin', 'marketer'] }
       ]
     },
     {
@@ -100,6 +102,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
           icon: 'bi-chat-dots',
           name: 'Inbox',
           shortName: 'Inbox',
+          moduleKey: 'inbox',
           badge: unreadCount > 0 ? (unreadCount > 99 ? '99+' : String(unreadCount)) : null
         }
       ]
@@ -107,44 +110,48 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
     {
       heading: 'AUTOMATION',
       items: [
-        { to: '/automations', icon: 'bi-diagram-3', name: 'Automations', shortName: 'Flows', roles: ['owner', 'admin', 'marketer'], exact: true },
-        { to: '/automations/products', icon: 'bi-box-seam', name: 'Product Library', shortName: 'Products', roles: ['owner', 'admin', 'marketer'] },
-        { to: '/auto-replies', icon: 'bi-robot', name: 'Auto-Replies & Bot', shortName: 'Bots', roles: ['owner', 'admin', 'marketer'] },
-        { to: '/ai-assistant', icon: 'bi-stars', name: 'AI Copywriter', shortName: 'AI', roles: ['owner', 'admin', 'marketer'] },
-        { to: '/ai-agents', icon: 'bi-shield-lock', name: 'AI Agent Builder', shortName: 'Agents', roles: ['owner', 'admin', 'marketer'] }
+        { to: '/automations', icon: 'bi-diagram-3', name: 'Automations', shortName: 'Flows', moduleKey: 'automations', roles: ['owner', 'admin', 'marketer'], exact: true },
+        { to: '/automations/products', icon: 'bi-box-seam', name: 'Product Library', shortName: 'Products', moduleKey: 'automations', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/auto-replies', icon: 'bi-robot', name: 'Auto-Replies & Bot', shortName: 'Bots', moduleKey: 'auto_replies', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/ai-assistant', icon: 'bi-stars', name: 'AI Copywriter', shortName: 'AI', moduleKey: 'ai_assistant', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/ai-agents', icon: 'bi-shield-lock', name: 'AI Agent Builder', shortName: 'Agents', moduleKey: 'ai_agents', roles: ['owner', 'admin', 'marketer'] }
       ]
     },
     {
       heading: 'CONTACTS',
       items: [
-        { to: '/leads', icon: 'bi-person-lines-fill', name: 'Lead Manager', shortName: 'Leads' },
-        { to: '/contacts', icon: 'bi-person', name: 'All Contacts', shortName: 'Contacts', exact: true },
-        { to: '/imports', icon: 'bi-upload', name: 'Import CSV', shortName: 'Import', roles: ['owner', 'admin', 'marketer'] },
-        { to: '/contacts/groups', icon: 'bi-people', name: 'Contact Groups', shortName: 'Groups', roles: ['owner', 'admin', 'marketer'] }
+        { to: '/leads', icon: 'bi-person-lines-fill', name: 'Lead Manager', shortName: 'Leads', moduleKey: 'leads' },
+        { to: '/contacts', icon: 'bi-person', name: 'All Contacts', shortName: 'Contacts', moduleKey: 'contacts', exact: true },
+        { to: '/imports', icon: 'bi-upload', name: 'Import CSV', shortName: 'Import', moduleKey: 'contacts', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/contacts/groups', icon: 'bi-people', name: 'Contact Groups', shortName: 'Groups', moduleKey: 'contacts', roles: ['owner', 'admin', 'marketer'] }
       ]
     },
     {
       heading: 'ENGAGEMENT',
       items: [
-        { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', roles: ['owner', 'admin', 'marketer'], exact: true },
-        { to: '/campaigns/create', icon: 'bi-megaphone', name: 'Broadcast', shortName: 'Broadcast', roles: ['owner', 'admin', 'marketer'] },
-        { to: '/activity-logs', icon: 'bi-clock-history', name: 'Activity Logs', shortName: 'Logs', roles: ['owner', 'admin'] }
+        { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'], exact: true },
+        { to: '/campaigns/create', icon: 'bi-megaphone', name: 'Broadcast', shortName: 'Broadcast', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/activity-logs', icon: 'bi-clock-history', name: 'Activity Logs', shortName: 'Logs', moduleKey: 'analytics', roles: ['owner', 'admin'] }
       ]
     },
     {
       heading: 'TEAM & BILLING',
       items: [
-        { to: '/team', icon: 'bi-person-badge', name: 'Team & Users', shortName: 'Team', roles: ['owner', 'admin'] },
-        { to: '/billing', icon: 'bi-credit-card', name: 'Billing & Plans', shortName: 'Billing', roles: ['owner', 'admin'] }
+        { to: '/team', icon: 'bi-person-badge', name: 'Team & Users', shortName: 'Team', moduleKey: 'team', roles: ['owner', 'admin'] },
+        { to: '/billing', icon: 'bi-credit-card', name: 'Billing & Plans', shortName: 'Billing', moduleKey: 'team', roles: ['owner', 'admin'] }
       ]
     }
   ];
 
-  // RBAC Menu Filtering per group
+  // RBAC + Module Allotment Menu Filtering per group
   const visibleGroups = menuGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
+        // Module allotment check (unless SuperAdmin is not impersonating)
+        if (allottedModules && item.moduleKey && (!(isSuperAdmin && isSuperAdmin()) || isImpersonating)) {
+          if (!allottedModules.includes(item.moduleKey)) return false;
+        }
         if (isSuperAdmin && isSuperAdmin()) return true;
         if (!item.roles) {
           if (isAgent) {

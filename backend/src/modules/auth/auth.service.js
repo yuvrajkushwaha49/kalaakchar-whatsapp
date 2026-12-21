@@ -110,8 +110,14 @@ export async function login({ email, password }) {
 
   let business = null;
   if (user.business_id) {
-    const businesses = await executeQuery('SELECT id, name, slug, timezone, status FROM businesses WHERE id = ? LIMIT 1', [user.business_id]);
+    const businesses = await executeQuery('SELECT * FROM businesses WHERE id = ? LIMIT 1', [user.business_id]);
     business = businesses[0] || null;
+    if (business && typeof business.allowed_modules === 'string') {
+      try { business.allowed_modules = JSON.parse(business.allowed_modules); } catch { business.allowed_modules = null; }
+    }
+    if (business && typeof business.allowed_modules === 'string') {
+      try { business.allowed_modules = JSON.parse(business.allowed_modules); } catch { business.allowed_modules = null; }
+    }
   }
 
   const token = signAccessToken({ userId: user.id, businessId: user.business_id, role: user.role });
@@ -149,6 +155,9 @@ export async function getCurrentUser(userId) {
   if (user.business_id) {
     const businesses = await executeQuery('SELECT * FROM businesses WHERE id = ? LIMIT 1', [user.business_id]);
     business = businesses[0] || null;
+    if (business && typeof business.allowed_modules === 'string') {
+      try { business.allowed_modules = JSON.parse(business.allowed_modules); } catch { business.allowed_modules = null; }
+    }
 
     const subs = await executeQuery(`
       SELECT s.*, p.name as plan_name, p.slug as plan_slug, p.max_contacts, p.max_campaigns_per_month, p.max_messages_per_month, p.features
