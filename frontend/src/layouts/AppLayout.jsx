@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import FloatingLiveProgress from '../components/FloatingLiveProgress';
 import AIChatWidget from '../components/chatbot/AIChatWidget';
+import PushNotificationManager from '../components/PushNotificationManager';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(() => {
@@ -61,6 +62,9 @@ export default function AppLayout() {
     <div className={`app-wrapper ${sidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
       {/* Global Real-time Floating Live Progress Bar (Campaign & Import) */}
       <FloatingLiveProgress />
+
+      {/* Global Real-time Browser & In-App Push Notifications */}
+      <PushNotificationManager />
 
       {/* Reusable WhatsApp SaaS AI Support Chatbot Widget */}
       <AIChatWidget />

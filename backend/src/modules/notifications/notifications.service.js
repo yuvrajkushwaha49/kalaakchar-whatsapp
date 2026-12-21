@@ -1,4 +1,5 @@
 import { executeQuery, isUsingFallback, getMemoryStore } from '../../database/db.js';
+import { emitToTenant } from '../../socket.js';
 
 /**
  * Get all notifications for a business / user
@@ -191,7 +192,7 @@ export async function createNotification({
        VALUES (?, ?, ?, ?, ?, FALSE, ?, UTC_TIMESTAMP())`,
       [businessId, userId, title, message, type, link]
     );
-    return {
+    const created = {
       id: result.insertId,
       business_id: businessId,
       user_id: userId,
@@ -202,6 +203,12 @@ export async function createNotification({
       link,
       created_at: now.toISOString()
     };
+    if (businessId) {
+      try {
+        emitToTenant(businessId, 'notification:new', { notification: created });
+      } catch (_) {}
+    }
+    return created;
   } catch (err) {
     console.error('Error creating notification in MySQL:', err.message);
     return null;

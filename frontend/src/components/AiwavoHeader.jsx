@@ -58,11 +58,16 @@ export default function AiwavoHeader({
     }
   }, []);
 
-  // Initial fetch and periodic polling (every 45s)
+  // Initial fetch, periodic polling (every 45s), and real-time socket update trigger
   useEffect(() => {
     fetchNotifications();
+    const onUpdated = () => fetchNotifications();
+    window.addEventListener('notifications:updated', onUpdated);
     const interval = setInterval(fetchNotifications, 45000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('notifications:updated', onUpdated);
+    };
   }, [fetchNotifications]);
 
   // Handle outside clicks for Profile and Notifications dropdowns

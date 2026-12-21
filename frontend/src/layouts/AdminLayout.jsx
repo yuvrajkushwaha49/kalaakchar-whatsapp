@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
 import AIChatWidget from '../components/chatbot/AIChatWidget';
+import PushNotificationManager from '../components/PushNotificationManager';
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(() => {
@@ -35,6 +36,8 @@ export default function AdminLayout() {
 
   return (
     <div className={`app-wrapper ${sidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
+      <PushNotificationManager />
+
       {/* Reusable WhatsApp SaaS AI Support Chatbot Widget */}
       <AIChatWidget />
 
