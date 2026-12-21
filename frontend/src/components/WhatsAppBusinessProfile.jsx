@@ -43,6 +43,8 @@ function formatSyncTimestamp(value) {
 export default function WhatsAppBusinessProfile({ businessName = '' }) {
   const fileInputRef = useRef(null);
 
+  const [accounts, setAccounts] = useState([]);
+  const [selectedAccountId, setSelectedAccountId] = useState('');
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -95,27 +97,50 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
 
   useEffect(() => {
     let mounted = true;
-    const loadProfile = async () => {
+    const initAccounts = async () => {
       try {
-        setLoading(true);
-        const res = await api.get('/whatsapp/business-profile');
-        if (mounted && res.data?.success && res.data?.data) {
-          applyProfileData(res.data.data);
+        const res = await api.get('/whatsapp/accounts');
+        const list = res.data?.data || [];
+        if (!mounted) return;
+        setAccounts(list);
+        if (list.length > 0) {
+          const primary = list.find(a => a.is_primary) || list[0];
+          setSelectedAccountId(String(primary.id));
+        } else {
+          // Fallback load if no account list returned
+          loadProfile('');
         }
-      } catch (err) {
-        if (mounted) {
-          setAlert({
-            type: 'danger',
-            text: err.response?.data?.error?.message || 'Failed to load WhatsApp Business Profile.'
-          });
-        }
-      } finally {
-        if (mounted) setLoading(false);
+      } catch {
+        if (mounted) loadProfile('');
       }
     };
-    loadProfile();
+    initAccounts();
     return () => { mounted = false; };
   }, []);
+
+  const loadProfile = async (accId) => {
+    try {
+      setLoading(true);
+      const qs = accId ? `?accountId=${encodeURIComponent(accId)}` : '';
+      const res = await api.get(`/whatsapp/business-profile${qs}`);
+      if (res.data?.success && res.data?.data) {
+        applyProfileData(res.data.data);
+      }
+    } catch (err) {
+      setAlert({
+        type: 'danger',
+        text: err.response?.data?.error?.message || 'Failed to load WhatsApp Business Profile.'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedAccountId) {
+      loadProfile(selectedAccountId);
+    }
+  }, [selectedAccountId]);
 
   const showToast = (type, text) => {
     setAlert({ type, text });
@@ -127,7 +152,9 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
   const handleSync = async () => {
     try {
       setSyncing(true);
-      const res = await api.post('/whatsapp/business-profile/sync');
+      const res = await api.post('/whatsapp/business-profile/sync', {
+        accountId: selectedAccountId ? Number(selectedAccountId) : undefined
+      });
       if (res.data?.success && res.data?.data) {
         applyProfileData(res.data.data);
         showToast('success', 'WhatsApp Business Profile synced with Meta.');
@@ -173,6 +200,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
       setSaving(true);
       const cleanWebsites = form.websites.map((w) => w.trim()).filter(Boolean);
       const res = await api.put('/whatsapp/business-profile', {
+        accountId: selectedAccountId ? Number(selectedAccountId) : undefined,
         description: form.description,
         address: form.address,
         email: form.email,
@@ -205,6 +233,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
       setUploadingPic(true);
       const fd = new FormData();
       fd.append('file', file);
+      if (selectedAccountId) fd.append('accountId', selectedAccountId);
       const res = await api.post('/whatsapp/business-profile/picture', fd, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
@@ -222,7 +251,8 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
   const handleRemovePicture = async () => {
     try {
       setUploadingPic(true);
-      const res = await api.delete('/whatsapp/business-profile/picture');
+      const qs = selectedAccountId ? `?accountId=${encodeURIComponent(selectedAccountId)}` : '';
+      const res = await api.delete(`/whatsapp/business-profile/picture${qs}`);
       if (res.data?.success && res.data?.data) {
         applyProfileData(res.data.data);
         showToast('success', 'Profile picture removed.');
@@ -244,20 +274,42 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
       )}
 
       {/* Top Header Bar */}
-      <div className="wbp-header-card">
+      <div className="wbp-header-card" style={{ flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h2 className="wbp-title">WhatsApp Business Profile</h2>
           <p className="wbp-subtitle">{formatSyncTimestamp(metaInfo.lastSyncedAt)}</p>
         </div>
-        <button
-          type="button"
-          className="wbp-sync-btn"
-          onClick={handleSync}
-          disabled={syncing || loading}
-        >
-          <i className={`bi bi-arrow-clockwise ${syncing ? 'wbp-spin' : ''}`}></i>
-          <span>{syncing ? 'Syncing...' : 'Sync with WhatsApp'}</span>
-        </button>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          {accounts.length > 0 && (
+            <div className="d-flex align-items-center gap-2">
+              <span className="small fw-semibold text-muted d-none d-md-inline">
+                <i className="bi bi-whatsapp text-success me-1"></i>Account:
+              </span>
+              <select
+                className="form-select form-select-sm"
+                style={{ minWidth: 230, borderRadius: 10 }}
+                value={selectedAccountId}
+                onChange={e => setSelectedAccountId(e.target.value)}
+                disabled={loading || syncing || saving}
+              >
+                {accounts.map(acc => (
+                  <option key={acc.id} value={String(acc.id)}>
+                    {acc.verified_name || acc.display_name || 'WhatsApp'} ({acc.phone_number}){acc.is_primary ? ' • Primary' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <button
+            type="button"
+            className="wbp-sync-btn"
+            onClick={handleSync}
+            disabled={syncing || loading}
+          >
+            <i className={`bi bi-arrow-clockwise ${syncing ? 'wbp-spin' : ''}`}></i>
+            <span>{syncing ? 'Syncing...' : 'Sync with WhatsApp'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Two-Column Grid */}
