@@ -21,7 +21,9 @@ self.addEventListener('push', function (event) {
       body: data.body || '',
       icon: '/logo.png',
       badge: '/logo.png',
-      tag: data.tag || 'maitri_push',
+      tag: data.tag || ('maitri_push_' + Date.now()),
+      renotify: true,
+      silent: false,
       data: { url: data.url || '/inbox' },
       actions: [{ action: 'close', title: 'Close' }]
     })

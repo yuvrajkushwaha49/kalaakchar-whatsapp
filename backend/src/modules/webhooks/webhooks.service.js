@@ -630,7 +630,7 @@ export async function processWebhookPayload(payload) {
                     title: `WhatsApp: ${senderTitle}`,
                     body: msgPreview,
                     url: '/inbox',
-                    tag: `wa_msg_${conversationId}`
+                    tag: `wa_msg_${conversationId}_${newMsgId || Date.now()}`
                   }).catch(() => {});
                 } catch (_) {}
 

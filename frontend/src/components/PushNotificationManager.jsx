@@ -259,7 +259,7 @@ export default function PushNotificationManager() {
         title: `WhatsApp: ${senderName}`,
         body: bodyText,
         link: '/inbox',
-        tag: `wa_msg_${conv.id || msg.id || Date.now()}`
+        tag: `wa_msg_${conv.id || 'c'}_${msg.id || Date.now()}`
       });
     };
 
