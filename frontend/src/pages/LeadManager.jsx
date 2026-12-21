@@ -13,6 +13,7 @@ export default function LeadManager() {
   const [leads, setLeads] = useState([]);
   const [stats, setStats] = useState({ total: 0, newAndCallback: 0, qualifiedAndConverted: 0, assigned: 0 });
   const [filterOptions, setFilterOptions] = useState({ campaigns: [], states: [], districts: [], agents: [] });
+  const [leadConfig, setLeadConfig] = useState({ statuses: [], sources: [] });
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
@@ -47,6 +48,12 @@ export default function LeadManager() {
     gst_number: '',
     notes: ''
   });
+
+  useEffect(() => {
+    api.get('/leads/config').then(res => {
+      if (res.data?.data) setLeadConfig(res.data.data);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     loadLeads();
@@ -113,13 +120,32 @@ export default function LeadManager() {
     }
   }
 
+  const statusOptions = leadConfig.statuses?.length > 0 ? leadConfig.statuses.map(s => s.name) : STATUS_OPTIONS;
+  const sourceOptions = leadConfig.sources?.length > 0 ? leadConfig.sources.map(s => s.name) : SOURCE_OPTIONS;
+
   const statusBadgeStyle = (st) => {
+    const cfg = leadConfig.statuses?.find(s => s.name === st);
+    if (cfg?.color) return { background: cfg.color, color: '#FFFFFF' };
     if (st === 'New Lead') return { background: '#2563EB', color: '#FFFFFF' };
-    if (st === 'Callback Requested') return { background: '#FFFBEB', color: '#D97706', border: '1px solid #FDE68A' };
-    if (st === 'Qualified' || st === 'Converted') return { background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' };
-    if (st === 'Lost') return { background: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA' };
-    return { background: '#EFF6FF', color: '#0066FF', border: '1px solid #BFDBFE' };
+    if (st === 'Callback Requested') return { background: '#F97316', color: '#FFFFFF' };
+    if (st === 'Qualified' || st === 'Converted') return { background: '#10B981', color: '#FFFFFF' };
+    if (st === 'Lost' || st === 'Not Interested') return { background: '#EF4444', color: '#FFFFFF' };
+    return { background: '#0066FF', color: '#FFFFFF' };
   };
+
+  const hasActiveFilters = Object.entries(filters).some(([k, v]) => (k === 'search' ? Boolean(v) : v && v !== 'all'));
+
+  const resetFilters = () => setFilters({
+    search: '',
+    status: 'all',
+    source: 'all',
+    campaign: 'all',
+    assignedTo: 'all',
+    state: 'all',
+    district: 'all',
+    dateFrom: '',
+    dateTo: ''
+  });
 
   const formatCreated = (dt) => {
     if (!dt) return '—';
@@ -143,6 +169,52 @@ export default function LeadManager() {
       />
 
       <div className="p-4" style={{ maxWidth: 1440, margin: '0 auto' }}>
+        {/* Clean Page Header */}
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+          <div className="d-flex align-items-center gap-3">
+            <div
+              className="d-flex align-items-center justify-content-center rounded-4 text-white flex-shrink-0"
+              style={{
+                width: 46,
+                height: 46,
+                background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
+                boxShadow: '0 6px 16px rgba(0, 102, 255, 0.22)'
+              }}
+            >
+              <i className="bi bi-person-lines-fill fs-5"></i>
+            </div>
+            <div>
+              <h4 className="fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>Lead Manager</h4>
+              <p className="text-muted small mb-0">Track, qualify, assign, and follow up on WhatsApp &amp; AI leads.</p>
+            </div>
+          </div>
+
+          <div className="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
+              style={{ fontSize: 13.5, color: '#0066FF', borderColor: '#BFDBFE' }}
+              onClick={() => navigate('/leads/settings')}
+            >
+              <i className="bi bi-sliders"></i>
+              <span>Lead Settings</span>
+            </button>
+            <button
+              type="button"
+              className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-inline-flex align-items-center gap-2"
+              style={{
+                fontSize: 13.5,
+                background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
+                boxShadow: '0 4px 12px rgba(0, 102, 255, 0.25)'
+              }}
+              onClick={() => setShowAddModal(true)}
+            >
+              <i className="bi bi-plus-lg"></i>
+              <span>Add Lead</span>
+            </button>
+          </div>
+        </div>
+
         {feedback.text && (
           <div className={`alert alert-${feedback.type || 'info'} alert-dismissible fade show rounded-3 mb-3`} role="alert">
             {feedback.text}
@@ -203,15 +275,6 @@ export default function LeadManager() {
               </div>
               <button
                 type="button"
-                className="btn btn-white bg-white border rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1"
-                style={{ fontSize: 13.5, color: '#0066FF', borderColor: '#BFDBFE' }}
-                onClick={() => navigate('/leads/settings')}
-              >
-                <i className="bi bi-sliders"></i>
-                <span>Lead Settings</span>
-              </button>
-              <button
-                type="button"
                 className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-inline-flex align-items-center gap-1"
                 style={{
                   fontSize: 13.5,
@@ -226,29 +289,29 @@ export default function LeadManager() {
             </div>
           </div>
 
-          {/* Filter Row */}
-          <div className="px-4 pb-3 d-flex flex-wrap gap-2">
+          {/* Single-Row Scrollable Filter Bar (matches Screenshot 1) */}
+          <div className="px-4 pb-3 d-flex align-items-center gap-2" style={{ overflowX: 'auto' }}>
             <select
-              className="form-select form-select-sm"
-              style={{ width: 135 }}
+              className="form-select form-select-sm flex-shrink-0"
+              style={{ width: 140 }}
               value={filters.status}
               onChange={e => setFilters({ ...filters, status: e.target.value })}
             >
               <option value="all">All statuses</option>
-              {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+              {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
             <select
-              className="form-select form-select-sm"
-              style={{ width: 130 }}
+              className="form-select form-select-sm flex-shrink-0"
+              style={{ width: 135 }}
               value={filters.source}
               onChange={e => setFilters({ ...filters, source: e.target.value })}
             >
               <option value="all">All sources</option>
-              {SOURCE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+              {sourceOptions.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
             <select
-              className="form-select form-select-sm"
-              style={{ width: 140 }}
+              className="form-select form-select-sm flex-shrink-0"
+              style={{ width: 145 }}
               value={filters.campaign}
               onChange={e => setFilters({ ...filters, campaign: e.target.value })}
             >
@@ -256,8 +319,8 @@ export default function LeadManager() {
               {filterOptions.campaigns.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
             <select
-              className="form-select form-select-sm"
-              style={{ width: 135 }}
+              className="form-select form-select-sm flex-shrink-0"
+              style={{ width: 140 }}
               value={filters.assignedTo}
               onChange={e => setFilters({ ...filters, assignedTo: e.target.value })}
             >
@@ -266,8 +329,8 @@ export default function LeadManager() {
               {filterOptions.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
             <select
-              className="form-select form-select-sm"
-              style={{ width: 125 }}
+              className="form-select form-select-sm flex-shrink-0"
+              style={{ width: 130 }}
               value={filters.state}
               onChange={e => setFilters({ ...filters, state: e.target.value })}
             >
@@ -275,8 +338,8 @@ export default function LeadManager() {
               {filterOptions.states.map(st => <option key={st} value={st}>{st}</option>)}
             </select>
             <select
-              className="form-select form-select-sm"
-              style={{ width: 130 }}
+              className="form-select form-select-sm flex-shrink-0"
+              style={{ width: 135 }}
               value={filters.district}
               onChange={e => setFilters({ ...filters, district: e.target.value })}
             >
@@ -285,20 +348,30 @@ export default function LeadManager() {
             </select>
             <input
               type="date"
-              className="form-control form-control-sm"
-              style={{ width: 140 }}
+              className="form-control form-control-sm flex-shrink-0"
+              style={{ width: 142 }}
               value={filters.dateFrom}
               onChange={e => setFilters({ ...filters, dateFrom: e.target.value })}
               title="From date"
             />
             <input
               type="date"
-              className="form-control form-control-sm"
-              style={{ width: 140 }}
+              className="form-control form-control-sm flex-shrink-0"
+              style={{ width: 142 }}
               value={filters.dateTo}
               onChange={e => setFilters({ ...filters, dateTo: e.target.value })}
               title="To date"
             />
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="btn btn-sm btn-light border flex-shrink-0 text-muted"
+                onClick={resetFilters}
+                title="Clear filters"
+              >
+                <i className="bi bi-x-lg me-1"></i>Clear
+              </button>
+            )}
           </div>
 
           {/* Table */}
@@ -322,7 +395,7 @@ export default function LeadManager() {
             </div>
           ) : (
             <div className="table-responsive">
-              <table className="table table-hover align-middle mb-0">
+              <table className="table table-hover align-middle mb-0 text-nowrap">
                 <thead style={{ background: '#F8FAFC' }}>
                   <tr style={{ fontSize: 11.5, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     <th className="ps-4 py-3 fw-semibold">Name</th>
@@ -431,13 +504,13 @@ export default function LeadManager() {
                     <div className="col-md-3">
                       <label className="form-label small fw-semibold">Status</label>
                       <select className="form-select" value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
-                        {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                        {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </div>
                     <div className="col-md-3">
                       <label className="form-label small fw-semibold">Source</label>
                       <select className="form-select" value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>
-                        {SOURCE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                        {sourceOptions.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </div>
                     <div className="col-md-6">
