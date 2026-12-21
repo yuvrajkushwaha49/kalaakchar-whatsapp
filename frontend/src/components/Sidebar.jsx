@@ -117,6 +117,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
     {
       heading: 'CONTACTS',
       items: [
+        { to: '/leads', icon: 'bi-person-lines-fill', name: 'Lead Manager', shortName: 'Leads' },
         { to: '/contacts', icon: 'bi-person', name: 'All Contacts', shortName: 'Contacts', exact: true },
         { to: '/imports', icon: 'bi-upload', name: 'Import CSV', shortName: 'Import', roles: ['owner', 'admin', 'marketer'] },
         { to: '/contacts/groups', icon: 'bi-people', name: 'Contact Groups', shortName: 'Groups', roles: ['owner', 'admin', 'marketer'] }

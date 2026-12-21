@@ -30,6 +30,8 @@ import AutoReplies from './pages/AutoReplies';
 import Automations from './pages/Automations';
 import AutomationBuilder from './pages/AutomationBuilder';
 import ProductDetails from './pages/ProductDetails';
+import LeadManager from './pages/LeadManager';
+import LeadDetails from './pages/LeadDetails';
 import TeamManagement from './pages/TeamManagement';
 import Billing from './pages/Billing';
 import ActivityLogs from './pages/ActivityLogs';
@@ -237,6 +239,8 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/leads" element={<LeadManager />} />
+        <Route path="/leads/:id" element={<LeadDetails />} />
         <Route
           path="/automations/:id"
           element={
