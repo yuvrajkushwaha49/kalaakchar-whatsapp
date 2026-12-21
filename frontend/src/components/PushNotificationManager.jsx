@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
 import { getSocket, initSocket } from '../services/socket';
 
 function playNotificationChime() {
@@ -189,13 +190,16 @@ export default function PushNotificationManager() {
       if (msg.is_outbound) return;
 
       const senderName =
+        conv.contact?.name ||
         conv.contact_name ||
         conv.contactName ||
+        conv.contact?.phone ||
         payload.contactName ||
         msg.from_phone ||
         conv.contact_phone ||
         'New WhatsApp Message';
       const bodyText =
+        msg.message_body ||
         msg.body ||
         msg.text ||
         (msg.message_type && msg.message_type !== 'text' ? `[${msg.message_type}]` : 'Sent a new message');
@@ -245,6 +249,60 @@ export default function PushNotificationManager() {
       socket.off('notification:new', handleNewNotification);
     };
   }, [navigate]);
+
+  // Polling fallback (every 8s) in case Socket.IO is blocked by proxy or impersonating
+  const lastUnreadRef = useRef(null);
+  const lastNotifIdRef = useRef(null);
+  useEffect(() => {
+    const checkUpdates = async () => {
+      if (!localStorage.getItem('cf_token')) return;
+      try {
+        const [statsRes, notifRes] = await Promise.all([
+          api.get('/whatsapp/inbox/stats?accountId=all').catch(() => null),
+          api.get('/notifications').catch(() => null)
+        ]);
+        const unreadMsgs = Number(statsRes?.data?.data?.unreadMessages ?? 0);
+        if (lastUnreadRef.current !== null && unreadMsgs > lastUnreadRef.current) {
+          playNotificationChime();
+          addToast({
+            title: 'New WhatsApp Message',
+            body: `You have ${unreadMsgs} unread message(s) in Inbox.`,
+            link: '/inbox'
+          });
+          showPush({
+            title: 'Maitri AI — New WhatsApp Message',
+            body: `You have ${unreadMsgs} unread message(s) in Inbox.`,
+            link: '/inbox'
+          });
+          window.dispatchEvent(new CustomEvent('inbox:unread_count_changed'));
+        }
+        lastUnreadRef.current = unreadMsgs;
+
+        const latestNotif = notifRes?.data?.data?.notifications?.[0];
+        if (latestNotif?.id) {
+          if (lastNotifIdRef.current !== null && Number(latestNotif.id) > Number(lastNotifIdRef.current) && !latestNotif.is_read) {
+            playNotificationChime();
+            addToast({
+              title: latestNotif.title || 'New Notification',
+              body: latestNotif.message || '',
+              link: latestNotif.link || '/dashboard'
+            });
+            showPush({
+              title: latestNotif.title || 'Maitri AI Notification',
+              body: latestNotif.message || '',
+              link: latestNotif.link || '/dashboard'
+            });
+            window.dispatchEvent(new CustomEvent('notifications:updated'));
+          }
+          lastNotifIdRef.current = latestNotif.id;
+        }
+      } catch (_) {}
+    };
+
+    checkUpdates();
+    const timer = setInterval(checkUpdates, 8000);
+    return () => clearInterval(timer);
+  }, []);
 
   return (
     <>
