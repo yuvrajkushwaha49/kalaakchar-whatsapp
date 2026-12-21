@@ -39,6 +39,7 @@ export default function PushNotificationManager() {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
         .register('/sw.js')
+        .then(() => navigator.serviceWorker.ready)
         .then((reg) => {
           swRegRef.current = reg;
         })
@@ -88,18 +89,38 @@ export default function PushNotificationManager() {
     }, 5500);
   };
 
-  const showPush = ({ title, body, link = '/inbox', tag }) => {
+  const showPush = async ({ title, body, link = '/inbox', tag }) => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
 
     const iconUrl = `${window.location.origin}/logo.png`;
+    const uniqueTag = tag || `maitri_${Date.now()}`;
 
+    // Prefer ServiceWorker showNotification (renders Windows Chrome toast with Close button)
     try {
-      // Native Chrome / Windows Desktop Toast directly (no non-standard options that can throw)
+      if ('serviceWorker' in navigator) {
+        const reg = swRegRef.current || (await navigator.serviceWorker.ready);
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body: body || '',
+            icon: iconUrl,
+            tag: uniqueTag,
+            data: { url: link },
+            actions: [{ action: 'close', title: 'Close' }]
+          });
+          return;
+        }
+      }
+    } catch (swErr) {
+      console.warn('[PushNotification] SW showNotification fallback:', swErr?.message);
+    }
+
+    // Fallback to direct Notification API
+    try {
       const n = new Notification(title, {
         body: body || '',
         icon: iconUrl,
-        tag: tag || `maitri_${Date.now()}`
+        tag: uniqueTag
       });
       n.onclick = () => {
         window.focus();
@@ -107,18 +128,7 @@ export default function PushNotificationManager() {
         n.close();
       };
     } catch (err) {
-      console.warn('[PushNotification] Direct Notification failed, trying SW:', err?.message);
-      if (swRegRef.current && swRegRef.current.showNotification) {
-        swRegRef.current
-          .showNotification(title, {
-            body: body || '',
-            icon: iconUrl,
-            tag: tag || `maitri_${Date.now()}`,
-            data: { url: link },
-            actions: [{ action: 'close', title: 'Close' }]
-          })
-          .catch(() => {});
-      }
+      console.warn('[PushNotification] Direct Notification failed:', err?.message);
     }
   };
 
@@ -137,19 +147,24 @@ export default function PushNotificationManager() {
       }
       if (perm === 'denied') {
         addToast({
-          title: 'Notifications Blocked in Browser',
-          body: 'Click the lock/settings icon left of the URL bar and set Notifications to Allow.',
+          title: 'Notifications Blocked in Chrome',
+          body: 'Click the lock/settings icon left of the URL bar → Notifications → Allow.',
           accent: '#EF4444'
         });
         return;
       }
       if (perm === 'granted') {
         playNotificationChime();
-        showPush({
-          title: 'Maitri AI — Desktop Push Active',
-          body: 'New WhatsApp messages & alerts will pop up here!',
+        await showPush({
+          title: 'Maitri AI — New Message',
+          body: 'Desktop Push Notifications are active!',
           link: '/inbox',
           tag: `maitri_test_${Date.now()}`
+        });
+        addToast({
+          title: 'Desktop Push Triggered',
+          body: 'Sent to Windows/Chrome. If hidden, check Windows Notifications & turn OFF Do Not Disturb.',
+          accent: '#10B981'
         });
       }
     };

@@ -1,5 +1,6 @@
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
+  if (event.action === 'close') return;
   const targetUrl = (event.notification.data && event.notification.data.url) || '/inbox';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
