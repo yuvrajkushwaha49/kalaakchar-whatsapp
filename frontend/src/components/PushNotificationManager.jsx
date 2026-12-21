@@ -72,8 +72,11 @@ export default function PushNotificationManager() {
     if (typeof window === 'undefined') return;
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
-        .register('/sw.js')
-        .then(() => navigator.serviceWorker.ready)
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          reg.update().catch(() => {});
+          return navigator.serviceWorker.ready;
+        })
         .then((reg) => {
           swRegRef.current = reg;
           if ('Notification' in window && Notification.permission === 'granted') {
