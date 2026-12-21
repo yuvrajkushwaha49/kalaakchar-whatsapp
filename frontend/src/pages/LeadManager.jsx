@@ -1,10 +1,129 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import AiwavoHeader from '../components/AiwavoHeader';
 
 const STATUS_OPTIONS = ['New Lead', 'Callback Requested', 'Contacted', 'Qualified', 'Converted', 'Lost'];
 const SOURCE_OPTIONS = ['Manual', 'WhatsApp', 'AI Agent', 'Automation', 'Campaign', 'Website'];
+
+function MultiSelectFilter({ label, options = [], selected = [], onChange, minWidth = 145 }) {
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 210 });
+  const btnRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e) => {
+      if (btnRef.current?.contains(e.target) || menuRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
+
+  const toggleOpen = () => {
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setCoords({
+        top: rect.bottom + 6,
+        left: Math.min(rect.left, window.innerWidth - 230),
+        width: Math.max(rect.width, 210)
+      });
+    }
+    setOpen(prev => !prev);
+  };
+
+  const normalized = options.map(opt => (typeof opt === 'object' ? opt : { value: String(opt), label: String(opt) }));
+
+  const toggleValue = (val) => {
+    if (selected.includes(val)) {
+      onChange(selected.filter(x => x !== val));
+    } else {
+      onChange([...selected, val]);
+    }
+  };
+
+  const displayText =
+    selected.length === 0
+      ? label
+      : selected.length === 1
+        ? (normalized.find(o => o.value === selected[0])?.label || selected[0])
+        : `${selected.length} selected`;
+
+  return (
+    <div className="flex-shrink-0" style={{ minWidth }}>
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={toggleOpen}
+        className="cnt-select d-flex align-items-center justify-content-between gap-2 w-100 text-start"
+        style={{
+          background: selected.length > 0 ? '#EFF6FF' : '#FFFFFF',
+          borderColor: selected.length > 0 ? '#93C5FD' : undefined,
+          color: selected.length > 0 ? '#0066FF' : '#334155',
+          fontWeight: selected.length > 0 ? 600 : 500
+        }}
+      >
+        <span className="text-truncate">{displayText}</span>
+        <i className={`bi ${open ? 'bi-chevron-up' : 'bi-chevron-down'}`} style={{ fontSize: 11 }}></i>
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          className="bg-white rounded-3 shadow-lg border p-2"
+          style={{
+            position: 'fixed',
+            top: coords.top,
+            left: coords.left,
+            width: coords.width,
+            maxHeight: 260,
+            overflowY: 'auto',
+            zIndex: 9999,
+            borderColor: '#E2E8F0'
+          }}
+        >
+          <div className="d-flex justify-content-between align-items-center px-2 pb-1 mb-1 border-bottom">
+            <span className="small fw-bold text-muted" style={{ fontSize: 11 }}>{label}</span>
+            {selected.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-link p-0 small text-decoration-none"
+                style={{ fontSize: 11.5, color: '#0066FF' }}
+                onClick={() => onChange([])}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          {normalized.length === 0 ? (
+            <div className="text-muted small px-2 py-2">No options</div>
+          ) : (
+            normalized.map(opt => {
+              const checked = selected.includes(opt.value);
+              return (
+                <label
+                  key={opt.value}
+                  className="d-flex align-items-center gap-2 px-2 py-1 rounded-2 small mb-0"
+                  style={{ cursor: 'pointer', background: checked ? '#EFF6FF' : 'transparent' }}
+                >
+                  <input
+                    type="checkbox"
+                    className="form-check-input m-0"
+                    checked={checked}
+                    onChange={() => toggleValue(opt.value)}
+                  />
+                  <span className="text-truncate text-dark">{opt.label}</span>
+                </label>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function LeadManager() {
   const navigate = useNavigate();
@@ -17,15 +136,15 @@ export default function LeadManager() {
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
-  // Filters
+  // Filters (multi-select arrays for dropdowns)
   const [filters, setFilters] = useState({
     search: '',
-    status: 'all',
-    source: 'all',
-    campaign: 'all',
-    assignedTo: 'all',
-    state: 'all',
-    district: 'all',
+    status: [],
+    source: [],
+    campaign: [],
+    assignedTo: [],
+    state: [],
+    district: [],
     dateFrom: '',
     dateTo: ''
   });
@@ -64,7 +183,11 @@ export default function LeadManager() {
     try {
       const params = new URLSearchParams();
       Object.entries(filters).forEach(([k, v]) => {
-        if (v && v !== 'all') params.set(k, v);
+        if (Array.isArray(v)) {
+          if (v.length > 0) params.set(k, v.join(','));
+        } else if (v && v !== 'all') {
+          params.set(k, v);
+        }
       });
       const res = await api.get(`/leads?${params.toString()}`);
       const d = res.data?.data || {};
@@ -133,16 +256,18 @@ export default function LeadManager() {
     return { background: '#0066FF', color: '#FFFFFF' };
   };
 
-  const hasActiveFilters = Object.entries(filters).some(([k, v]) => (k === 'search' ? Boolean(v) : v && v !== 'all'));
+  const hasActiveFilters = Object.entries(filters).some(([k, v]) =>
+    Array.isArray(v) ? v.length > 0 : (k === 'search' ? Boolean(v) : v && v !== 'all')
+  );
 
   const resetFilters = () => setFilters({
     search: '',
-    status: 'all',
-    source: 'all',
-    campaign: 'all',
-    assignedTo: 'all',
-    state: 'all',
-    district: 'all',
+    status: [],
+    source: [],
+    campaign: [],
+    assignedTo: [],
+    state: [],
+    district: [],
     dateFrom: '',
     dateTo: ''
   });
@@ -283,66 +408,56 @@ export default function LeadManager() {
               />
             </div>
 
-            <select
-              className="cnt-select flex-shrink-0"
-              style={{ minWidth: 135 }}
-              value={filters.status}
-              onChange={e => setFilters({ ...filters, status: e.target.value })}
-            >
-              <option value="all">All statuses</option>
-              {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <MultiSelectFilter
+              label="All statuses"
+              options={statusOptions}
+              selected={filters.status}
+              onChange={vals => setFilters({ ...filters, status: vals })}
+              minWidth={140}
+            />
 
-            <select
-              className="cnt-select flex-shrink-0"
-              style={{ minWidth: 130 }}
-              value={filters.source}
-              onChange={e => setFilters({ ...filters, source: e.target.value })}
-            >
-              <option value="all">All sources</option>
-              {sourceOptions.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <MultiSelectFilter
+              label="All sources"
+              options={sourceOptions}
+              selected={filters.source}
+              onChange={vals => setFilters({ ...filters, source: vals })}
+              minWidth={135}
+            />
 
-            <select
-              className="cnt-select flex-shrink-0"
-              style={{ minWidth: 140 }}
-              value={filters.campaign}
-              onChange={e => setFilters({ ...filters, campaign: e.target.value })}
-            >
-              <option value="all">All campaigns</option>
-              {filterOptions.campaigns.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <MultiSelectFilter
+              label="All campaigns"
+              options={filterOptions.campaigns}
+              selected={filters.campaign}
+              onChange={vals => setFilters({ ...filters, campaign: vals })}
+              minWidth={145}
+            />
 
-            <select
-              className="cnt-select flex-shrink-0"
-              style={{ minWidth: 135 }}
-              value={filters.assignedTo}
-              onChange={e => setFilters({ ...filters, assignedTo: e.target.value })}
-            >
-              <option value="all">All agents</option>
-              <option value="unassigned">Unassigned</option>
-              {filterOptions.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
+            <MultiSelectFilter
+              label="All agents"
+              options={[
+                { value: 'unassigned', label: 'Unassigned' },
+                ...filterOptions.agents.map(a => ({ value: String(a.id), label: a.name }))
+              ]}
+              selected={filters.assignedTo}
+              onChange={vals => setFilters({ ...filters, assignedTo: vals })}
+              minWidth={140}
+            />
 
-            <select
-              className="cnt-select flex-shrink-0"
-              style={{ minWidth: 125 }}
-              value={filters.state}
-              onChange={e => setFilters({ ...filters, state: e.target.value })}
-            >
-              <option value="all">All states</option>
-              {filterOptions.states.map(st => <option key={st} value={st}>{st}</option>)}
-            </select>
+            <MultiSelectFilter
+              label="All states"
+              options={filterOptions.states}
+              selected={filters.state}
+              onChange={vals => setFilters({ ...filters, state: vals })}
+              minWidth={130}
+            />
 
-            <select
-              className="cnt-select flex-shrink-0"
-              style={{ minWidth: 130 }}
-              value={filters.district}
-              onChange={e => setFilters({ ...filters, district: e.target.value })}
-            >
-              <option value="all">All districts</option>
-              {filterOptions.districts.map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
+            <MultiSelectFilter
+              label="All districts"
+              options={filterOptions.districts}
+              selected={filters.district}
+              onChange={vals => setFilters({ ...filters, district: vals })}
+              minWidth={135}
+            />
 
             <input
               type="date"

@@ -70,38 +70,61 @@ export async function listLeads(businessId, filters = {}) {
   const conditions = ['l.business_id = ?'];
   const params = [numBiz];
 
+  const parseMulti = (val) => {
+    if (!val || val === 'all') return [];
+    const arr = Array.isArray(val) ? val : String(val).split(',');
+    return [...new Set(arr.map(v => String(v).trim()).filter(v => v && v !== 'all'))];
+  };
+
   if (filters.search) {
     const q = `%${String(filters.search).trim().toLowerCase()}%`;
     conditions.push('(LOWER(l.name) LIKE ? OR LOWER(l.phone) LIKE ? OR LOWER(COALESCE(l.email, "")) LIKE ? OR LOWER(COALESCE(l.company, "")) LIKE ?)');
     params.push(q, q, q, q);
   }
-  if (filters.status && filters.status !== 'all') {
-    conditions.push('l.status = ?');
-    params.push(filters.status);
+
+  const filterStatuses = parseMulti(filters.status);
+  if (filterStatuses.length > 0) {
+    conditions.push(`l.status IN (${filterStatuses.map(() => '?').join(',')})`);
+    params.push(...filterStatuses);
   }
-  if (filters.source && filters.source !== 'all') {
-    conditions.push('l.source = ?');
-    params.push(filters.source);
+
+  const filterSources = parseMulti(filters.source);
+  if (filterSources.length > 0) {
+    conditions.push(`l.source IN (${filterSources.map(() => '?').join(',')})`);
+    params.push(...filterSources);
   }
-  if (filters.campaign && filters.campaign !== 'all') {
-    conditions.push('l.campaign_name = ?');
-    params.push(filters.campaign);
+
+  const filterCampaigns = parseMulti(filters.campaign);
+  if (filterCampaigns.length > 0) {
+    conditions.push(`l.campaign_name IN (${filterCampaigns.map(() => '?').join(',')})`);
+    params.push(...filterCampaigns);
   }
-  if (filters.assignedTo && filters.assignedTo !== 'all') {
-    if (filters.assignedTo === 'unassigned') {
+
+  const filterAssignees = parseMulti(filters.assignedTo);
+  if (filterAssignees.length > 0) {
+    const hasUnassigned = filterAssignees.includes('unassigned');
+    const numericIds = filterAssignees.filter(a => a !== 'unassigned').map(Number).filter(n => Number.isFinite(n) && n > 0);
+    if (hasUnassigned && numericIds.length > 0) {
+      conditions.push(`(l.assigned_to IS NULL OR l.assigned_to IN (${numericIds.map(() => '?').join(',')}))`);
+      params.push(...numericIds);
+    } else if (hasUnassigned) {
       conditions.push('l.assigned_to IS NULL');
-    } else {
-      conditions.push('l.assigned_to = ?');
-      params.push(Number(filters.assignedTo));
+    } else if (numericIds.length > 0) {
+      conditions.push(`l.assigned_to IN (${numericIds.map(() => '?').join(',')})`);
+      params.push(...numericIds);
     }
   }
-  if (filters.state && filters.state !== 'all') {
-    conditions.push('l.state = ?');
-    params.push(filters.state);
+
+  const filterStates = parseMulti(filters.state);
+  if (filterStates.length > 0) {
+    conditions.push(`l.state IN (${filterStates.map(() => '?').join(',')})`);
+    params.push(...filterStates);
   }
-  if (filters.district && filters.district !== 'all') {
-    conditions.push('l.district = ?');
-    params.push(filters.district);
+
+  const filterDistricts = parseMulti(filters.district);
+  if (filterDistricts.length > 0) {
+    conditions.push(`l.district IN (${filterDistricts.map(() => '?').join(',')})`);
+    params.push(...filterDistricts);
   }
   if (filters.dateFrom) {
     conditions.push('DATE(l.created_at) >= ?');
