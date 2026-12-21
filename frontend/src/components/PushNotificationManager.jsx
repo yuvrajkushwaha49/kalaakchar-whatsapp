@@ -248,19 +248,19 @@ export default function PushNotificationManager() {
 
   return (
     <>
-      {/* In-App Floating Push Toasts */}
+      {/* In-App Floating Push Toasts (Windows/Chrome Dark Toast Style) */}
       {toasts.length > 0 && (
         <div
           style={{
             position: 'fixed',
-            top: 76,
-            right: 20,
+            bottom: 22,
+            right: 22,
             zIndex: 10050,
             display: 'flex',
             flexDirection: 'column',
-            gap: 10,
-            width: 340,
-            maxWidth: 'calc(100vw - 32px)'
+            gap: 12,
+            width: 365,
+            maxWidth: 'calc(100vw - 28px)'
           }}
         >
           {toasts.map((t) => (
@@ -270,31 +270,58 @@ export default function PushNotificationManager() {
                 setToasts((prev) => prev.filter((x) => x.id !== t.id));
                 if (t.link) navigate(t.link);
               }}
-              className="bg-white rounded-4 p-3 shadow-lg d-flex align-items-start gap-3"
               style={{
                 cursor: 'pointer',
-                border: '1px solid #E2E8F0',
-                borderLeft: `4px solid ${t.accent}`
+                background: '#1E242E',
+                color: '#FFFFFF',
+                borderRadius: 6,
+                padding: '14px 16px',
+                boxShadow: '0 14px 36px rgba(0, 0, 0, 0.45)',
+                border: '1px solid rgba(255, 255, 255, 0.08)'
               }}
             >
-              <div
-                className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: 36, height: 36, background: `${t.accent}18`, color: t.accent }}
-              >
-                <i className={`bi ${t.icon} fs-6`}></i>
-              </div>
-              <div className="min-w-0 flex-grow-1">
-                <div className="fw-bold small text-dark text-truncate">{t.title}</div>
-                <div className="text-muted small text-truncate">{t.body}</div>
+              <div className="d-flex align-items-start gap-3 mb-3">
+                <img
+                  src="/logo.png"
+                  alt="Maitri AI"
+                  style={{
+                    width: 48,
+                    height: 48,
+                    objectFit: 'contain',
+                    borderRadius: 6,
+                    background: '#FFFFFF',
+                    padding: 4,
+                    flexShrink: 0
+                  }}
+                />
+                <div className="min-w-0 flex-grow-1">
+                  <div className="fw-bold text-white text-truncate" style={{ fontSize: 14.5, lineHeight: 1.3 }}>
+                    {t.title}
+                  </div>
+                  <div className="text-truncate" style={{ fontSize: 13.5, color: '#D1D5DB', marginTop: 2 }}>
+                    {t.body}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#9CA3AF', marginTop: 4 }}>
+                    Google Chrome &bull; {typeof window !== 'undefined' ? window.location.hostname : 'app.maitriai.kalaakchar.in'}
+                  </div>
+                </div>
               </div>
               <button
                 type="button"
-                className="btn-close btn-sm flex-shrink-0"
+                className="btn w-100 border-0 fw-semibold text-white"
+                style={{
+                  background: 'rgba(255, 255, 255, 0.16)',
+                  borderRadius: 4,
+                  padding: '6px 12px',
+                  fontSize: 13
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
                   setToasts((prev) => prev.filter((x) => x.id !== t.id));
                 }}
-              ></button>
+              >
+                Close
+              </button>
             </div>
           ))}
         </div>
