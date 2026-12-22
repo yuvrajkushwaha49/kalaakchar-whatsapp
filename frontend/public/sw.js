@@ -19,8 +19,8 @@ self.addEventListener('push', function (event) {
   event.waitUntil(
     self.registration.showNotification(data.title || 'Maitri AI', {
       body: data.body || '',
-      icon: '/logo.png',
-      badge: '/logo.png',
+      icon: '/app-icon-192.png',
+      badge: '/app-icon-192.png',
       tag: data.tag || ('maitri_push_' + Date.now()),
       renotify: true,
       silent: false,

@@ -136,7 +136,7 @@ export default function PushNotificationManager() {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
 
-    const iconUrl = `${window.location.origin}/logo.png`;
+    const iconUrl = `${window.location.origin}/app-icon-192.png`;
     const uniqueTag = tag || `maitri_${Date.now()}`;
 
     // Only use ServiceWorker showNotification if SW is already active (never await .ready which can hang forever)
@@ -256,7 +256,7 @@ export default function PushNotificationManager() {
         accent: '#10B981'
       });
       showPush({
-        title: `WhatsApp: ${senderName}`,
+        title: `Maitri AI • ${senderName}`,
         body: bodyText,
         link: '/inbox',
         tag: `wa_msg_${conv.id || 'c'}_${msg.id || Date.now()}`
@@ -383,7 +383,7 @@ export default function PushNotificationManager() {
             >
               <div className="d-flex align-items-start gap-3 mb-3">
                 <img
-                  src="/logo.png"
+                  src="/app-icon-192.png"
                   alt="Maitri AI"
                   style={{
                     width: 48,
@@ -403,7 +403,7 @@ export default function PushNotificationManager() {
                     {t.body}
                   </div>
                   <div style={{ fontSize: 11.5, color: '#9CA3AF', marginTop: 4 }}>
-                    Google Chrome &bull; {typeof window !== 'undefined' ? window.location.hostname : 'app.maitriai.kalaakchar.in'}
+                    Maitri AI &bull; {typeof window !== 'undefined' ? window.location.hostname : 'app.maitriai.kalaakchar.in'}
                   </div>
                 </div>
               </div>
