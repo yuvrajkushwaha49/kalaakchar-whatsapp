@@ -1187,7 +1187,7 @@ export default function Dashboard() {
                                   height: '28px',
                                   borderRadius: '50%',
                                   background: '#eff6ff',
-                                  color: '#0866FF',
+                                  color: '#00A844',
                                   fontWeight: '600',
                                   display: 'flex',
                                   alignItems: 'center',
