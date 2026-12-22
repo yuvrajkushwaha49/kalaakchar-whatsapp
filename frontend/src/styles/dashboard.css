@@ -13,13 +13,15 @@
   --app-grid-gap: 1.25rem;
   --app-card-radius: 14px;
 
-  /* === MAITRI AI BRAND THEME (Electric Blue -> Cyan) === */
+  /* === PRAGATI AI BRAND THEME (Primary Blue -> Icon Emerald Green Secondary) === */
   --brand-primary: #0066FF;
   --brand-primary-dark: #0048E8;
-  --brand-cyan: #00D4FF;
-  --brand-gradient: linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%);
-  --brand-tint: #EFF6FF;
-  --brand-border: #7DD3FC;
+  --brand-secondary: #00B248;
+  --brand-secondary-bright: #00D924;
+  --brand-cyan: #00B248;
+  --brand-gradient: linear-gradient(135deg, #0052E0 0%, #008A78 52%, #00B248 100%);
+  --brand-tint: #ECFDF5;
+  --brand-border: #6EE7B7;
 }
 
 /* ==================== MERGED: index.css ==================== */
@@ -32,7 +34,7 @@
   --cf-primary: #0866FF;
   --cf-primary-dark: #0756D6;
   --cf-primary-light: #EDF4FF;
-  --cf-accent: #00C8F0;
+  --cf-accent: #00B248;
   --cf-purple: #8B00FF;
   --cf-dark: #172033;
   --cf-dark-sidebar: #FFFFFF;
@@ -15831,11 +15833,11 @@ body .sidebar-link:hover {
 }
 
 body .sidebar-link.active {
-  background: linear-gradient(135deg, rgba(0, 102, 255, 0.08) 0%, rgba(0, 212, 255, 0.1) 100%);
+  background: linear-gradient(135deg, rgba(0, 102, 255, 0.08) 0%, rgba(0, 178, 72, 0.11) 100%);
   border: 1px solid var(--brand-border);
   color: var(--brand-primary);
   font-weight: 600;
-  box-shadow: 0 2px 6px rgba(0, 102, 255, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 178, 72, 0.1);
 }
 
 body .sidebar-link.active .sidebar-link-icon-wrap,
