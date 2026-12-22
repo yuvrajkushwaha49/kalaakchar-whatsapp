@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import iconImg from '../assets/icon.png';
-import logoImg from '../assets/logo.png';
+import iconImg from '../assets/icon.webp';
+import logoImg from '../assets/logo.webp';
 import SwitchClientModal from './SwitchClientModal';
 
 export default function AdminSidebar({ isOpen, onClose, onToggle }) {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import logoImg from '../assets/logo.png';
-import iconImg from '../assets/icon.png';
+import logoImg from '../assets/logo.webp';
+import iconImg from '../assets/icon.webp';
 
 export default function PrivacyPolicy() {
   const [activeSection, setActiveSection] = useState('section-1');

@@ -3,8 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import { getSocket, initSocket } from '../services/socket';
-import iconImg from '../assets/icon.png';
-import logoImg from '../assets/logo.png';
+import iconImg from '../assets/icon.webp';
+import logoImg from '../assets/logo.webp';
 
 export default function Sidebar({ isOpen, onClose, onToggle }) {
   const { user, business, isSuperAdmin } = useAuth();
