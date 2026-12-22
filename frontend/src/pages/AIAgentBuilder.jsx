@@ -520,7 +520,7 @@ export default function AIAgentBuilder() {
                   style={{
                     width: 44,
                     height: 44,
-                    background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))'
+                    background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))'
                   }}
                 >
                   <i className="bi bi-chat-left-text-fill fs-5"></i>
@@ -540,7 +540,7 @@ export default function AIAgentBuilder() {
                   className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-inline-flex align-items-center gap-2"
                   style={{
                     fontSize: 13.5,
-                    background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))',
+                    background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
                     boxShadow: '0 4px 12px rgba(0, 102, 255, 0.25)'
                   }}
                   onClick={() => (agents.length > 0 ? openInStudio(selectedAgent || agents[0], 'profile') : setShowCreateModal(true))}
@@ -550,7 +550,7 @@ export default function AIAgentBuilder() {
                 </button>
                 <button
                   className="btn bg-white rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
-                  style={{ fontSize: 13.5, color: '#0066FF', border: '1px solid #BFDBFE' }}
+                  style={{ fontSize: 13.5, color: '#00A844', border: '1px solid #A7F3D0' }}
                   onClick={() => navigate('/billing')}
                 >
                   <i className="bi bi-credit-card"></i>
@@ -595,7 +595,7 @@ export default function AIAgentBuilder() {
                         <div className="rounded-4 p-3 h-100 bg-white d-flex flex-column" style={{ border: '1px solid #E2E8F0' }}>
                           <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div className="d-flex gap-2 align-items-center min-w-0">
-                              <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                              <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}>
                                 <i className="bi bi-chat-left-text-fill"></i>
                               </div>
                               <div className="min-w-0">
@@ -616,7 +616,7 @@ export default function AIAgentBuilder() {
                           </div>
                           <button
                             className="btn w-100 mt-auto fw-semibold rounded-3 py-2"
-                            style={{ background: '#EFF6FF', color: '#0066FF', border: '1px solid #DBEAFE', fontSize: 13 }}
+                            style={{ background: '#ECFDF5', color: '#00A844', border: '1px solid #A7F3D0', fontSize: 13 }}
                             onClick={() => openInStudio(agent, 'profile')}
                           >
                             Configure Agent <i className="bi bi-arrow-right ms-1"></i>
@@ -645,7 +645,7 @@ export default function AIAgentBuilder() {
                 </button>
                 <div
                   className="rounded-3 d-flex align-items-center justify-content-center text-white flex-shrink-0"
-                  style={{ width: 38, height: 38, background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
+                  style={{ width: 38, height: 38, background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
                 >
                   <i className="bi bi-chat-left-text-fill"></i>
                 </div>
@@ -665,19 +665,19 @@ export default function AIAgentBuilder() {
                 <span
                   className="badge rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
                   style={{
-                    background: selectedAgent?.status === 'published' ? '#ECFDF5' : '#EFF6FF',
-                    color: selectedAgent?.status === 'published' ? '#059669' : '#0066FF',
-                    border: `1px solid ${selectedAgent?.status === 'published' ? '#A7F3D0' : '#BFDBFE'}`,
+                    background: selectedAgent?.status === 'published' ? '#ECFDF5' : '#ECFDF5',
+                    color: selectedAgent?.status === 'published' ? '#059669' : '#00A844',
+                    border: `1px solid ${selectedAgent?.status === 'published' ? '#A7F3D0' : '#A7F3D0'}`,
                     fontSize: 12
                   }}
                 >
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: selectedAgent?.status === 'published' ? '#10B981' : '#0066FF', display: 'inline-block' }}></span>
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: selectedAgent?.status === 'published' ? '#10B981' : '#00A844', display: 'inline-block' }}></span>
                   {selectedAgent?.status === 'published' ? 'AI on' : 'Draft'}
                 </span>
                 <button
                   type="button"
                   className="btn btn-white bg-white border rounded-3 btn-sm px-3 fw-semibold"
-                  style={{ color: '#0066FF', borderColor: '#BFDBFE' }}
+                  style={{ color: '#00A844', borderColor: '#A7F3D0' }}
                   onClick={() => setShowTestChatModal(true)}
                 >
                   <i className="bi bi-chat-dots me-1"></i> Test Chat
@@ -693,7 +693,7 @@ export default function AIAgentBuilder() {
                 <button
                   type="button"
                   className="btn border-0 btn-sm rounded-3 px-3 fw-semibold text-white"
-                  style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
+                  style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
                   onClick={() => handleSavePrompt(true)}
                   disabled={savingPrompt}
                 >
@@ -742,9 +742,9 @@ export default function AIAgentBuilder() {
                         style={{
                           fontSize: 13.5,
                           background: isActive ? '#FFFFFF' : 'transparent',
-                          color: isActive ? '#0066FF' : '#64748B',
+                          color: isActive ? '#00A844' : '#64748B',
                           border: isActive ? '1px solid #E2E8F0' : '1px solid transparent',
-                          borderLeft: isActive ? '3px solid #0066FF' : '3px solid transparent',
+                          borderLeft: isActive ? '3px solid #00A844' : '3px solid transparent',
                           boxShadow: isActive ? '0 1px 4px rgba(15, 23, 42, 0.05)' : 'none'
                         }}
                       >
@@ -760,7 +760,7 @@ export default function AIAgentBuilder() {
                 {/* 1. BUSINESS PROFILE */}
                 <div id="studio-sec-profile" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
                   <div className="d-flex align-items-center gap-3 mb-4">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}>
                       <i className="bi bi-shop fs-5"></i>
                     </div>
                     <div>
@@ -785,7 +785,7 @@ export default function AIAgentBuilder() {
                       <button
                         type="button"
                         className="btn bg-white rounded-3 px-3 fw-semibold"
-                        style={{ color: '#0066FF', border: '1px solid #BFDBFE', fontSize: 13 }}
+                        style={{ color: '#00A844', border: '1px solid #A7F3D0', fontSize: 13 }}
                         onClick={() => {
                           if (!agentWebsite.trim()) {
                             setFeedback({ type: 'warning', text: 'Enter a website URL first to crawl & regenerate.' });
@@ -850,7 +850,7 @@ export default function AIAgentBuilder() {
                 {/* 2. VOICE */}
                 <div id="studio-sec-voice" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
                   <div className="d-flex align-items-center gap-3 mb-4">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}>
                       <i className="bi bi-soundwave fs-5"></i>
                     </div>
                     <div>
@@ -874,13 +874,13 @@ export default function AIAgentBuilder() {
                             className="p-3 rounded-3 h-100 position-relative"
                             style={{
                               cursor: 'pointer',
-                              background: active ? '#EFF6FF' : '#FFFFFF',
-                              border: active ? '1.5px solid #0066FF' : '1px solid #E2E8F0'
+                              background: active ? '#ECFDF5' : '#FFFFFF',
+                              border: active ? '1.5px solid #00A844' : '1px solid #E2E8F0'
                             }}
                           >
                             <div className="d-flex justify-content-between align-items-center mb-2">
-                              <i className={`bi ${t.icon}`} style={{ color: active ? '#0066FF' : '#64748B' }}></i>
-                              {active && <i className="bi bi-check-circle-fill" style={{ color: '#0066FF', fontSize: 14 }}></i>}
+                              <i className={`bi ${t.icon}`} style={{ color: active ? '#00A844' : '#64748B' }}></i>
+                              {active && <i className="bi bi-check-circle-fill" style={{ color: '#00A844', fontSize: 14 }}></i>}
                             </div>
                             <div className="fw-bold small text-dark">{t.title}</div>
                             <div className="text-muted" style={{ fontSize: 11.5 }}>{t.desc}</div>
@@ -917,15 +917,15 @@ export default function AIAgentBuilder() {
                               className="p-3 rounded-3 d-flex justify-content-between align-items-start"
                               style={{
                                 cursor: 'pointer',
-                                background: active ? '#EFF6FF' : '#FFFFFF',
-                                border: active ? '1.5px solid #0066FF' : '1px solid #E2E8F0'
+                                background: active ? '#ECFDF5' : '#FFFFFF',
+                                border: active ? '1.5px solid #00A844' : '1px solid #E2E8F0'
                               }}
                             >
                               <div>
                                 <div className="fw-bold small text-dark">{len.title}</div>
                                 <div className="text-muted" style={{ fontSize: 11.5 }}>{len.desc}</div>
                               </div>
-                              {active && <i className="bi bi-check-circle-fill" style={{ color: '#0066FF', fontSize: 14 }}></i>}
+                              {active && <i className="bi bi-check-circle-fill" style={{ color: '#00A844', fontSize: 14 }}></i>}
                             </div>
                           </div>
                         );
@@ -938,7 +938,7 @@ export default function AIAgentBuilder() {
                 <div id="studio-sec-skills" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
                   <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div className="d-flex align-items-center gap-3">
-                      <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                      <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}>
                         <i className="bi bi-lightning-charge-fill fs-5"></i>
                       </div>
                       <div>
@@ -947,7 +947,7 @@ export default function AIAgentBuilder() {
                       </div>
                     </div>
                     <div className="d-flex align-items-center gap-2">
-                      <span className="badge rounded-pill px-2 py-1" style={{ background: '#EFF6FF', color: '#0066FF' }}>
+                      <span className="badge rounded-pill px-2 py-1" style={{ background: '#ECFDF5', color: '#00A844' }}>
                         {Object.values(enabledSkills).filter(Boolean).length} enabled
                       </span>
                     </div>
@@ -984,7 +984,7 @@ export default function AIAgentBuilder() {
                           style={{ border: '1px solid #E2E8F0', background: on ? '#FAFCFF' : '#FFFFFF' }}
                         >
                           <div className="d-flex gap-3 align-items-start">
-                            <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 34, height: 34, background: '#EFF6FF', color: '#0066FF' }}>
+                            <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 34, height: 34, background: '#ECFDF5', color: '#00A844' }}>
                               <i className="bi bi-lightning-fill"></i>
                             </div>
                             <div>
@@ -1010,7 +1010,7 @@ export default function AIAgentBuilder() {
                 {/* 4. KNOWLEDGE */}
                 <div id="studio-sec-knowledge" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
                   <div className="d-flex align-items-center gap-3 mb-3">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}>
                       <i className="bi bi-book-half fs-5"></i>
                     </div>
                     <div>
@@ -1027,9 +1027,9 @@ export default function AIAgentBuilder() {
                         className="btn w-100 rounded-3 py-2 fw-semibold"
                         style={{
                           fontSize: 13,
-                          background: knowledgeInputMode === 'crawl' ? '#EFF6FF' : '#FFFFFF',
-                          color: '#0066FF',
-                          border: '1px solid #BFDBFE'
+                          background: knowledgeInputMode === 'crawl' ? '#ECFDF5' : '#FFFFFF',
+                          color: '#00A844',
+                          border: '1px solid #A7F3D0'
                         }}
                         onClick={() => {
                           setSourceType('url');
@@ -1042,7 +1042,7 @@ export default function AIAgentBuilder() {
                     <div className="col-md-4">
                       <label
                         className="btn w-100 rounded-3 py-2 fw-semibold mb-0"
-                        style={{ fontSize: 13, background: '#FFFFFF', color: '#0066FF', border: '1px solid #BFDBFE', cursor: 'pointer' }}
+                        style={{ fontSize: 13, background: '#FFFFFF', color: '#00A844', border: '1px solid #A7F3D0', cursor: 'pointer' }}
                       >
                         <i className="bi bi-file-earmark-arrow-up me-2"></i> Upload files
                         <input
@@ -1059,9 +1059,9 @@ export default function AIAgentBuilder() {
                         className="btn w-100 rounded-3 py-2 fw-semibold"
                         style={{
                           fontSize: 13,
-                          background: knowledgeInputMode === 'paste' ? '#EFF6FF' : '#FFFFFF',
-                          color: '#0066FF',
-                          border: '1px solid #BFDBFE'
+                          background: knowledgeInputMode === 'paste' ? '#ECFDF5' : '#FFFFFF',
+                          color: '#00A844',
+                          border: '1px solid #A7F3D0'
                         }}
                         onClick={() => {
                           setSourceType('text');
@@ -1115,7 +1115,7 @@ export default function AIAgentBuilder() {
                         )}
                         <div className="col-12 d-flex justify-content-end gap-2">
                           <button type="button" className="btn btn-sm btn-light" onClick={() => setKnowledgeInputMode('')}>Cancel</button>
-                          <button type="submit" className="btn btn-sm text-white fw-semibold" style={{ background: '#0066FF' }}>
+                          <button type="submit" className="btn btn-sm text-white fw-semibold" style={{ background: '#00A844' }}>
                             Add Knowledge
                           </button>
                         </div>
@@ -1133,7 +1133,7 @@ export default function AIAgentBuilder() {
                       {knowledgeSources.map(src => (
                         <div key={src.id} className="p-3 rounded-3 d-flex justify-content-between align-items-center" style={{ border: '1px solid #E2E8F0' }}>
                           <div className="d-flex align-items-center gap-3 min-w-0">
-                            <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 34, height: 34, background: '#EFF6FF', color: '#0066FF' }}>
+                            <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 34, height: 34, background: '#ECFDF5', color: '#00A844' }}>
                               <i className={`bi ${src.source_type === 'url' ? 'bi-globe' : src.source_type === 'file' ? 'bi-file-earmark-text' : 'bi-card-text'}`}></i>
                             </div>
                             <div className="min-w-0">
@@ -1165,7 +1165,7 @@ export default function AIAgentBuilder() {
                 {/* 5. ACTIONS */}
                 <div id="studio-sec-actions" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
                   <div className="d-flex align-items-center gap-3 mb-3">
-                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                    <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}>
                       <i className="bi bi-puzzle-fill fs-5"></i>
                     </div>
                     <div>
@@ -1182,7 +1182,7 @@ export default function AIAgentBuilder() {
                         className="badge rounded-3 px-3 py-2 fw-semibold"
                         style={{ background: '#F8FAFC', color: '#0F172A', border: '1px solid #E2E8F0', fontSize: 12 }}
                       >
-                        <i className="bi bi-plug text-primary me-1"></i>
+                        <i className="bi bi-plug text-success me-1"></i>
                         {t.name}
                       </span>
                     ))}
@@ -1193,7 +1193,7 @@ export default function AIAgentBuilder() {
                 <div id="studio-sec-settings" className="bg-white rounded-4 p-4" style={{ border: '1px solid #E2E8F0' }}>
                   <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div className="d-flex align-items-center gap-3">
-                      <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}>
+                      <div className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}>
                         <i className="bi bi-gear-fill fs-5"></i>
                       </div>
                       <div>
@@ -1204,7 +1204,7 @@ export default function AIAgentBuilder() {
                     <button
                       type="button"
                       className="btn btn-sm rounded-3 px-3 fw-semibold"
-                      style={{ background: '#EFF6FF', color: '#0066FF', border: '1px solid #BFDBFE' }}
+                      style={{ background: '#ECFDF5', color: '#00A844', border: '1px solid #A7F3D0' }}
                       onClick={handleRunEval}
                     >
                       <i className="bi bi-shield-check me-1"></i> Run Security Check
@@ -1284,7 +1284,7 @@ export default function AIAgentBuilder() {
             <div className="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
               <div
                 className="modal-header text-white border-0 px-4 py-3"
-                style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))' }}
+                style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
               >
                 <div className="d-flex align-items-center gap-2">
                   <i className="bi bi-chat-dots-fill"></i>
@@ -1308,7 +1308,7 @@ export default function AIAgentBuilder() {
                               ? 'bg-danger-subtle border border-danger text-dark'
                               : 'bg-white border text-dark'
                         }`}
-                        style={{ maxWidth: '78%', background: m.role === 'user' ? '#0066FF' : undefined }}
+                        style={{ maxWidth: '78%', background: m.role === 'user' ? '#00A844' : undefined }}
                       >
                         <div style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{m.role === 'user' ? m.text : m.reply}</div>
                         {m.role === 'assistant' && m.sources?.length > 0 && (
@@ -1331,7 +1331,7 @@ export default function AIAgentBuilder() {
                 />
                 <button
                   className="btn text-white rounded-pill px-4 fw-semibold border-0"
-                  style={{ background: '#0066FF' }}
+                  style={{ background: '#00A844' }}
                   type="submit"
                   disabled={sending}
                 >
@@ -1353,7 +1353,7 @@ export default function AIAgentBuilder() {
                 <div className="d-flex align-items-center gap-2">
                   <span
                     className="rounded-2 d-inline-flex align-items-center justify-content-center text-white"
-                    style={{ width: 28, height: 28, background: 'var(--brand-primary, #0066FF)' }}
+                    style={{ width: 28, height: 28, background: 'var(--brand-primary, #00A844)' }}
                   >
                     <i className="bi bi-chat-square-text-fill" style={{ fontSize: 13 }}></i>
                   </span>
@@ -1373,9 +1373,9 @@ export default function AIAgentBuilder() {
                       style={{
                         width: 48,
                         height: 48,
-                        background: 'var(--brand-tint, #EFF6FF)',
-                        color: 'var(--brand-primary, #0066FF)',
-                        border: '1px solid #DBEAFE'
+                        background: 'var(--brand-tint, #ECFDF5)',
+                        color: 'var(--brand-primary, #00A844)',
+                        border: '1px solid #A7F3D0'
                       }}
                     >
                       <i className="bi bi-globe fs-4"></i>
@@ -1401,8 +1401,8 @@ export default function AIAgentBuilder() {
                         title="Hold to speak or press Ctrl+Shift+Space"
                         className="btn btn-sm rounded-pill px-2 py-1 fw-semibold border-0"
                         style={{
-                          background: isListening ? '#FEE2E2' : 'var(--brand-tint, #EFF6FF)',
-                          color: isListening ? '#DC2626' : 'var(--brand-primary, #0066FF)',
+                          background: isListening ? '#FEE2E2' : 'var(--brand-tint, #ECFDF5)',
+                          color: isListening ? '#DC2626' : 'var(--brand-primary, #00A844)',
                           fontSize: 11
                         }}
                       >
@@ -1514,7 +1514,7 @@ export default function AIAgentBuilder() {
                   <button
                     type="submit"
                     className="btn text-white rounded-3 px-4 fw-semibold shadow-sm"
-                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%))', border: 'none' }}
+                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))', border: 'none' }}
                     disabled={creatingAgent}
                   >
                     <i className="bi bi-stars me-2"></i>
@@ -1548,7 +1548,7 @@ export default function AIAgentBuilder() {
                 </ol>
               </div>
               <div className="modal-footer border-0">
-                <button className="btn text-white rounded-pill px-4" style={{ background: 'var(--brand-primary, #0066FF)' }} onClick={() => setShowGuideModal('')}>Got it</button>
+                <button className="btn text-white rounded-pill px-4" style={{ background: 'var(--brand-primary, #00A844)' }} onClick={() => setShowGuideModal('')}>Got it</button>
               </div>
             </div>
           </div>
