@@ -3,6 +3,7 @@ import * as aiCopyService from './ai.service.js';
 import * as chatbotService from './chatbot.service.js';
 import * as conversationService from './conversation.service.js';
 import * as knowledgeBaseService from './knowledgeBase.service.js';
+import * as aiCreditsService from './aiCredits.service.js';
 import { authenticate } from '../../middleware/auth.js';
 import { requireTenant, requireSuperAdmin } from '../../middleware/tenant.js';
 import { requireAiAccess } from '../../middleware/planLimits.js';
@@ -12,9 +13,25 @@ const router = Router();
 // All AI endpoints require authentication
 router.use(authenticate);
 
+// 0. Client AI Credits Balance & Pricing
+router.get('/credits', requireTenant, async (req, res, next) => {
+  try {
+    const data = await aiCreditsService.getBusinessCredits(req.businessId);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // 1. Existing Promotional Copy Generator (Protected by plan feature check)
 router.post('/generate-copy', requireTenant, requireAiAccess, async (req, res, next) => {
   try {
+    await aiCreditsService.consumeAiCredits({
+      businessId: req.businessId,
+      userId: req.user?.id,
+      featureKey: 'ai_copywriter',
+      note: 'AI Copywriter generation'
+    });
     const result = await aiCopyService.generateCopy(req.body);
     res.json({ success: true, data: result });
   } catch (err) {
@@ -27,6 +44,13 @@ router.post('/chat', requireTenant, async (req, res, next) => {
   try {
     const { conversationId, message } = req.body;
     const isSuperAdmin = req.user.role === 'superadmin';
+
+    await aiCreditsService.consumeAiCredits({
+      businessId: req.businessId,
+      userId: req.user?.id,
+      featureKey: 'ai_support_chat',
+      note: 'AI Support Assistant chat'
+    });
 
     const result = await chatbotService.processChat({
       tenantId: req.businessId,

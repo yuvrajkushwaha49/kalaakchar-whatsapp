@@ -34,6 +34,8 @@ export default function AdminAiAgents() {
   const [testingKey, setTestingKey] = useState(false);
   const [savingKey, setSavingKey] = useState(false);
   const [savingTuning, setSavingTuning] = useState(false);
+  const [creditPricing, setCreditPricing] = useState([]);
+  const [savingPricing, setSavingPricing] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
   useEffect(() => {
@@ -43,14 +45,16 @@ export default function AdminAiAgents() {
   async function loadAll() {
     setLoading(true);
     try {
-      const [ovRes, keysRes, setRes] = await Promise.all([
+      const [ovRes, keysRes, setRes, pricingRes] = await Promise.all([
         api.get('/agents/admin/overview').catch(() => ({ data: { data: null } })),
         api.get('/agents/admin/keys').catch(() => ({ data: { data: [] } })),
-        api.get('/agents/admin/settings').catch(() => ({ data: { data: null } }))
+        api.get('/agents/admin/settings').catch(() => ({ data: { data: null } })),
+        api.get('/admin/ai-credits/pricing').catch(() => ({ data: { data: [] } }))
       ]);
       setOverview(ovRes.data?.data || null);
       setKeys(keysRes.data?.data || []);
       if (setRes.data?.data) setSettings(prev => ({ ...prev, ...setRes.data.data }));
+      setCreditPricing(pricingRes.data?.data || []);
     } catch {
       setFeedback({ type: 'danger', text: 'Failed to load AI Agents Admin settings.' });
     } finally {
@@ -680,6 +684,87 @@ export default function AdminAiAgents() {
               >
                 {savingTuning ? 'Saving...' : 'Save Tuning & Limits'}
               </button>
+            </form>
+
+            {/* AI Credits Deduction Rules Card */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingPricing(true);
+                setFeedback({ type: '', text: '' });
+                try {
+                  const res = await api.put('/admin/ai-credits/pricing', { items: creditPricing });
+                  if (res.data?.data) setCreditPricing(res.data.data);
+                  setFeedback({ type: 'success', text: 'AI Credits deduction rules saved!' });
+                } catch (err) {
+                  setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to save AI Credits pricing.' });
+                } finally {
+                  setSavingPricing(false);
+                }
+              }}
+              className="card border-0 shadow-sm rounded-4 p-4 mt-4"
+            >
+              <h6 className="fw-bold mb-1">
+                <i className="bi bi-stars me-2 text-warning"></i>AI Credits Deduction Rules (Per Feature)
+              </h6>
+              <p className="text-muted small mb-3">
+                Set how many AI Credits are deducted from a client&apos;s balance each time an AI feature is used.
+              </p>
+
+              <div className="table-responsive mb-3">
+                <table className="table table-sm align-middle mb-0">
+                  <thead className="table-light">
+                    <tr>
+                      <th>AI Feature</th>
+                      <th>Description</th>
+                      <th style={{ width: 150 }}>Credits / Use</th>
+                      <th style={{ width: 90 }} className="text-center">Active</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {creditPricing.map((item, idx) => (
+                      <tr key={item.feature_key}>
+                        <td className="fw-semibold small">{item.feature_label}</td>
+                        <td className="text-muted small">{item.description}</td>
+                        <td>
+                          <input
+                            type="number"
+                            min="0"
+                            className="form-control form-control-sm"
+                            value={item.credits_per_use}
+                            onChange={(e) => {
+                              const val = Math.max(0, Number(e.target.value || 0));
+                              setCreditPricing(prev => prev.map((row, i) => i === idx ? { ...row, credits_per_use: val } : row));
+                            }}
+                          />
+                        </td>
+                        <td className="text-center">
+                          <input
+                            type="checkbox"
+                            className="form-check-input"
+                            checked={Boolean(item.is_active)}
+                            onChange={(e) => {
+                              const checked = e.target.checked ? 1 : 0;
+                              setCreditPricing(prev => prev.map((row, i) => i === idx ? { ...row, is_active: checked } : row));
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  className="btn border-0 rounded-3 px-4 py-2 fw-semibold text-white"
+                  style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
+                  disabled={savingPricing || creditPricing.length === 0}
+                >
+                  {savingPricing ? 'Saving...' : 'Save Credit Deduction Rules'}
+                </button>
+              </div>
             </form>
           </div>
         )}

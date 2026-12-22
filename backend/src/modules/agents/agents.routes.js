@@ -11,6 +11,7 @@ import * as oauthService from './oauth.service.js';
 import * as observabilityService from './observability.service.js';
 import * as evaluationsService from './evaluations.service.js';
 import * as agentKeysService from './agentKeys.service.js';
+import * as aiCreditsService from '../ai/aiCredits.service.js';
 import { runAgentChat } from './agentOrchestrator.service.js';
 
 const router = Router();
@@ -392,6 +393,12 @@ router.post('/:id/knowledge', requireRole(['owner', 'admin', 'marketer']), valid
         return res.status(400).json({ success: false, requestId: req.requestId, error: { message: check.reason, code: 'INVALID_UPLOAD' } });
       }
     }
+    await aiCreditsService.consumeAiCredits({
+      businessId: req.businessId,
+      userId: req.user?.id,
+      featureKey: 'ai_knowledge_index',
+      note: `Indexed knowledge: ${req.body.sourceName}`
+    });
     const src = await ragService.ingestKnowledgeSource({
       tenantId: req.businessId,
       agentId: Number(req.params.id),
@@ -446,6 +453,12 @@ router.get('/meta/observability', requireRole(['owner', 'admin']), async (req, r
 
 router.post('/:id/evaluations/run', requireRole(['owner', 'admin', 'marketer']), async (req, res, next) => {
   try {
+    await aiCreditsService.consumeAiCredits({
+      businessId: req.businessId,
+      userId: req.user?.id,
+      featureKey: 'ai_evaluation',
+      note: `Security evaluation on Agent #${req.params.id}`
+    });
     const report = await evaluationsService.runAgentEvaluations({
       tenantId: req.businessId,
       agentId: Number(req.params.id),

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as adminService from './admin.service.js';
 import * as platformMetaService from './platformMeta.service.js';
+import * as aiCreditsService from '../ai/aiCredits.service.js';
 import { authenticate } from '../../middleware/auth.js';
 import { requireSuperAdmin } from '../../middleware/tenant.js';
 
@@ -252,6 +253,50 @@ router.get('/meta-integration/monitoring', async (req, res, next) => {
   try {
     const monitoring = await platformMetaService.getMetaIntegrationMonitoring();
     res.json({ success: true, data: monitoring });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ==============================================================================
+// Super Admin AI Credits Allocation & Per-Feature Deduction Pricing
+// ==============================================================================
+router.get('/ai-credits/pricing', async (req, res, next) => {
+  try {
+    const pricing = await aiCreditsService.getCreditPricing();
+    res.json({ success: true, data: pricing });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/ai-credits/pricing', async (req, res, next) => {
+  try {
+    const pricing = await aiCreditsService.updateCreditPricing(req.body?.items || []);
+    res.json({ success: true, message: 'AI Credit pricing rules updated', data: pricing });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/businesses/:id/ai-credits', async (req, res, next) => {
+  try {
+    const credits = await aiCreditsService.getBusinessCredits(req.params.id);
+    res.json({ success: true, data: credits });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/businesses/:id/ai-credits', async (req, res, next) => {
+  try {
+    const credits = await aiCreditsService.allotBusinessCredits(req.params.id, {
+      totalCredits: req.body?.totalCredits,
+      addCredits: req.body?.addCredits,
+      note: req.body?.note,
+      adminUserId: req.user?.id
+    });
+    res.json({ success: true, message: 'AI Credits allotted successfully', data: credits });
   } catch (err) {
     next(err);
   }

@@ -5,6 +5,7 @@ import { getCachedResponse, setCachedResponse } from './cache.service.js';
 import { selectModelRoute, invokeRoutedModel } from './modelRouter.service.js';
 import { executeTool } from './tools.service.js';
 import { recordExecutionTrace } from './observability.service.js';
+import { consumeAiCredits } from '../ai/aiCredits.service.js';
 
 /**
  * UNIFIED 8-LAYER AI AGENT ORCHESTRATOR
@@ -37,6 +38,14 @@ export async function runAgentChat({
   const knowledgeVersion = agent.knowledge_version || 1;
   const policy = typeof agent.guardrail_policy === 'string' ? JSON.parse(agent.guardrail_policy || '{}') : (agent.guardrail_policy || {});
   const allowedTools = typeof agent.allowed_tools === 'string' ? JSON.parse(agent.allowed_tools || '[]') : (agent.allowed_tools || []);
+
+  // Deduct AI Credits for AI Agent Chat
+  await consumeAiCredits({
+    businessId: tenantId,
+    userId: user?.id || null,
+    featureKey: 'ai_agent_chat',
+    note: `AI Agent #${agentId} (${channel})`
+  });
 
   // 2. Layer 6: Input Security Guardrail
   const inputCheck = evaluateInputSecurity(message, policy);

@@ -61,12 +61,20 @@ export default function AdminBusinessDetail() {
   const [allowedModules, setAllowedModules] = useState(null); // null = all enabled
   const [savingModules, setSavingModules] = useState(false);
 
+  // AI Credits Allocation
+  const [aiCredits, setAiCredits] = useState({ total_credits: 0, used_credits: 0, remaining_credits: 0, transactions: [] });
+  const [creditAddInput, setCreditAddInput] = useState('');
+  const [creditTotalInput, setCreditTotalInput] = useState('');
+  const [creditNoteInput, setCreditNoteInput] = useState('');
+  const [savingCredits, setSavingCredits] = useState(false);
+
   const fetchTenantDetail = async () => {
     try {
       setLoading(true);
-      const [resDetail, resPlans] = await Promise.all([
+      const [resDetail, resPlans, resCredits] = await Promise.all([
         api.get(`/admin/businesses/${id}`),
-        api.get('/admin/billing/plans').catch(() => ({ data: { data: [] } }))
+        api.get('/admin/billing/plans').catch(() => ({ data: { data: [] } })),
+        api.get(`/admin/businesses/${id}/ai-credits`).catch(() => ({ data: { data: null } }))
       ]);
 
       if (resDetail.data?.success) {
@@ -86,6 +94,10 @@ export default function AdminBusinessDetail() {
       }
       if (resPlans.data?.success) {
         setPlans(resPlans.data.data);
+      }
+      if (resCredits.data?.success && resCredits.data?.data) {
+        setAiCredits(resCredits.data.data);
+        setCreditTotalInput(String(resCredits.data.data.total_credits ?? 0));
       }
     } catch (err) {
       console.error('Failed to load business details:', err);
@@ -920,6 +932,144 @@ export default function AdminBusinessDetail() {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* AI Credits Allocation */}
+              <div className="mt-4 pt-3 border-top">
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <div>
+                    <span className="tenant-info-label d-block">AI Credits Allotment</span>
+                    <small className="text-muted">Manage client AI credit balance used across AI Agent Builder, Copywriter &amp; Support Assistant.</small>
+                  </div>
+                  <div className="d-flex flex-wrap gap-2">
+                    <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                      Total: {Number(aiCredits.total_credits || 0).toLocaleString()}
+                    </span>
+                    <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                      Used: {Number(aiCredits.used_credits || 0).toLocaleString()}
+                    </span>
+                    <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                      Remaining: {Number(aiCredits.remaining_credits || 0).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="row g-2 align-items-end mb-2">
+                  <div className="col-md-3">
+                    <label className="form-label small mb-1 text-muted">Add Credits (+)</label>
+                    <div className="input-group input-group-sm">
+                      <input
+                        type="number"
+                        min="1"
+                        className="form-control"
+                        placeholder="e.g. 500"
+                        value={creditAddInput}
+                        onChange={(e) => setCreditAddInput(e.target.value)}
+                        disabled={savingCredits}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-success"
+                        disabled={savingCredits || !Number(creditAddInput)}
+                        onClick={async () => {
+                          try {
+                            setSavingCredits(true);
+                            const res = await api.post(`/admin/businesses/${id}/ai-credits`, {
+                              addCredits: Number(creditAddInput),
+                              note: creditNoteInput || 'Top-up by Super Admin'
+                            });
+                            if (res.data?.success && res.data?.data) {
+                              setAiCredits(res.data.data);
+                              setCreditTotalInput(String(res.data.data.total_credits ?? 0));
+                              setCreditAddInput('');
+                              setCreditNoteInput('');
+                              setFeedback({ type: 'success', text: 'AI Credits added successfully.' });
+                            }
+                          } catch (err) {
+                            setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to add AI Credits.' });
+                          } finally {
+                            setSavingCredits(false);
+                          }
+                        }}
+                      >
+                        {savingCredits ? '...' : 'Add'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label small mb-1 text-muted">Set Total Credits</label>
+                    <div className="input-group input-group-sm">
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control"
+                        placeholder="e.g. 1000"
+                        value={creditTotalInput}
+                        onChange={(e) => setCreditTotalInput(e.target.value)}
+                        disabled={savingCredits}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-outline-primary"
+                        disabled={savingCredits || creditTotalInput === ''}
+                        onClick={async () => {
+                          try {
+                            setSavingCredits(true);
+                            const res = await api.post(`/admin/businesses/${id}/ai-credits`, {
+                              totalCredits: Number(creditTotalInput),
+                              note: creditNoteInput || 'Total quota set by Super Admin'
+                            });
+                            if (res.data?.success && res.data?.data) {
+                              setAiCredits(res.data.data);
+                              setCreditTotalInput(String(res.data.data.total_credits ?? 0));
+                              setCreditNoteInput('');
+                              setFeedback({ type: 'success', text: 'AI Credits total updated.' });
+                            }
+                          } catch (err) {
+                            setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to update AI Credits.' });
+                          } finally {
+                            setSavingCredits(false);
+                          }
+                        }}
+                      >
+                        Set
+                      </button>
+                    </div>
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small mb-1 text-muted">Note (optional)</label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      placeholder="e.g. Monthly Pro Plan AI Quota"
+                      value={creditNoteInput}
+                      onChange={(e) => setCreditNoteInput(e.target.value)}
+                      disabled={savingCredits}
+                    />
+                  </div>
+                </div>
+
+                {Array.isArray(aiCredits.transactions) && aiCredits.transactions.length > 0 && (
+                  <div className="mt-2">
+                    <div className="small fw-semibold text-muted mb-1">Recent Credit Activity</div>
+                    <div className="table-responsive" style={{ maxHeight: 160 }}>
+                      <table className="table table-sm table-borderless mb-0 small">
+                        <tbody>
+                          {aiCredits.transactions.slice(0, 6).map((tx) => (
+                            <tr key={tx.id} className="border-bottom">
+                              <td className="text-muted text-nowrap">{new Date(tx.created_at).toLocaleString()}</td>
+                              <td>{tx.note || tx.feature_key || tx.tx_type}</td>
+                              <td className={`text-end fw-semibold ${Number(tx.credits_delta) >= 0 ? 'text-success' : 'text-danger'}`}>
+                                {Number(tx.credits_delta) >= 0 ? `+${tx.credits_delta}` : tx.credits_delta}
+                              </td>
+                              <td className="text-end text-muted">Bal: {tx.balance_after}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Pre-Approved / Allowed Numbers (Number Matrix) */}

@@ -18,6 +18,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
 
   const [subscription, setSubscription] = useState(null);
   const [usage, setUsage] = useState(null);
+  const [aiCredits, setAiCredits] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchUnreadCount = async () => {
@@ -66,15 +67,19 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
 
   const fetchSidebarBilling = async () => {
     try {
-      const [subRes, usageRes] = await Promise.all([
+      const [subRes, usageRes, creditsRes] = await Promise.all([
         api.get('/billing/subscription').catch(() => ({ data: { success: false } })),
-        api.get('/billing/usage').catch(() => ({ data: { success: false } }))
+        api.get('/billing/usage').catch(() => ({ data: { success: false } })),
+        api.get('/ai/credits').catch(() => ({ data: { success: false } }))
       ]);
       if (subRes.data?.success && subRes.data.data) {
         setSubscription(subRes.data.data);
       }
       if (usageRes.data?.success && usageRes.data.data) {
         setUsage(usageRes.data.data);
+      }
+      if (creditsRes.data?.success && creditsRes.data.data) {
+        setAiCredits(creditsRes.data.data);
       }
     } catch (_) { }
   };
@@ -302,6 +307,12 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
                   <div className="sidebar-pro-progress-fill" style={{ width: progressWidth }}></div>
                 </div>
                 <div className="sidebar-pro-text">{currentMsgs.toLocaleString()} / {limitMsgs.toLocaleString()} Messages</div>
+                {aiCredits && (
+                  <div className="sidebar-pro-text mt-1 d-flex justify-content-between align-items-center" style={{ fontSize: '11px', opacity: 0.92 }}>
+                    <span><i className="bi bi-stars me-1 text-warning"></i>AI Credits</span>
+                    <span className="fw-semibold">{Number(aiCredits.remaining_credits || 0).toLocaleString()} / {Number(aiCredits.total_credits || 0).toLocaleString()}</span>
+                  </div>
+                )}
                 {!isMarketer && !isAgent ? (
                   <NavLink to="/billing" className="sidebar-pro-btn" onClick={handleLinkClick}>
                     <span>Upgrade Plan</span>
