@@ -8300,18 +8300,18 @@ h6,
 
 /* Impersonation Banner at top of client workspace */
 .admin-impersonation-bar {
-  background: linear-gradient(90deg, #1e1b4b 0%, #312e81 100%);
+  background: linear-gradient(90deg, #064E3B 0%, #008A36 60%, #00A844 100%);
   color: #ffffff;
   padding: 0.65rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 0.82rem;
-  border-bottom: 2px solid #818cf8;
+  border-bottom: 2px solid #00D924;
   position: sticky;
   top: 0;
   z-index: 1040;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 4px 12px rgba(6, 78, 59, 0.18);
 }
 
 .admin-impersonation-content {
@@ -8322,7 +8322,7 @@ h6,
 }
 
 .admin-impersonation-content strong {
-  color: #a5b4fc;
+  color: #86EFAC;
 }
 
 .admin-impersonation-exit-btn {
