@@ -718,13 +718,12 @@ export default function AdminAiAgents() {
                       <th>AI Feature</th>
                       <th>Description</th>
                       <th style={{ width: 150 }}>Credits / Use</th>
-                      <th style={{ width: 90 }} className="text-center">Active</th>
                     </tr>
                   </thead>
                   <tbody>
                     {creditPricing.map((item, idx) => (
                       <tr key={item.feature_key}>
-                        <td className="fw-semibold small">{item.feature_label}</td>
+                        <td className="fw-semibold small">{item.feature_name || item.feature_label}</td>
                         <td className="text-muted small">{item.description}</td>
                         <td>
                           <input
@@ -735,17 +734,6 @@ export default function AdminAiAgents() {
                             onChange={(e) => {
                               const val = Math.max(0, Number(e.target.value || 0));
                               setCreditPricing(prev => prev.map((row, i) => i === idx ? { ...row, credits_per_use: val } : row));
-                            }}
-                          />
-                        </td>
-                        <td className="text-center">
-                          <input
-                            type="checkbox"
-                            className="form-check-input"
-                            checked={Boolean(item.is_active)}
-                            onChange={(e) => {
-                              const checked = e.target.checked ? 1 : 0;
-                              setCreditPricing(prev => prev.map((row, i) => i === idx ? { ...row, is_active: checked } : row));
                             }}
                           />
                         </td>

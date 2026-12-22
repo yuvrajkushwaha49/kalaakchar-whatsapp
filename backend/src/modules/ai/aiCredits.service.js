@@ -136,7 +136,7 @@ export async function getBusinessCredits(businessId) {
   const used = Number(row.used_credits || 0);
   const remaining = Math.max(0, total - used);
 
-  const [transactions, pricing] = await Promise.all([
+  const [transactions, pricing, freeCopyRows] = await Promise.all([
     executeQuery(
       `SELECT id, feature_key, credits_delta, balance_after, note, created_at
        FROM ai_credit_transactions
@@ -145,14 +145,30 @@ export async function getBusinessCredits(businessId) {
        LIMIT 30`,
       [Number(businessId)]
     ),
-    getCreditPricing()
+    getCreditPricing(),
+    executeQuery(
+      `SELECT COUNT(*) AS cnt
+       FROM ai_credit_transactions
+       WHERE business_id = ?
+         AND feature_key = 'ai_copywriter_free'
+         AND YEAR(created_at) = YEAR(CURRENT_DATE())
+         AND MONTH(created_at) = MONTH(CURRENT_DATE())`,
+      [Number(businessId)]
+    )
   ]);
+
+  const freeCopyUsed = Math.min(1, Number(freeCopyRows?.[0]?.cnt || 0));
 
   return {
     business_id: Number(businessId),
     total_credits: total,
     used_credits: used,
     remaining_credits: remaining,
+    copywriter_free_monthly: {
+      limit: 1,
+      used: freeCopyUsed,
+      remaining: Math.max(0, 1 - freeCopyUsed)
+    },
     transactions,
     pricing
   };
@@ -194,17 +210,45 @@ export async function allotBusinessCredits(businessId, { totalCredits, addCredit
 export async function consumeAiCredits({ businessId, userId = null, featureKey, note = '' }) {
   if (!businessId || isUsingFallback()) return { deducted: 0 };
   await ensureAiCreditsTables();
+
+  const row = await ensureBusinessCreditRow(businessId);
+  const total = Number(row.total_credits || 0);
+  const used = Number(row.used_credits || 0);
+  const remaining = Math.max(0, total - used);
+
+  // 1/mo free AI Copywriter generation per business before deducting credits
+  if (featureKey === 'ai_copywriter') {
+    const freeRows = await executeQuery(
+      `SELECT COUNT(*) AS cnt
+       FROM ai_credit_transactions
+       WHERE business_id = ?
+         AND feature_key = 'ai_copywriter_free'
+         AND YEAR(created_at) = YEAR(CURRENT_DATE())
+         AND MONTH(created_at) = MONTH(CURRENT_DATE())`,
+      [Number(businessId)]
+    );
+    if (Number(freeRows?.[0]?.cnt || 0) === 0) {
+      await executeQuery(
+        `INSERT INTO ai_credit_transactions (business_id, user_id, feature_key, credits_delta, balance_after, note)
+         VALUES (?, ?, 'ai_copywriter_free', 0, ?, ?)`,
+        [Number(businessId), userId ? Number(userId) : null, remaining, 'Monthly free AI Copywriter use (1/mo)']
+      );
+      return {
+        deducted: 0,
+        freeMonthlyUsed: true,
+        total_credits: total,
+        used_credits: used,
+        remaining_credits: remaining
+      };
+    }
+  }
+
   const pricingRows = await executeQuery(
     'SELECT credits_per_use, feature_name FROM ai_credit_pricing WHERE feature_key = ? LIMIT 1',
     [featureKey]
   );
   const cost = Number(pricingRows?.[0]?.credits_per_use ?? 1);
   if (cost <= 0) return { deducted: 0 };
-
-  const row = await ensureBusinessCreditRow(businessId);
-  const total = Number(row.total_credits || 0);
-  const used = Number(row.used_credits || 0);
-  const remaining = Math.max(0, total - used);
 
   if (remaining < cost) {
     const err = new Error(`Insufficient AI Credits (${remaining} remaining, ${cost} required for ${pricingRows?.[0]?.feature_name || featureKey}). Please contact Super Admin.`);

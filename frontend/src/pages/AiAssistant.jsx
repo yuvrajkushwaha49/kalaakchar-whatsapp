@@ -62,7 +62,13 @@ export default function AiAssistant() {
   const [planFeatures, setPlanFeatures] = useState(null);
   const [planLockedMsg, setPlanLockedMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
   const [aiCredits, setAiCredits] = useState(null);
+
+  const freeMonthlyRemaining = aiCredits?.copywriter_free_monthly?.remaining ?? null;
+  const copywriterCost = Number(
+    aiCredits?.pricing?.find((p) => p.feature_key === 'ai_copywriter')?.credits_per_use ?? 3
+  );
 
   const loadCredits = () => {
     api.get('/ai/credits')
@@ -71,7 +77,7 @@ export default function AiAssistant() {
           setAiCredits(res.data.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   };
 
   useEffect(() => {
@@ -82,7 +88,7 @@ export default function AiAssistant() {
           setPlanLockedMsg(`AI Campaign Copywriter is not included in your current "${res.data.data.planName}" plan. Upgrade to Starter or Pro to unlock AI copy generation.`);
         }
       }
-    }).catch(() => {});
+    }).catch(() => { });
     loadCredits();
   }, []);
 
@@ -97,11 +103,17 @@ export default function AiAssistant() {
     setLoading(true);
     setPlanLockedMsg('');
     setErrorMsg('');
+    setInfoMsg('');
     try {
       const res = await api.post('/ai/generate-copy', formData);
       if (res.data?.success) {
         setResult(res.data.data);
         setActiveCopyIdx(0);
+        if (res.data?.creditInfo?.freeMonthlyUsed) {
+          setInfoMsg(`1/mo Free AI Copywriter used! Subsequent generations this month will deduct ${copywriterCost} AI Credits.`);
+        } else if (res.data?.creditInfo?.deducted > 0) {
+          setInfoMsg(`${res.data.creditInfo.deducted} AI Credits deducted. Remaining: ${res.data.creditInfo.remaining_credits}.`);
+        }
         loadCredits();
       }
     } catch (err) {
@@ -151,6 +163,18 @@ export default function AiAssistant() {
                 AI Credits: <span className="text-success">{Number(aiCredits.remaining_credits || 0).toLocaleString()}</span> / {Number(aiCredits.total_credits || 0).toLocaleString()} left
               </span>
             )}
+            {freeMonthlyRemaining !== null && (
+              <span className={`badge border px-3 py-2 rounded-pill fw-semibold ${
+                freeMonthlyRemaining > 0
+                  ? 'bg-primary-subtle text-primary border-primary-subtle'
+                  : 'bg-light text-secondary'
+              }`}>
+                <i className={`bi ${freeMonthlyRemaining > 0 ? 'bi-gift-fill' : 'bi-lightning-charge-fill text-warning'} me-1`}></i>
+                {freeMonthlyRemaining > 0
+                  ? '1/mo Free Available'
+                  : `Free 1/mo Used · ${copywriterCost} Credits/use`}
+              </span>
+            )}
           </div>
 
           <div className="d-flex align-items-center gap-2">
@@ -178,6 +202,17 @@ export default function AiAssistant() {
             <Link to="/billing" className="btn btn-warning text-dark fw-semibold px-4 py-2 rounded-pill shadow-sm">
               <i className="bi bi-arrow-up-circle-fill me-1"></i> Upgrade to Unlock
             </Link>
+          </div>
+        )}
+
+        {/* Inline Info / Credit Usage Alert */}
+        {infoMsg && (
+          <div className="alert alert-success border-success-subtle shadow-sm d-flex align-items-center justify-content-between gap-2 mb-4 rounded-4 py-2 px-3">
+            <div className="d-flex align-items-center gap-2 small">
+              <i className="bi bi-check-circle-fill fs-5"></i>
+              <span>{infoMsg}</span>
+            </div>
+            <button type="button" className="btn-close btn-sm" onClick={() => setInfoMsg('')} aria-label="Close"></button>
           </div>
         )}
 
@@ -324,7 +359,13 @@ export default function AiAssistant() {
                       ) : (
                         <>
                           <i className="bi bi-stars"></i>
-                          <span>Generate Marketing Copy</span>
+                          <span>
+                            {freeMonthlyRemaining > 0
+                              ? 'Generate Marketing Copy (Free 1/mo)'
+                              : freeMonthlyRemaining === 0
+                                ? `Generate Marketing Copy (${copywriterCost} Credits)`
+                                : 'Generate Marketing Copy'}
+                          </span>
                         </>
                       )}
                     </button>
@@ -347,11 +388,10 @@ export default function AiAssistant() {
                           key={idx}
                           type="button"
                           onClick={() => setActiveCopyIdx(idx)}
-                          className={`btn btn-sm rounded-pill px-3 fw-semibold ${
-                            activeCopyIdx === idx
+                          className={`btn btn-sm rounded-pill px-3 fw-semibold ${activeCopyIdx === idx
                               ? 'btn-success text-white'
                               : 'btn-light border text-secondary'
-                          }`}
+                            }`}
                         >
                           {copy.title || `Option ${idx + 1}`}
                         </button>
@@ -361,9 +401,8 @@ export default function AiAssistant() {
                     <button
                       type="button"
                       onClick={() => copyToClipboard(selectedCopy, activeCopyIdx)}
-                      className={`btn btn-sm rounded-pill px-3 fw-semibold ${
-                        copiedIdx === activeCopyIdx ? 'btn-success' : 'btn-outline-success'
-                      }`}
+                      className={`btn btn-sm rounded-pill px-3 fw-semibold ${copiedIdx === activeCopyIdx ? 'btn-success' : 'btn-outline-success'
+                        }`}
                     >
                       <i className={`bi ${copiedIdx === activeCopyIdx ? 'bi-check2-all' : 'bi-clipboard'} me-1`}></i>
                       {copiedIdx === activeCopyIdx ? 'Copied!' : 'Copy Message'}
@@ -456,9 +495,8 @@ export default function AiAssistant() {
                           key={idx}
                           onClick={() => setActiveCopyIdx(idx)}
                           role="button"
-                          className={`p-3 rounded-3 border d-flex justify-content-between align-items-start gap-3 ${
-                            activeCopyIdx === idx ? 'border-success bg-success-subtle bg-opacity-25' : 'bg-white'
-                          }`}
+                          className={`p-3 rounded-3 border d-flex justify-content-between align-items-start gap-3 ${activeCopyIdx === idx ? 'border-success bg-success-subtle bg-opacity-25' : 'bg-white'
+                            }`}
                         >
                           <div className="min-w-0">
                             <div className="fw-semibold text-dark small mb-1">{copy.title || `Option ${idx + 1}`}</div>

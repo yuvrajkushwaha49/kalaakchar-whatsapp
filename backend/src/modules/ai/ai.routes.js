@@ -26,14 +26,14 @@ router.get('/credits', requireTenant, async (req, res, next) => {
 // 1. Existing Promotional Copy Generator (Protected by plan feature check)
 router.post('/generate-copy', requireTenant, requireAiAccess, async (req, res, next) => {
   try {
-    await aiCreditsService.consumeAiCredits({
+    const creditInfo = await aiCreditsService.consumeAiCredits({
       businessId: req.businessId,
       userId: req.user?.id,
       featureKey: 'ai_copywriter',
       note: 'AI Copywriter generation'
     });
     const result = await aiCopyService.generateCopy(req.body);
-    res.json({ success: true, data: result });
+    res.json({ success: true, data: result, creditInfo });
   } catch (err) {
     next(err);
   }
