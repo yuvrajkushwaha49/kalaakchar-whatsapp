@@ -30,6 +30,7 @@ export default function Automations({ isProductsPage = false }) {
   const [showProductModal, setShowProductModal] = useState(false);
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [addingProduct, setAddingProduct] = useState(false);
+  const [prodSearch, setProdSearch] = useState('');
   const [prodForm, setProdForm] = useState({ name: '', sku: '', price: '', description: '', product_url: '' });
 
   useEffect(() => {
@@ -168,6 +169,16 @@ export default function Automations({ isProductsPage = false }) {
     return { bg: '#F1F5F9', color: '#475569', border: '#E2E8F0', dot: '#64748B', label: 'Draft' };
   };
 
+  const filteredProducts = products.filter(p => {
+    const q = prodSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.sku || '').toLowerCase().includes(q) ||
+      (p.description || '').toLowerCase().includes(q)
+    );
+  });
+
   if (isProductsPage) {
     return (
       <div style={{ background: '#F8FAFC', minHeight: '100vh' }}>
@@ -177,7 +188,7 @@ export default function Automations({ isProductsPage = false }) {
           onToggleSidebar={onToggleSidebar}
         />
 
-        <div className="p-4" style={{ maxWidth: 1200, margin: '0 auto' }}>
+        <div className="p-4" style={{ maxWidth: 1400, margin: '0 auto' }}>
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div className="d-flex align-items-center gap-3">
               <div
@@ -185,8 +196,8 @@ export default function Automations({ isProductsPage = false }) {
                 style={{
                   width: 48,
                   height: 48,
-                  background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)',
-                  boxShadow: '0 6px 18px rgba(0, 102, 255, 0.22)'
+                  background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
+                  boxShadow: '0 6px 18px rgba(0, 168, 68, 0.24)'
                 }}
               >
                 <i className="bi bi-box-seam-fill fs-4"></i>
@@ -212,8 +223,8 @@ export default function Automations({ isProductsPage = false }) {
                 className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-flex align-items-center gap-2"
                 style={{
                   fontSize: 13.5,
-                  background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)',
-                  boxShadow: '0 4px 14px rgba(0, 102, 255, 0.28)'
+                  background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
+                  boxShadow: '0 4px 14px rgba(0, 168, 68, 0.28)'
                 }}
                 onClick={() => setShowAddProductModal(true)}
               >
@@ -230,24 +241,97 @@ export default function Automations({ isProductsPage = false }) {
             </div>
           )}
 
+          {/* Product KPI Strip */}
+          <div className="row g-3 mb-4">
+            {[
+              {
+                label: 'Total Products',
+                value: products.length,
+                sub: 'Available in catalogue',
+                icon: 'bi-box-seam-fill',
+                iconBg: '#ECFDF5',
+                iconColor: '#00A844'
+              },
+              {
+                label: 'Priced Items',
+                value: products.filter(p => Number(p.price || 0) > 0).length,
+                sub: 'Ready for instant quote',
+                icon: 'bi-currency-rupee',
+                iconBg: '#F0FDF4',
+                iconColor: '#16A34A'
+              },
+              {
+                label: 'With Product Links',
+                value: products.filter(p => Boolean(p.product_url)).length,
+                sub: 'Direct checkout / info URL',
+                icon: 'bi-link-45deg',
+                iconBg: '#FEF3C7',
+                iconColor: '#D97706'
+              }
+            ].map((stat, idx) => (
+              <div key={idx} className="col-sm-4">
+                <div
+                  className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-3"
+                  style={{ border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}
+                >
+                  <div
+                    className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{ width: 46, height: 46, background: stat.iconBg, color: stat.iconColor }}
+                  >
+                    <i className={`bi ${stat.icon} fs-5`}></i>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-muted fw-medium" style={{ fontSize: 12 }}>{stat.label}</div>
+                    <div className="fw-bold fs-4 lh-sm my-1" style={{ color: '#0F172A' }}>{stat.value}</div>
+                    <div className="text-muted text-truncate" style={{ fontSize: 11.5 }}>{stat.sub}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {/* Products List Table */}
           <div className="bg-white rounded-4 overflow-hidden" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
-            <div className="px-4 py-3 border-bottom d-flex justify-content-between align-items-center" style={{ borderColor: '#E2E8F0' }}>
-              <h6 className="fw-bold mb-0">Saved Products ({products.length})</h6>
+            <div className="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style={{ borderColor: '#E2E8F0' }}>
+              <h6 className="fw-bold mb-0">Saved Products ({filteredProducts.length})</h6>
+              <div className="input-group input-group-sm" style={{ maxWidth: 280 }}>
+                <span className="input-group-text bg-light border-end-0 text-muted rounded-start-3">
+                  <i className="bi bi-search"></i>
+                </span>
+                <input
+                  type="text"
+                  className="form-control bg-light border-start-0 rounded-end-3"
+                  placeholder="Search product, SKU..."
+                  value={prodSearch}
+                  onChange={e => setProdSearch(e.target.value)}
+                />
+              </div>
             </div>
             {loading ? (
-              <div className="text-center py-5 text-muted">Loading products...</div>
-            ) : products.length === 0 ? (
+              <div className="text-center py-5 text-muted">
+                <div className="spinner-border spinner-border-sm text-success me-2" role="status"></div>
+                Loading products...
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="text-center py-5 px-3 text-muted">
-                <i className="bi bi-box-seam fs-1 d-block mb-2 text-primary opacity-50"></i>
-                <p className="mb-3">No products in your library yet.</p>
-                <button
-                  className="btn btn-sm border-0 rounded-3 px-4 py-2 text-white fw-semibold"
-                  style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
-                  onClick={() => setShowAddProductModal(true)}
+                <div
+                  className="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center"
+                  style={{ width: 64, height: 64, background: '#ECFDF5', color: '#00A844' }}
                 >
-                  <i className="bi bi-plus-lg me-1"></i> Add New Product
-                </button>
+                  <i className="bi bi-box-seam fs-2"></i>
+                </div>
+                <p className="mb-3 fw-semibold text-dark">
+                  {prodSearch ? 'No matching products found.' : 'No products in your library yet.'}
+                </p>
+                {!prodSearch && (
+                  <button
+                    className="btn btn-sm border-0 rounded-3 px-4 py-2 text-white fw-semibold"
+                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
+                    onClick={() => setShowAddProductModal(true)}
+                  >
+                    <i className="bi bi-plus-lg me-1"></i> Add New Product
+                  </button>
+                )}
               </div>
             ) : (
               <div className="table-responsive">
@@ -262,7 +346,7 @@ export default function Automations({ isProductsPage = false }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {products.map(p => (
+                    {filteredProducts.map(p => (
                       <tr key={p.id}>
                         <td className="ps-4 py-3 fw-semibold text-dark">
                           <div
@@ -273,7 +357,7 @@ export default function Automations({ isProductsPage = false }) {
                             {p.name}
                           </div>
                           {p.product_url && (
-                            <a href={p.product_url} target="_blank" rel="noreferrer" className="small text-primary text-decoration-none">
+                            <a href={p.product_url} target="_blank" rel="noreferrer" className="small text-success text-decoration-none">
                               {p.product_url}
                             </a>
                           )}
@@ -290,7 +374,7 @@ export default function Automations({ isProductsPage = false }) {
                               onClick={() => navigate(`/automations/products/${p.id}`)}
                               title="Product Details"
                             >
-                              <i className="bi bi-eye text-primary"></i>
+                              <i className="bi bi-eye text-success"></i>
                             </button>
                             <button className="btn btn-sm btn-light border rounded-2" onClick={() => handleDeleteProduct(p.id)} title="Delete">
                               <i className="bi bi-trash text-danger"></i>
@@ -322,7 +406,7 @@ export default function Automations({ isProductsPage = false }) {
                         <label className="form-label small fw-semibold">Product Name *</label>
                         <input
                           className="form-control"
-                          placeholder="e.g. Maitri AI Pro Plan"
+                          placeholder="e.g. Pragati AI Pro Plan"
                           value={prodForm.name}
                           onChange={e => setProdForm({ ...prodForm, name: e.target.value })}
                           required
@@ -377,7 +461,7 @@ export default function Automations({ isProductsPage = false }) {
                     <button
                       type="submit"
                       className="btn border-0 rounded-3 px-4 fw-semibold text-white"
-                      style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
+                      style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
                       disabled={addingProduct}
                     >
                       {addingProduct ? 'Adding...' : 'Add Product'}
@@ -409,8 +493,8 @@ export default function Automations({ isProductsPage = false }) {
               style={{
                 width: 48,
                 height: 48,
-                background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)',
-                boxShadow: '0 6px 18px rgba(0, 102, 255, 0.22)'
+                background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
+                boxShadow: '0 6px 18px rgba(0, 168, 68, 0.24)'
               }}
             >
               <i className="bi bi-diagram-3-fill fs-4"></i>
@@ -431,9 +515,9 @@ export default function Automations({ isProductsPage = false }) {
               style={{ fontSize: 13.5, color: '#334155', borderColor: '#E2E8F0' }}
               onClick={() => setShowProductModal(true)}
             >
-              <i className="bi bi-box-seam text-primary"></i>
+              <i className="bi bi-box-seam text-success"></i>
               <span>Product Library</span>
-              <span className="badge rounded-pill" style={{ background: '#EFF6FF', color: '#0066FF' }}>
+              <span className="badge rounded-pill" style={{ background: '#ECFDF5', color: '#00A844' }}>
                 {products.length}
               </span>
             </button>
@@ -441,8 +525,8 @@ export default function Automations({ isProductsPage = false }) {
               className="btn border-0 rounded-3 px-3 py-2 fw-semibold text-white d-flex align-items-center gap-2"
               style={{
                 fontSize: 13.5,
-                background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)',
-                boxShadow: '0 4px 14px rgba(0, 102, 255, 0.28)'
+                background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
+                boxShadow: '0 4px 14px rgba(0, 168, 68, 0.28)'
               }}
               onClick={() => setShowNewModal(true)}
             >
@@ -467,24 +551,24 @@ export default function Automations({ isProductsPage = false }) {
               value: automations.length,
               sub: `${draftCount} draft • ${pausedCount} paused`,
               icon: 'bi-diagram-3',
-              iconBg: '#EFF6FF',
-              iconColor: '#0066FF'
+              iconBg: '#ECFDF5',
+              iconColor: '#00A844'
             },
             {
               label: 'Live & Published',
               value: publishedCount,
               sub: 'Active on WhatsApp webhook',
               icon: 'bi-lightning-charge-fill',
-              iconBg: '#ECFDF5',
-              iconColor: '#059669'
+              iconBg: '#F0FDF4',
+              iconColor: '#16A34A'
             },
             {
               label: 'Total Conversations',
               value: totalConversations.toLocaleString('en-IN'),
               sub: 'Triggered by users',
               icon: 'bi-chat-dots-fill',
-              iconBg: '#F0F9FF',
-              iconColor: '#0284C7'
+              iconBg: '#EFF6FF',
+              iconColor: '#2563EB'
             },
             {
               label: 'Callback Requests',
@@ -519,28 +603,28 @@ export default function Automations({ isProductsPage = false }) {
         {/* How This Works Expandable Panel */}
         <div
           className="bg-white rounded-4 mb-4 overflow-hidden"
-          style={{ border: '1px solid #DBEAFE', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)' }}
+          style={{ border: '1px solid #A7F3D0', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)' }}
         >
           <div
             className="px-4 py-3 d-flex justify-content-between align-items-center"
-            style={{ cursor: 'pointer', background: showHowItWorks ? '#EFF6FF' : '#F8FAFF' }}
+            style={{ cursor: 'pointer', background: showHowItWorks ? '#ECFDF5' : '#F6FEF9' }}
             onClick={() => setShowHowItWorks(!showHowItWorks)}
           >
-            <div className="d-flex align-items-center gap-2 fw-semibold" style={{ color: '#1E3A8A', fontSize: 13.5 }}>
-              <i className="bi bi-info-circle-fill" style={{ color: '#0066FF' }}></i>
+            <div className="d-flex align-items-center gap-2 fw-semibold" style={{ color: '#065F46', fontSize: 13.5 }}>
+              <i className="bi bi-info-circle-fill" style={{ color: '#00A844' }}></i>
               <span>How WhatsApp Automations Work</span>
             </div>
-            <span className="small text-primary fw-medium d-flex align-items-center gap-1">
+            <span className="small text-success fw-medium d-flex align-items-center gap-1">
               {showHowItWorks ? 'Hide' : 'Learn more'}
               <i className={`bi ${showHowItWorks ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
             </span>
           </div>
           {showHowItWorks && (
-            <div className="p-4 border-top" style={{ borderColor: '#DBEAFE' }}>
+            <div className="p-4 border-top" style={{ borderColor: '#A7F3D0' }}>
               <div className="row g-3">
                 <div className="col-md-4">
                   <div className="p-3 rounded-3 h-100" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                    <div className="fw-bold small mb-1" style={{ color: '#0066FF' }}>1. Trigger on Keyword or Button</div>
+                    <div className="fw-bold small mb-1" style={{ color: '#00A844' }}>1. Trigger on Keyword or Button</div>
                     <div className="small text-secondary">
                       Customers message a keyword (e.g. <code>menu</code>, <code>price</code>) or tap an interactive campaign template button.
                     </div>
@@ -589,9 +673,9 @@ export default function Automations({ isProductsPage = false }) {
                     className="btn btn-sm rounded-pill px-3 fw-semibold"
                     style={{
                       fontSize: 12.5,
-                      background: active ? '#EFF6FF' : 'transparent',
-                      color: active ? '#0066FF' : '#64748B',
-                      border: active ? '1px solid #BFDBFE' : '1px solid transparent'
+                      background: active ? '#ECFDF5' : 'transparent',
+                      color: active ? '#00A844' : '#64748B',
+                      border: active ? '1px solid #A7F3D0' : '1px solid transparent'
                     }}
                   >
                     {tab.label}
@@ -616,14 +700,14 @@ export default function Automations({ isProductsPage = false }) {
 
           {loading ? (
             <div className="text-center py-5 text-muted">
-              <div className="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+              <div className="spinner-border spinner-border-sm text-success me-2" role="status"></div>
               Loading automations...
             </div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-5 px-3">
               <div
                 className="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center"
-                style={{ width: 64, height: 64, background: '#EFF6FF', color: '#0066FF' }}
+                style={{ width: 64, height: 64, background: '#ECFDF5', color: '#00A844' }}
               >
                 <i className="bi bi-diagram-3 fs-2"></i>
               </div>
@@ -638,7 +722,7 @@ export default function Automations({ isProductsPage = false }) {
               {!search && statusFilter === 'all' && (
                 <button
                   className="btn btn-sm border-0 rounded-3 px-4 py-2 text-white fw-semibold"
-                  style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
+                  style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
                   onClick={() => setShowNewModal(true)}
                 >
                   <i className="bi bi-plus-lg me-1"></i> Create First Automation
@@ -668,7 +752,7 @@ export default function Automations({ isProductsPage = false }) {
                           <div className="d-flex align-items-center gap-3">
                             <div
                               className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{ width: 38, height: 38, background: '#EFF6FF', color: '#0066FF' }}
+                              style={{ width: 38, height: 38, background: '#ECFDF5', color: '#00A844' }}
                             >
                               <i className="bi bi-robot"></i>
                             </div>
@@ -721,7 +805,7 @@ export default function Automations({ isProductsPage = false }) {
                               title="Edit Builder"
                               onClick={() => navigate(`/automations/${item.id}`)}
                             >
-                              <i className="bi bi-pencil text-primary"></i>
+                              <i className="bi bi-pencil text-success"></i>
                             </button>
                             <button
                               className="btn btn-sm btn-light border rounded-2"
@@ -785,17 +869,17 @@ export default function Automations({ isProductsPage = false }) {
                             className="p-3 rounded-3 h-100 position-relative"
                             style={{
                               cursor: 'pointer',
-                              background: isSel ? '#EFF6FF' : '#FFFFFF',
-                              border: isSel ? '1.5px solid #0066FF' : '1px solid #E2E8F0',
+                              background: isSel ? '#ECFDF5' : '#FFFFFF',
+                              border: isSel ? '1.5px solid #00A844' : '1px solid #E2E8F0',
                               transition: 'all 0.15s ease'
                             }}
                           >
                             <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
                               <div className="d-flex align-items-center gap-2">
-                                <i className={`bi ${tpl.icon}`} style={{ color: isSel ? '#0066FF' : '#64748B' }}></i>
+                                <i className={`bi ${tpl.icon}`} style={{ color: isSel ? '#00A844' : '#64748B' }}></i>
                                 <strong className="small" style={{ color: '#0F172A' }}>{tpl.name}</strong>
                               </div>
-                              {isSel && <i className="bi bi-check-circle-fill" style={{ color: '#0066FF', fontSize: 14 }}></i>}
+                              {isSel && <i className="bi bi-check-circle-fill" style={{ color: '#00A844', fontSize: 14 }}></i>}
                             </div>
                             <div className="text-muted" style={{ fontSize: 11.5 }}>{tpl.description}</div>
                           </div>
@@ -845,7 +929,7 @@ export default function Automations({ isProductsPage = false }) {
                   <button
                     type="submit"
                     className="btn border-0 rounded-3 px-4 fw-semibold text-white"
-                    style={{ background: 'linear-gradient(135deg, #0048FF 0%, #0088FF 55%, #00D4FF 100%)' }}
+                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
                     disabled={creating}
                   >
                     {creating ? 'Creating...' : 'Create and Continue'}
