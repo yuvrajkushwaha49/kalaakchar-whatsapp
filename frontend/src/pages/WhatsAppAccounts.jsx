@@ -21,6 +21,7 @@ export default function WhatsAppAccounts() {
   const [loading, setLoading] = useState(true);
   const [syncingId, setSyncingId] = useState(null);
   const [verifyingId, setVerifyingId] = useState(null);
+  const [reconnectingId, setReconnectingId] = useState(null);
   const [settingPrimaryId, setSettingPrimaryId] = useState(null);
   const [showManualModal, setShowManualModal] = useState(false);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
@@ -308,6 +309,34 @@ export default function WhatsAppAccounts() {
       fetchAccounts();
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to disconnect account' });
+    }
+  };
+
+  const handleReconnect = async (acc) => {
+    setReconnectingId(acc.id);
+    setFeedback({ type: '', text: '' });
+    try {
+      const res = await api.post(`/whatsapp/accounts/${acc.id}/reconnect`);
+      if (res.data?.success) {
+        setFeedback({
+          type: 'success',
+          text: `✅ "${acc.display_name || acc.phone_number}" reconnected and verified with Meta!`
+        });
+        fetchAccounts();
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.error?.message || 'Reconnect failed. Please re-enter your Meta Access Token or reconnect via Facebook.';
+      setFeedback({ type: 'warning', text: msg });
+      setManualForm({
+        displayName: acc.display_name || acc.verified_name || '',
+        phoneNumber: acc.phone_number || '',
+        phoneNumberId: acc.phone_number_id || '',
+        wabaId: acc.waba_id || '',
+        accessToken: ''
+      });
+      setShowManualModal(true);
+    } finally {
+      setReconnectingId(null);
     }
   };
 
@@ -939,18 +968,36 @@ export default function WhatsAppAccounts() {
                       </Link>
                     </div>
 
-                    {/* Action Buttons: Row 2 (Disconnect & Delete - Only Owner / Admin) */}
+                    {/* Action Buttons: Row 2 (Reconnect / Disconnect & Delete - Only Owner / Admin) */}
                     {canDisconnectOrDelete && (
                       <div className="wa-actions-row-2">
-                        <button
-                          type="button"
-                          className="wa-btn-disconnect"
-                          onClick={() => setDisconnectModal(acc)}
-                          title="Disconnect WhatsApp Account"
-                        >
-                          <i className="bi bi-link-45deg"></i>
-                          <span>Disconnect</span>
-                        </button>
+                        {isConnected ? (
+                          <button
+                            type="button"
+                            className="wa-btn-disconnect"
+                            onClick={() => setDisconnectModal(acc)}
+                            title="Disconnect WhatsApp Account"
+                          >
+                            <i className="bi bi-link-45deg"></i>
+                            <span>Disconnect</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="wa-btn-sync"
+                            style={{ background: '#ECFDF5', color: '#00A844', borderColor: '#A7F3D0' }}
+                            onClick={() => handleReconnect(acc)}
+                            disabled={reconnectingId === acc.id}
+                            title="Reconnect & Verify WhatsApp Account"
+                          >
+                            {reconnectingId === acc.id ? (
+                              <span className="spinner-border spinner-border-sm" role="status"></span>
+                            ) : (
+                              <i className="bi bi-arrow-repeat"></i>
+                            )}
+                            <span>{reconnectingId === acc.id ? 'Reconnecting...' : 'Reconnect'}</span>
+                          </button>
+                        )}
 
                         <button
                           type="button"
