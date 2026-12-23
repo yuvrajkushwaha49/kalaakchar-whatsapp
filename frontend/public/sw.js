@@ -7,7 +7,7 @@ self.addEventListener('activate', function (event) {
 });
 
 self.addEventListener('push', function (event) {
-  let data = { title: 'Maitri AI', body: 'New notification', url: '/inbox' };
+  let data = { title: 'Pragati AI', body: 'New notification', url: '/inbox' };
   try {
     if (event.data) {
       data = Object.assign(data, event.data.json());
@@ -17,7 +17,7 @@ self.addEventListener('push', function (event) {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Maitri AI', {
+    self.registration.showNotification(data.title || 'Pragati AI', {
       body: data.body || '',
       icon: '/app-icon-192.png',
       badge: '/app-icon-192.png',

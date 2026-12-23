@@ -522,7 +522,7 @@ export default function WhatsAppBusinessProfile({ businessName = '' }) {
 
             <div className="wbp-guide-item">
               <h4>The picture is yours</h4>
-              <p>Upload your own business logo. Maitri AI never replaces a customer profile picture with its own branding.</p>
+              <p>Upload your own business logo. Pragati AI never replaces a customer profile picture with its own branding.</p>
             </div>
 
             <div className="wbp-guide-item">

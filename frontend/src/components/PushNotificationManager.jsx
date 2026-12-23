@@ -200,7 +200,7 @@ export default function PushNotificationManager() {
         if (reg) await subscribeToWebPush(reg);
         await api.post('/notifications/push-test').catch(() => {});
         await showPush({
-          title: 'Maitri AI — New Message',
+          title: 'Pragati AI — New Message',
           body: 'Desktop Push Notifications are active!',
           link: '/inbox',
           tag: `maitri_test_${Date.now()}`
@@ -256,7 +256,7 @@ export default function PushNotificationManager() {
         accent: '#10B981'
       });
       showPush({
-        title: `Maitri AI • ${senderName}`,
+        title: `Pragati AI • ${senderName}`,
         body: bodyText,
         link: '/inbox',
         tag: `wa_msg_${conv.id || 'c'}_${msg.id || Date.now()}`
@@ -276,7 +276,7 @@ export default function PushNotificationManager() {
         accent: '#0066FF'
       });
       showPush({
-        title: notif.title || 'Maitri AI Notification',
+        title: notif.title || 'Pragati AI Notification',
         body: notif.message || '',
         link: notif.link || '/dashboard',
         tag: `notif_${notif.id || Date.now()}`
@@ -313,7 +313,7 @@ export default function PushNotificationManager() {
             link: '/inbox'
           });
           showPush({
-            title: 'Maitri AI — New WhatsApp Message',
+            title: 'Pragati AI — New WhatsApp Message',
             body: `You have ${unreadMsgs} unread message(s) in Inbox.`,
             link: '/inbox'
           });
@@ -331,7 +331,7 @@ export default function PushNotificationManager() {
               link: latestNotif.link || '/dashboard'
             });
             showPush({
-              title: latestNotif.title || 'Maitri AI Notification',
+              title: latestNotif.title || 'Pragati AI Notification',
               body: latestNotif.message || '',
               link: latestNotif.link || '/dashboard'
             });
@@ -384,7 +384,7 @@ export default function PushNotificationManager() {
               <div className="d-flex align-items-start gap-3 mb-3">
                 <img
                   src="/app-icon-192.png"
-                  alt="Maitri AI"
+                  alt="Pragati AI"
                   style={{
                     width: 48,
                     height: 48,
@@ -403,7 +403,7 @@ export default function PushNotificationManager() {
                     {t.body}
                   </div>
                   <div style={{ fontSize: 11.5, color: '#9CA3AF', marginTop: 4 }}>
-                    Maitri AI &bull; {typeof window !== 'undefined' ? window.location.hostname : 'app.maitriai.kalaakchar.in'}
+                    Pragati AI &bull; {typeof window !== 'undefined' ? window.location.hostname : 'app.maitriai.kalaakchar.in'}
                   </div>
                 </div>
               </div>

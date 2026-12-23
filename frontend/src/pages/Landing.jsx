@@ -16,8 +16,8 @@ export default function Landing() {
 
   const faqs = [
     {
-      q: 'Does Maitri AI use the Official Meta WhatsApp Business Cloud API?',
-      a: 'Yes, 100%. Maitri AI is built directly on Meta’s official WhatsApp Cloud API infrastructure. All messages are dispatched directly through Meta servers with zero ban risk, end-to-end encryption, and verified green tick compatibility.'
+      q: 'Does Pragati AI use the Official Meta WhatsApp Business Cloud API?',
+      a: 'Yes, 100%. Pragati AI is built directly on Meta’s official WhatsApp Cloud API infrastructure. All messages are dispatched directly through Meta servers with zero ban risk, end-to-end encryption, and verified green tick compatibility.'
     },
     {
       q: 'Can I use my existing WhatsApp phone number?',
@@ -25,11 +25,11 @@ export default function Landing() {
     },
     {
       q: 'How does WhatsApp conversation billing work?',
-      a: 'Meta charges based on 24-hour conversation windows categorized as Marketing, Utility, Authentication, or Service. The first 1,000 Service conversations each month are 100% FREE from Meta. Maitri AI provides transparent real-time cost tracking right inside your dashboard.'
+      a: 'Meta charges based on 24-hour conversation windows categorized as Marketing, Utility, Authentication, or Service. The first 1,000 Service conversations each month are 100% FREE from Meta. Pragati AI provides transparent real-time cost tracking right inside your dashboard.'
     },
     {
       q: 'Can multiple agents manage the same WhatsApp number simultaneously?',
-      a: 'Absolutely. Maitri AI includes a Shared Team Inbox where unlimited team members can respond to incoming chats, assign conversations, add private internal notes, apply customer tags, and track response SLAs.'
+      a: 'Absolutely. Pragati AI includes a Shared Team Inbox where unlimited team members can respond to incoming chats, assign conversations, add private internal notes, apply customer tags, and track response SLAs.'
     },
     {
       q: 'Can I import my existing customer contacts from Excel or CSV?',
@@ -52,12 +52,12 @@ export default function Landing() {
           <Link to="/" className="d-flex align-items-center gap-2 text-decoration-none">
             <img
               src={iconImg}
-              alt="Maitri AI Icon"
+              alt="Pragati AI Icon"
               style={{ width: '38px', height: '38px', objectFit: 'contain' }}
             />
             <img
               src={logoImg}
-              alt="Maitri AI"
+              alt="Pragati AI"
               style={{ height: '34px', width: 'auto', maxWidth: '145px', objectFit: 'contain' }}
             />
           </Link>
@@ -437,7 +437,7 @@ export default function Landing() {
             </span>
             <h2 className="display-6 fw-bold text-dark">Engineered for Every High-Growth Industry</h2>
             <p className="text-muted lead mx-auto" style={{ maxWidth: '650px' }}>
-              Whether you are an e-commerce brand, real estate agency, or healthcare provider, Maitri AI drives 5X higher conversions.
+              Whether you are an e-commerce brand, real estate agency, or healthcare provider, Pragati AI drives 5X higher conversions.
             </p>
           </div>
 
@@ -617,7 +617,7 @@ export default function Landing() {
               GOT QUESTIONS?
             </span>
             <h2 className="display-6 fw-bold text-dark">Frequently Asked Questions</h2>
-            <p className="text-muted lead">Everything you need to know about Maitri AI and Meta Cloud API.</p>
+            <p className="text-muted lead">Everything you need to know about Pragati AI and Meta Cloud API.</p>
           </div>
 
           <div className="landing-faqs">
@@ -650,7 +650,7 @@ export default function Landing() {
           <div className="landing-cta-banner">
             <h2 className="display-6 fw-bold mb-3">Ready to 5X Your WhatsApp Sales & Engagement?</h2>
             <p className="lead mb-4 mx-auto" style={{ maxWidth: '620px', opacity: 0.9 }}>
-              Join thousands of fast-growing businesses broadcasting higher-ROI campaigns with Maitri AI today.
+              Join thousands of fast-growing businesses broadcasting higher-ROI campaigns with Pragati AI today.
             </p>
             <div className="d-flex flex-wrap justify-content-center gap-3">
               <Link to="/register" className="btn btn-light text-primary btn-lg px-4 fw-bold shadow">
@@ -673,11 +673,11 @@ export default function Landing() {
             {/* Brand column */}
             <div className="col-12 col-lg-4">
               <div className="d-flex align-items-center gap-2 mb-3">
-                <img src={iconImg} alt="Maitri AI" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
-                <img src={logoImg} alt="Maitri AI" style={{ height: '32px', width: 'auto', maxWidth: '140px', objectFit: 'contain' }} />
+                <img src={iconImg} alt="Pragati AI" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
+                <img src={logoImg} alt="Pragati AI" style={{ height: '32px', width: 'auto', maxWidth: '140px', objectFit: 'contain' }} />
               </div>
               <p className="small text-muted mb-3" style={{ maxWidth: '320px' }}>
-                Maitri AI is an official enterprise WhatsApp Business automation & marketing SaaS platform built on the official Meta WhatsApp Business Cloud API.
+                Pragati AI is an official enterprise WhatsApp Business automation & marketing SaaS platform built on the official Meta WhatsApp Business Cloud API.
               </p>
               <div className="d-flex align-items-center gap-2">
                 <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">
@@ -741,7 +741,7 @@ export default function Landing() {
 
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 small text-muted">
             <div>
-              &copy; {new Date().getFullYear()} Maitri AI Technologies. All rights reserved.
+              &copy; {new Date().getFullYear()} Pragati AI Technologies. All rights reserved.
             </div>
             <div className="d-flex align-items-center gap-3">
               <Link to="/privacy" className="text-muted">Privacy Policy</Link>

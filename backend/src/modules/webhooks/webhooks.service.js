@@ -627,7 +627,7 @@ export async function processWebhookPayload(payload) {
                   const senderTitle = socketPayload.conversation?.contact?.name || from || 'WhatsApp Message';
                   const msgPreview = textBody || `[${msgType}]`;
                   sendWebPushToTenant(matchedBusinessId, {
-                    title: `Maitri AI • ${senderTitle}`,
+                    title: `Pragati AI • ${senderTitle}`,
                     body: msgPreview,
                     url: '/inbox',
                     tag: `wa_msg_${conversationId}_${newMsgId || Date.now()}`

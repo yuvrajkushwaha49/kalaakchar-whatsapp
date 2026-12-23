@@ -209,7 +209,7 @@ export async function createNotification({
         emitToTenant(businessId, 'notification:new', { notification: created });
       } catch (_) {}
       sendWebPushToTenant(businessId, {
-        title: title?.startsWith('Maitri AI') ? title : `Maitri AI • ${title || 'Notification'}`,
+        title: title?.startsWith('Pragati AI') ? title : `Pragati AI • ${title || 'Notification'}`,
         body: message || '',
         url: link || '/dashboard',
         tag: `notif_${result.insertId}`

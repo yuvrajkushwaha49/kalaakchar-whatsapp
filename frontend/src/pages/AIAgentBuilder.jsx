@@ -630,7 +630,7 @@ export default function AIAgentBuilder() {
             )}
           </>
         ) : (
-          /* AGENT STUDIO WORKSPACE — SCREENSHOTS 2-5 LAYOUT (MAITRI AI BLUE THEME) */
+          /* AGENT STUDIO WORKSPACE — SCREENSHOTS 2-5 LAYOUT (Pragati AI BLUE THEME) */
           <div>
             {/* Top Sticky Header Bar */}
             <div className="bg-white rounded-4 px-4 py-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3" style={{ border: '1px solid #E2E8F0' }}>

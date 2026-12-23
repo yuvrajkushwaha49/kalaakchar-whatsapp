@@ -11,7 +11,7 @@ export default function AuthLayout() {
             <div className="text-center mb-4">
               <img
                 src={logoImg}
-                alt="Maitri AI"
+                alt="Pragati AI"
                 style={{ height: '52px', width: 'auto', maxWidth: '220px', objectFit: 'contain' }}
                 className="mb-2"
               />
@@ -25,7 +25,7 @@ export default function AuthLayout() {
             </div>
 
             <div className="text-center mt-4 text-muted small">
-              &copy; {new Date().getFullYear()} Maitri AI. All rights reserved. Cloud API Compliant.
+              &copy; {new Date().getFullYear()} Pragati AI. All rights reserved. Cloud API Compliant.
             </div>
           </div>
         </div>

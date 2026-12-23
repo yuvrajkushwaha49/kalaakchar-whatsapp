@@ -56,7 +56,7 @@ export default function AdminSidebar({ isOpen, onClose, onToggle }) {
             <div className="d-flex align-items-center gap-2">
               <img
                 src={logoImg}
-                alt="Maitri AI"
+                alt="Pragati AI"
                 className="sidebar-brand-logo-full"
                 style={{ height: '36px', width: 'auto', maxWidth: '155px', objectFit: 'contain' }}
               />
@@ -67,7 +67,7 @@ export default function AdminSidebar({ isOpen, onClose, onToggle }) {
           ) : (
             <img
               src={iconImg}
-              alt="Maitri AI"
+              alt="Pragati AI"
               className="sidebar-brand-icon-img"
             />
           )}

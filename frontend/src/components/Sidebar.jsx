@@ -188,14 +188,14 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
           {isOpen ? (
             <img
               src={logoImg}
-              alt="Maitri AI — Automate • Engage • Grow"
+              alt="Pragati AI — Automate • Engage • Grow"
               className="sidebar-brand-logo-full"
               style={{ height: '38px', width: 'auto', maxWidth: '175px', objectFit: 'contain' }}
             />
           ) : (
             <img
               src={iconImg}
-              alt="Maitri AI"
+              alt="Pragati AI"
               className="sidebar-brand-icon-img"
             />
           )}
@@ -353,7 +353,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
             <span>•</span>
             <NavLink to="/terms" onClick={handleLinkClick}>Terms &amp; Conditions</NavLink>
           </div>
-          <div className="sidebar-legal-copy">© 2026 Maitri AI</div>
+          <div className="sidebar-legal-copy">© 2026 Pragati AI</div>
         </div>
       )}
     </aside>

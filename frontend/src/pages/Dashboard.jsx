@@ -347,7 +347,7 @@ export default function Dashboard() {
               </p>
             </div>
             <div className="aiwavo-welcome-icon-wrap">
-              <img src={iconImg} alt="Maitri AI" className="aiwavo-welcome-infinity-icon" />
+              <img src={iconImg} alt="Pragati AI" className="aiwavo-welcome-infinity-icon" />
             </div>
           </div>
 

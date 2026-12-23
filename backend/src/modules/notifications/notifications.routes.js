@@ -35,7 +35,7 @@ router.post('/push-test', async (req, res, next) => {
   try {
     const businessId = req.user?.businessId || req.user?.business_id;
     const result = await sendWebPushToTenant(businessId, {
-      title: 'Maitri AI — Push Notification Test',
+      title: 'Pragati AI — Push Notification Test',
       body: 'Real Chrome Web Push is working even in background!',
       url: '/inbox'
     });

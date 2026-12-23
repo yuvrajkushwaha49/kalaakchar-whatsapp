@@ -100,7 +100,7 @@ export async function sendWebPushToTenant(businessId, { title, body, url = '/inb
     if (!subs || subs.length === 0) return { sent: 0 };
 
     const payload = JSON.stringify({
-      title: title || 'Maitri AI',
+      title: title || 'Pragati AI',
       body: body || '',
       url,
       tag: tag || `maitri_${Date.now()}`

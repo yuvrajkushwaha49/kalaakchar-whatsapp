@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 
 /**
- * AiSensy-Style Branching Visual Flow Canvas (Maitri AI Brand Polish)
+ * AiSensy-Style Branching Visual Flow Canvas (Pragati AI Brand Polish)
  * Renders crisp multi-branch flows with orthogonal connectors, rich node cards,
  * inline quick-variable chips, and interactive WhatsApp preview.
  */
