@@ -1226,6 +1226,16 @@ export async function getAccountWithCredentials(businessId, accountId = null) {
     return null;
   }
 
+  const isAccDisconnected =
+    String(account.status || '').toLowerCase() === 'disconnected' ||
+    String(account.connection_status || '').toUpperCase() === 'DISCONNECTED';
+  if (isAccDisconnected) {
+    const err = new Error('WhatsApp account is disconnected. Please reconnect it in WhatsApp Accounts before sending messages.');
+    err.statusCode = 400;
+    err.code = 'WHATSAPP_DISCONNECTED';
+    throw err;
+  }
+
   let decryptedToken = decryptToken(account.access_token_encrypted);
 
   // If token cannot be decrypted or is still formatted as ciphertext, try finding a working token from sibling accounts of same business

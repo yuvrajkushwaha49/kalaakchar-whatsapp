@@ -655,10 +655,29 @@ export default function Inbox() {
   };
 
   // 4. Send Message Handler
+  const activeConvAccount = selectedConversation
+    ? accounts.find(a => Number(a.id) === Number(selectedConversation.whatsapp_account_id))
+    : null;
+  const isActiveAccountDisconnected = Boolean(
+    selectedConversation && (
+      activeConvAccount
+        ? (String(activeConvAccount.status || '').toLowerCase() === 'disconnected' || String(activeConvAccount.connection_status || '').toUpperCase() === 'DISCONNECTED')
+        : (accounts.length > 0 && accounts.every(a => String(a.status || '').toLowerCase() === 'disconnected' || String(a.connection_status || '').toUpperCase() === 'DISCONNECTED'))
+    )
+  );
+
   const handleSendMessage = async (e) => {
     if (e) e.preventDefault();
     const text = inputText.trim();
     if (!text || !selectedConversation || sending) return;
+
+    if (isActiveAccountDisconnected) {
+      setAlertMsg({
+        type: 'danger',
+        text: 'WhatsApp account is disconnected. Please reconnect it in WhatsApp Accounts before sending messages.'
+      });
+      return;
+    }
 
     // Pre-check 24h window
     if (!selectedConversation.is_window_open) {
@@ -1495,6 +1514,21 @@ export default function Inbox() {
                 <div ref={messagesEndRef} />
               </div>
 
+              {/* Disconnected WhatsApp Account Alert Banner */}
+              {isActiveAccountDisconnected && (
+                <div className="alert alert-danger rounded-0 mb-0 py-2 px-3 d-flex align-items-center justify-content-between gap-2 small border-0 border-top">
+                  <div className="d-flex align-items-center gap-2">
+                    <i className="bi bi-wifi-off fs-6"></i>
+                    <span>
+                      <strong>WhatsApp Account Disconnected:</strong> Messages cannot be sent or received until you reconnect.
+                    </span>
+                  </div>
+                  <Link to="/whatsapp-accounts" className="btn btn-sm btn-danger text-nowrap fw-semibold">
+                    Reconnect Now
+                  </Link>
+                </div>
+              )}
+
               {/* Bottom Message Composer (WhatsApp Web Style) */}
               <div className="chat-composer">
                 {/* Media Attachment Button */}
@@ -1513,7 +1547,8 @@ export default function Inbox() {
                   type="button"
                   className="composer-action-btn text-success"
                   onClick={handleOpenTemplateModal}
-                  title="Choose & Send WhatsApp Template"
+                  disabled={isActiveAccountDisconnected}
+                  title={isActiveAccountDisconnected ? 'WhatsApp account disconnected' : 'Choose & Send WhatsApp Template'}
                 >
                   <i className="bi bi-lightning-charge"></i>
                 </button>
@@ -1524,12 +1559,14 @@ export default function Inbox() {
                     ref={textareaRef}
                     rows="1"
                     placeholder={
-                      selectedConversation.is_window_open
-                        ? 'Type a message... (Enter to send, Shift+Enter for newline)'
-                        : '24-hour service window closed. Click Template icon to reply.'
+                      isActiveAccountDisconnected
+                        ? 'WhatsApp account is disconnected. Reconnect to send messages.'
+                        : selectedConversation.is_window_open
+                          ? 'Type a message... (Enter to send, Shift+Enter for newline)'
+                          : '24-hour service window closed. Click Template icon to reply.'
                     }
                     value={inputText}
-                    disabled={!selectedConversation.is_window_open || sending}
+                    disabled={!selectedConversation.is_window_open || sending || isActiveAccountDisconnected}
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
@@ -1545,7 +1582,7 @@ export default function Inbox() {
                   type="button"
                   className="btn-send-whatsapp"
                   onClick={handleSendMessage}
-                  disabled={!inputText.trim() || sending || !selectedConversation.is_window_open}
+                  disabled={!inputText.trim() || sending || !selectedConversation.is_window_open || isActiveAccountDisconnected}
                   title="Send Message"
                 >
                   {sending ? (

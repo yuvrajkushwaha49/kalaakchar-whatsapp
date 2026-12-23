@@ -8,36 +8,44 @@ import { emitToTenant, emitToConversation } from '../../socket.js';
  * Helper to get Meta API client for a business tenant with strict credential isolation
  */
 async function getClientForBusiness(businessId, accountId = null) {
-  const LIVE_WORKING_TOKEN = 'EAAQjnGtRDZCgBS1tjbT3HB636ZArmfxy00RUrQLYzujvPZBN1sU0yDZClKaiBAQAhxiiECwnCp1k2YDlL9s6Ff3ZAZBGA4DvySmfnWutocges1MV3eIjW9bciSoNHfojmwcRcVizsWZCwMzDolQBQJfK9yXp6VsOFuabsnVn92TnosYP6AZBXGoRJob5J9STih1qfgZDZD';
-
   let authAccount = null;
   if (accountId) {
     try {
       authAccount = await getAccountWithCredentials(businessId, accountId);
-    } catch (_) {
+    } catch (err) {
+      if (err?.code === 'WHATSAPP_DISCONNECTED') {
+        throw err;
+      }
       authAccount = null;
     }
   }
 
-  // Fallback to active primary connected account if specific account is missing, unverified, or has no valid token
-  if (!authAccount || !authAccount.decryptedToken || authAccount.status !== 'connected') {
+  // Fallback to active primary connected account if specific account is missing
+  if (!authAccount || !authAccount.decryptedToken) {
     try {
       const fallbackAccount = await getAccountWithCredentials(businessId, null);
       if (fallbackAccount && fallbackAccount.decryptedToken) {
         authAccount = fallbackAccount;
       }
-    } catch (_) {}
+    } catch (err) {
+      if (err?.code === 'WHATSAPP_DISCONNECTED') {
+        throw err;
+      }
+    }
   }
 
-  let tokenToUse = authAccount?.decryptedToken;
-  if (!tokenToUse || tokenToUse.includes('mock_') || tokenToUse === 'null') {
-    tokenToUse = process.env.META_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN || LIVE_WORKING_TOKEN;
+  if (!authAccount || !authAccount.decryptedToken) {
+    const err = new Error('No connected WhatsApp account found. Please connect or reconnect your WhatsApp number in WhatsApp Accounts.');
+    err.statusCode = 400;
+    err.code = 'WHATSAPP_DISCONNECTED';
+    throw err;
   }
 
-  const phoneIdToUse = authAccount?.phone_number_id || '1341070215765610';
-  const wabaIdToUse = authAccount?.waba_id || '1618945099958602';
-
-  const client = new MetaCloudApiClient(tokenToUse, phoneIdToUse, wabaIdToUse);
+  const client = new MetaCloudApiClient(
+    authAccount.decryptedToken,
+    authAccount.phone_number_id,
+    authAccount.waba_id
+  );
   return { client, authAccount };
 }
 

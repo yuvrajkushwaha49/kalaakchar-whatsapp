@@ -295,6 +295,32 @@ export async function processWebhookPayload(payload) {
 
       // 2. Process Inbound Customer Messages & Inbox Updates
       if (value.messages && Array.isArray(value.messages)) {
+        // Block inbound messages if the matched WhatsApp account is disconnected
+        let isInboundBlocked = false;
+        if (isUsingFallback()) {
+          const store = getMemoryStore();
+          const acc = (store.whatsapp_accounts || []).find(a => Number(a.id) === Number(matchedAccountId));
+          if (acc && (String(acc.status || '').toLowerCase() === 'disconnected' || String(acc.connection_status || '').toUpperCase() === 'DISCONNECTED')) {
+            isInboundBlocked = true;
+          }
+        } else if (matchedAccountId) {
+          try {
+            const accRows = await executeQuery(
+              'SELECT status, connection_status FROM whatsapp_accounts WHERE id = ? LIMIT 1',
+              [matchedAccountId]
+            );
+            const acc = accRows?.[0];
+            if (acc && (String(acc.status || '').toLowerCase() === 'disconnected' || String(acc.connection_status || '').toUpperCase() === 'DISCONNECTED')) {
+              isInboundBlocked = true;
+            }
+          } catch (_) {}
+        }
+
+        if (isInboundBlocked) {
+          logger.warn(`[Webhook] Ignoring inbound messages for disconnected WhatsApp account #${matchedAccountId} (business #${matchedBusinessId}).`);
+          continue;
+        }
+
         for (const msg of value.messages) {
           const rawFrom = String(msg.from).replace(/[^\d]/g, '');
           const from = `+${rawFrom}`;
