@@ -160,56 +160,52 @@ export async function getDashboardStats(businessId, timeRange = 'Last 7 Days', u
     console.error('Error fetching scheduled campaigns:', err);
   }
 
-  // 6. Automation Activity directly from MySQL (automations table, auto-seed if empty for this businessId)
+  // 6. Automation Activity directly from MySQL (real automations table)
   let automationsList = [];
+  let activeAutomationsCount = 0;
   try {
-    await executeQuery(`
-      CREATE TABLE IF NOT EXISTS automations (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        business_id INT NOT NULL,
-        name VARCHAR(255) NOT NULL,
-        trigger_type VARCHAR(100) DEFAULT 'keyword',
-        status ENUM('running', 'paused', 'draft') DEFAULT 'running',
-        icon VARCHAR(50) DEFAULT 'play',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      )
-    `);
-
-    let autoRows = await executeQuery(
-      `SELECT id, name, status, icon, trigger_type, created_at 
-       FROM automations WHERE business_id = ? ORDER BY id ASC LIMIT 5`,
+    const autoRows = await executeQuery(
+      `SELECT id, name, status, created_at
+       FROM automations
+       WHERE business_id = ?
+       ORDER BY updated_at DESC, id DESC
+       LIMIT 5`,
       [businessId]
     );
 
-    if (!Array.isArray(autoRows) || autoRows.length === 0) {
-      await executeQuery(`
-        INSERT INTO automations (business_id, name, status, icon) VALUES 
-        (?, 'Welcome Message', 'running', 'play'),
-        (?, 'Excel Follow-up', 'running', 'play'),
-        (?, 'Payment Reminder', 'paused', 'pause')
-      `, [businessId, businessId, businessId]);
-
-      autoRows = await executeQuery(
-        `SELECT id, name, status, icon, trigger_type, created_at 
-         FROM automations WHERE business_id = ? ORDER BY id ASC LIMIT 5`,
-        [businessId]
-      );
-    }
-
     if (Array.isArray(autoRows) && autoRows.length > 0) {
-      automationsList = autoRows.map(a => ({
-        id: a.id,
-        name: a.name,
-        status: a.status === 'running' ? 'Running' : (a.status === 'paused' ? 'Paused' : 'Draft'),
-        icon: a.icon || (a.status === 'running' ? 'play' : 'pause')
-      }));
+      automationsList = autoRows.map(a => {
+        const st = String(a.status || '').toLowerCase();
+        const isRunning = st === 'published' || st === 'running';
+        return {
+          id: a.id,
+          name: a.name,
+          status: isRunning ? 'Running' : (st === 'paused' ? 'Paused' : 'Draft'),
+          icon: isRunning ? 'play' : 'pause'
+        };
+      });
     }
+
+    const [autoCountRow] = await executeQuery(
+      `SELECT COUNT(*) AS cnt
+       FROM automations
+       WHERE business_id = ? AND LOWER(COALESCE(status, '')) IN ('published', 'running')`,
+      [businessId]
+    );
+    activeAutomationsCount += Number(autoCountRow?.cnt || 0);
   } catch (err) {
     console.error('Error fetching automations:', err);
   }
 
-  // 7. System Health directly verified
+  try {
+    const [replyCountRow] = await executeQuery(
+      `SELECT COUNT(*) AS cnt FROM auto_replies WHERE business_id = ? AND is_active = 1`,
+      [businessId]
+    );
+    activeAutomationsCount += Number(replyCountRow?.cnt || 0);
+  } catch (_) {}
+
+  // 7. System Health directly verified from MySQL
   let dbStatus = 'All Good';
   try {
     await executeQuery('SELECT 1');
@@ -217,10 +213,21 @@ export async function getDashboardStats(businessId, timeRange = 'Last 7 Days', u
     dbStatus = 'Degraded';
   }
 
-  const whatsappStatus = connectedCount > 0 ? 'Connected' : 'Disconnected';
-  const runningAutomations = automationsList.filter(a => a.status === 'Running').length;
-  const automationStatus = runningAutomations > 0 ? 'Running' : 'Idle';
-  const operational = dbStatus === 'All Good' && (connectedCount > 0 || isUsingFallback());
+  let realConnectedWaCount = connectedCount;
+  try {
+    const [waCountRow] = await executeQuery(
+      `SELECT COUNT(*) AS cnt
+       FROM whatsapp_accounts
+       WHERE business_id = ?
+         AND (LOWER(COALESCE(status, '')) = 'connected' OR UPPER(COALESCE(connection_status, '')) = 'CONNECTED')`,
+      [businessId]
+    );
+    realConnectedWaCount = Number(waCountRow?.cnt ?? connectedCount);
+  } catch (_) {}
+
+  const whatsappStatus = realConnectedWaCount > 0 ? 'Connected' : 'Disconnected';
+  const automationStatus = activeAutomationsCount > 0 ? 'Running' : 'Idle';
+  const operational = dbStatus === 'All Good' && (realConnectedWaCount > 0 || isUsingFallback());
 
   const systemHealth = {
     operational,
@@ -1000,6 +1007,31 @@ export async function getAgentDashboardStats(businessId, normalizedRange, user) 
     console.error('Agent contact growth error:', e);
   }
 
+  let agentDbStatus = 'All Good';
+  try {
+    await executeQuery('SELECT 1');
+  } catch {
+    agentDbStatus = 'Degraded';
+  }
+
+  let agentActiveAuto = 0;
+  try {
+    const [aRow] = await executeQuery(
+      `SELECT COUNT(*) AS cnt FROM automations WHERE business_id = ? AND LOWER(COALESCE(status, '')) IN ('published', 'running')`,
+      [businessId]
+    );
+    agentActiveAuto += Number(aRow?.cnt || 0);
+  } catch (_) {}
+  try {
+    const [rRow] = await executeQuery(
+      `SELECT COUNT(*) AS cnt FROM auto_replies WHERE business_id = ? AND is_active = 1`,
+      [businessId]
+    );
+    agentActiveAuto += Number(rRow?.cnt || 0);
+  } catch (_) {}
+
+  const agentWaConnected = agentAccounts.some(a => a.status === 'Connected');
+
   return {
     timeRange: normalizedRange,
     isAgent: true,
@@ -1032,10 +1064,10 @@ export async function getAgentDashboardStats(businessId, normalizedRange, user) 
     recentCampaigns: [],
     recentConversations: recentConvs,
     systemHealth: {
-      operational: true,
-      whatsapp: agentAccounts.length > 0 ? 'Connected' : 'Disconnected',
-      automation: 'Idle',
-      system: 'All Good'
+      operational: agentDbStatus === 'All Good' && agentWaConnected,
+      whatsapp: agentWaConnected ? 'Connected' : 'Disconnected',
+      automation: agentActiveAuto > 0 ? 'Running' : 'Idle',
+      system: agentDbStatus
     }
   };
 }
