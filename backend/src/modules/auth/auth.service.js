@@ -2,9 +2,12 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { executeQuery, isUsingFallback, getMemoryStore } from '../../database/db.js';
 import { signAccessToken, signRefreshToken } from '../../utils/jwt.js';
+import { assertPasswordAllowed } from '../../utils/passwordPolicy.js';
 import { sendPasswordResetOtpEmail } from '../../services/emailService.js';
 
 export async function register({ businessName, name, email, password, timezone = 'UTC' }) {
+  assertPasswordAllowed({ password, name, email });
+
   // Check if email already exists
   const existing = await executeQuery('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
   if (existing.length > 0) {
@@ -259,7 +262,8 @@ export async function requestPasswordResetOtp({ email }) {
   return {
     email: user.email,
     expiresInMinutes,
-    ...(emailRes.simulated || process.env.NODE_ENV !== 'production' ? { devOtp: otp } : {})
+    // Only when no mailbox is configured in development. Never expose the OTP in production.
+    ...(emailRes.simulated && process.env.NODE_ENV !== 'production' ? { devOtp: otp } : {})
   };
 }
 
@@ -353,6 +357,12 @@ export async function resetPasswordWithToken({ email, resetToken, newPassword })
     error.code = 'INVALID_RESET_SESSION';
     throw error;
   }
+
+  // Checked before the reset session is consumed, so the user can try another password.
+  const account = isUsingFallback()
+    ? getMemoryStore().users.find(u => u.email.toLowerCase() === cleanEmail)
+    : (await executeQuery('SELECT name FROM users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]))[0];
+  assertPasswordAllowed({ password: newPassword, name: account?.name, email: cleanEmail });
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
 

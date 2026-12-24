@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { AuthTabs, PasswordField, getPasswordError } from '../components/AuthParts';
+
+function getErrorMessage(err, fallback) {
+  if (!err.response) return 'Cannot reach the server. Please try again in a moment.';
+  return err.response.data?.error?.message || fallback;
+}
 
 export default function Login({ initialView = 'login' }) {
   const [view, setView] = useState(initialView); // 'login' | 'forgot' | 'otp' | 'reset' | 'success'
@@ -8,7 +14,6 @@ export default function Login({ initialView = 'login' }) {
   // Login form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   
   // Forgot password form state
   const [forgotEmail, setForgotEmail] = useState('');
@@ -50,18 +55,6 @@ export default function Login({ initialView = 'login' }) {
     }
   }, [view]);
 
-  // Calculate password strength
-  const getPasswordStrength = (pass) => {
-    if (!pass) return { strength: 'none', label: '' };
-    if (pass.length < 6) return { strength: 'weak', label: 'Weak' };
-    const hasNum = /\d/.test(pass);
-    const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(pass);
-    if (pass.length >= 8 && hasNum && hasSpecial) return { strength: 'strong', label: 'Strong' };
-    return { strength: 'medium', label: 'Medium' };
-  };
-
-  const passwordStrength = getPasswordStrength(newPassword);
-
   // 1. Handle Login Submit
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -76,7 +69,7 @@ export default function Login({ initialView = 'login' }) {
         navigate('/dashboard');
       }
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Login failed. Please verify credentials.');
+      setError(getErrorMessage(err, 'Login failed. Please verify credentials.'));
     } finally {
       setLoading(false);
     }
@@ -102,7 +95,7 @@ export default function Login({ initialView = 'login' }) {
       setResendCountdown(60);
       setSuccessMsg('A 6-digit verification code has been dispatched to your email.');
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Failed to send verification code. Please check the email entered.');
+      setError(getErrorMessage(err, 'Failed to send verification code. Please check the email entered.'));
     } finally {
       setLoading(false);
     }
@@ -125,7 +118,7 @@ export default function Login({ initialView = 'login' }) {
       setView('reset');
       setSuccessMsg('');
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Invalid or expired OTP. Please try again.');
+      setError(getErrorMessage(err, 'Invalid or expired OTP. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -134,8 +127,10 @@ export default function Login({ initialView = 'login' }) {
   // 4. Handle Reset Password Submit
   const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters long');
+    // The account name isn't known here, so the server checks the password against it.
+    const problem = getPasswordError({ password: newPassword, email: forgotEmail });
+    if (problem) {
+      setError(problem);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -152,7 +147,7 @@ export default function Login({ initialView = 'login' }) {
       setPassword('');
       setSuccessMsg('Your password has been changed successfully!');
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Failed to reset password. Session may have expired.');
+      setError(getErrorMessage(err, 'Failed to reset password. Session may have expired.'));
     } finally {
       setLoading(false);
     }
@@ -250,7 +245,6 @@ export default function Login({ initialView = 'login' }) {
                 onChange={(e) => setNewPassword(e.target.value)}
                 autoComplete="new-password"
                 required
-                minLength={8}
               />
               <button
                 type="button"
@@ -261,14 +255,6 @@ export default function Login({ initialView = 'login' }) {
               >
                 <i className={`bi ${showNewPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
               </button>
-            </div>
-            {newPassword && (
-              <div className="password-strength-meter">
-                <div className={`password-strength-fill strength-${passwordStrength.strength}`}></div>
-              </div>
-            )}
-            <div className="password-requirements">
-              Minimum 8 characters with letters, numbers or symbols.
             </div>
           </div>
 
@@ -539,103 +525,50 @@ export default function Login({ initialView = 'login' }) {
   // ---------------------------------------------------------------------------
   return (
     <div>
-      <h3 className="auth-header-title">Welcome back</h3>
-      <p className="auth-header-subtitle">Sign in to your WhatsApp marketing workspace</p>
-
-      {successMsg && (
-        <div className="alert alert-success py-2 small d-flex align-items-center gap-2 mb-3">
-          <i className="bi bi-check-circle-fill flex-shrink-0"></i>
-          <div>{successMsg}</div>
-        </div>
-      )}
+      <AuthTabs active="signin" />
 
       {error && (
-        <div className="alert alert-danger py-2 small d-flex align-items-center gap-2 mb-3">
+        <div className="alert alert-danger py-2 small d-flex align-items-center gap-2 mb-3" role="alert">
           <i className="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
           <div>{error}</div>
         </div>
       )}
 
       <form onSubmit={handleLoginSubmit}>
-        <div className="mb-3">
-          <label className="form-label small fw-semibold text-secondary">Email address</label>
-          <div className="input-group">
-            <span className="input-group-text bg-light border-end-0">
-              <i className="bi bi-envelope text-muted"></i>
-            </span>
-            <input
-              type="email"
-              className="form-control border-start-0 ps-0"
-              placeholder="you@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-              required
-            />
+        <div className="auth-field">
+          <div className="auth-label-row">
+            <label htmlFor="login-email">Email Id</label>
           </div>
+          <input
+            id="login-email"
+            type="email"
+            className="auth-input"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
+            autoFocus
+            required
+          />
         </div>
 
-        <div className="mb-4">
-          <div className="d-flex justify-content-between align-items-center mb-1">
-            <label className="form-label small fw-semibold text-secondary mb-0">Password</label>
-            <button
-              type="button"
-              onClick={startForgotPassword}
-              className="forgot-password-link"
-            >
-              Forgot password?
+        <PasswordField
+          id="login-password"
+          label="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+          action={
+            <button type="button" onClick={startForgotPassword} className="forgot-password-link">
+              Forgot Password?
             </button>
-          </div>
-          <div className="input-group">
-            <span className="input-group-text bg-light border-end-0">
-              <i className="bi bi-lock text-muted"></i>
-            </span>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              className="form-control border-start-0 border-end-0 ps-0"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              className="btn btn-outline-secondary border-start-0"
-              onClick={() => setShowPassword(!showPassword)}
-              tabIndex="-1"
-              title={showPassword ? 'Hide password' : 'Show password'}
-            >
-              <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
-            </button>
-          </div>
-        </div>
+          }
+        />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn btn-cf-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2 mb-3"
-        >
-          {loading ? (
-            <span className="spinner-border spinner-border-sm" role="status"></span>
-          ) : (
-            <>
-              <span>Sign In to Workspace</span>
-              <i className="bi bi-arrow-right"></i>
-            </>
-          )}
+        <button type="submit" disabled={loading} className="auth-submit">
+          {loading ? <span className="spinner-border spinner-border-sm" role="status" aria-label="Signing in"></span> : 'Sign In'}
         </button>
       </form>
-
-      <div className="text-center mt-4 text-muted small">
-        Don't have a workspace? <Link to="/register" className="fw-semibold text-success text-decoration-none">Create business account</Link>
-      </div>
-
-      <div className="auth-footer-links">
-        <Link to="/privacy" className="me-2">Privacy Policy</Link>
-        <span className="auth-footer-divider">•</span>
-        <Link to="/terms" className="ms-2">Terms of Service</Link>
-      </div>
     </div>
   );
 }

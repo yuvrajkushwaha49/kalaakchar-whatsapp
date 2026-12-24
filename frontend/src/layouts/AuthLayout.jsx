@@ -1,35 +1,31 @@
 import React from 'react';
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import AuthShowcase from '../components/AuthShowcase';
+import iconImg from '../assets/icon.webp';
 import logoImg from '../assets/logo.webp';
 
 export default function AuthLayout() {
+  const isSignUp = useLocation().pathname === '/register';
+
   return (
     <div className="auth-layout-wrapper">
-      <div className="container">
-        <div className="row justify-content-center">
-          <div className="col-12 col-md-8 col-lg-5">
-            <div className="text-center mb-4">
-              <img
-                src={logoImg}
-                alt="Pragati AI"
-                style={{ height: '52px', width: 'auto', maxWidth: '220px', objectFit: 'contain' }}
-                className="mb-2"
-              />
-              <p className="text-muted small mb-0">Automate • Engage • Grow</p>
-            </div>
-            
-            <div className="card auth-card">
-              <div className="card-body p-4 p-md-5">
-                <Outlet />
-              </div>
-            </div>
+      <AuthShowcase />
 
-            <div className="text-center mt-4 text-muted small">
-              &copy; {new Date().getFullYear()} Pragati AI. All rights reserved. Cloud API Compliant.
-            </div>
+      <main className="auth-pane">
+        <div className="auth-pane-inner">
+          <div className="auth-brand" role="img" aria-label="Pragati AI">
+            <span className="auth-brand-icon"><img src={iconImg} alt="" /></span>
+            <img className="auth-brand-word" src={logoImg} alt="" />
           </div>
+          <Outlet />
         </div>
-      </div>
+
+        <footer className="auth-legal">
+          {isSignUp ? "By signing up to create an account I accept Company's" : "By signing in I accept Company's"}
+          <br />
+          <Link to="/terms">Terms of use</Link> <span>&amp;</span> <Link to="/privacy">Privacy Policy.</Link>
+        </footer>
+      </main>
     </div>
   );
 }

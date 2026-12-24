@@ -15,6 +15,7 @@
     "create-superadmin": "node src/database/create-superadmin.js",
     "reset-data": "node src/database/reset-data.js",
     "backup": "node src/database/syncBackup.js",
+    "test:email": "node scripts/test_email.js",
     "test": "node --test tests/**/*.test.js"
   },
   "dependencies": {

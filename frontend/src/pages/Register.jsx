@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { AuthTabs, PasswordField, getPasswordError } from '../components/AuthParts';
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -10,6 +11,8 @@ export default function Register() {
     password: '',
     timezone: 'Asia/Kolkata'
   });
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -17,11 +20,18 @@ export default function Register() {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setPasswordError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    const problem = getPasswordError(formData)
+      || (formData.password !== confirmPassword ? 'Passwords do not match.' : '');
+    setPasswordError(problem);
+    if (problem) return;
+
     setLoading(true);
 
     try {
@@ -36,75 +46,103 @@ export default function Register() {
 
   return (
     <div>
-      <h3 className="fw-bold text-dark mb-1">Create Workspace</h3>
-      <p className="text-muted small mb-4">Start your WhatsApp marketing automation platform</p>
+      <AuthTabs active="signup" />
 
       {error && (
-        <div className="alert alert-danger py-2 small d-flex align-items-center gap-2 mb-3">
-          <i className="bi bi-exclamation-triangle-fill"></i>
+        <div className="alert alert-danger py-2 small d-flex align-items-center gap-2 mb-3" role="alert">
+          <i className="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
           <div>{error}</div>
         </div>
       )}
 
       <form onSubmit={handleSubmit}>
-        <div className="mb-3">
-          <label className="form-label small fw-semibold text-secondary">Business / Brand Name</label>
-          <input
-            type="text"
-            name="businessName"
-            className="form-control"
-            placeholder="e.g. Apex Apparel Store"
-            value={formData.businessName}
-            onChange={handleChange}
-            required
-          />
+        <div className="auth-field-pair">
+          <div className="auth-field">
+            <div className="auth-label-row">
+              <label htmlFor="reg-name">Full Name</label>
+            </div>
+            <input
+              id="reg-name"
+              type="text"
+              name="name"
+              className="auth-input"
+              value={formData.name}
+              onChange={handleChange}
+              autoComplete="name"
+              minLength={2}
+              required
+            />
+          </div>
+          <div className="auth-field">
+            <div className="auth-label-row">
+              <label htmlFor="reg-business">Business Name</label>
+            </div>
+            <input
+              id="reg-business"
+              type="text"
+              name="businessName"
+              className="auth-input"
+              value={formData.businessName}
+              onChange={handleChange}
+              autoComplete="organization"
+              minLength={2}
+              required
+            />
+          </div>
         </div>
 
-        <div className="mb-3">
-          <label className="form-label small fw-semibold text-secondary">Your Full Name</label>
+        <div className="auth-field">
+          <div className="auth-label-row">
+            <label htmlFor="reg-email">Email Id</label>
+          </div>
           <input
-            type="text"
-            name="name"
-            className="form-control"
-            placeholder="e.g. Sarah Jenkins"
-            value={formData.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="mb-3">
-          <label className="form-label small fw-semibold text-secondary">Work Email</label>
-          <input
+            id="reg-email"
             type="email"
             name="email"
-            className="form-control"
-            placeholder="sarah@company.com"
+            className="auth-input"
             value={formData.email}
             onChange={handleChange}
+            autoComplete="email"
             required
           />
         </div>
 
-        <div className="mb-3">
-          <label className="form-label small fw-semibold text-secondary">Password (min 8 chars)</label>
-          <input
-            type="password"
+        <div className="auth-field-pair">
+          <PasswordField
+            id="reg-password"
             name="password"
-            className="form-control"
-            placeholder="••••••••"
+            label="Password"
             value={formData.password}
             onChange={handleChange}
-            minLength={8}
+            autoComplete="new-password"
+            aria-invalid={Boolean(passwordError)}
+            aria-describedby="reg-password-error"
+            required
+          />
+          <PasswordField
+            id="reg-confirm-password"
+            label="Confirm Password"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              setPasswordError('');
+            }}
+            autoComplete="new-password"
+            aria-invalid={Boolean(passwordError)}
+            aria-describedby="reg-password-error"
             required
           />
         </div>
+        <p id="reg-password-error" className="auth-field-error" role="alert">{passwordError}</p>
 
-        <div className="mb-4">
-          <label className="form-label small fw-semibold text-secondary">Timezone</label>
+        <div className="auth-field">
+          <div className="auth-label-row">
+            <label htmlFor="reg-timezone">Timezone</label>
+          </div>
           <select
+            id="reg-timezone"
             name="timezone"
-            className="form-select"
+            className="auth-input"
             value={formData.timezone}
             onChange={handleChange}
           >
@@ -116,32 +154,10 @@ export default function Register() {
           </select>
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn btn-cf-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2 mb-3"
-        >
-          {loading ? (
-            <span className="spinner-border spinner-border-sm" role="status"></span>
-          ) : (
-            <>
-              <span>Get Started Free</span>
-              <i className="bi bi-arrow-right"></i>
-            </>
-          )}
+        <button type="submit" disabled={loading} className="auth-submit">
+          {loading ? <span className="spinner-border spinner-border-sm" role="status" aria-label="Creating account"></span> : 'Create Account'}
         </button>
       </form>
-
-      <div className="text-center mt-3 text-muted small">
-        Already have a workspace? <Link to="/login" className="fw-semibold text-success text-decoration-none">Sign in</Link>
-      </div>
-
-      <div className="text-center mt-3 text-muted small" style={{ fontSize: '0.78rem' }}>
-        By registering, you agree to our{' '}
-        <Link to="/terms" className="text-decoration-underline text-secondary">Terms of Service</Link>
-        {' '}and{' '}
-        <Link to="/privacy" className="text-decoration-underline text-secondary">Privacy Policy</Link>
-      </div>
     </div>
   );
 }
