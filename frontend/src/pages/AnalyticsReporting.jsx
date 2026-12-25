@@ -233,39 +233,29 @@ export default function AnalyticsReporting() {
   const kpiColClass = kpis.length === 6 ? 'col-6 col-md-4 col-xl-2' : kpis.length === 5 ? 'col-6 col-md-4 col-xl' : 'col-sm-6 col-xl-3';
 
   return (
-    <div style={{ background: '#F8FAFC', minHeight: '100vh' }}>
+    <div>
       <AiwavoHeader
         title={meta.title}
         subtitle={meta.subtitle}
         onToggleSidebar={onToggleSidebar}
       />
 
-      <div className="p-4" style={{ maxWidth: 1400, margin: '0 auto' }}>
-        {/* Top Controls Bar */}
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-          <div className="d-flex align-items-center gap-3">
-            <div
-              className="d-flex align-items-center justify-content-center rounded-4 text-white flex-shrink-0"
-              style={{
-                width: 48,
-                height: 48,
-                background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
-                boxShadow: '0 6px 18px rgba(0, 168, 68, 0.24)'
-              }}
-            >
-              <i className={`bi ${meta.icon} fs-4`}></i>
+      <div className="logs-page-container">
+        {/* 1. Hero Banner (Matches Activity Logs & Billing) */}
+        <div className="logs-hero-banner">
+          <div className="logs-hero-left">
+            <div className="logs-hero-icon" style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))', color: '#FFFFFF' }}>
+              <i className={`bi ${meta.icon} fs-5`}></i>
             </div>
             <div>
-              <h4 className="fw-bold mb-0" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>
-                {meta.title}
-              </h4>
-              <p className="text-muted small mb-0">{meta.subtitle}</p>
+              <h1 className="logs-hero-title">{meta.title}</h1>
+              <p className="logs-hero-subtitle">{meta.subtitle}</p>
             </div>
           </div>
 
-          <div className="d-flex flex-wrap align-items-center gap-2 bg-white p-2 rounded-4 border shadow-sm">
+          <div className="logs-hero-actions flex-wrap">
             <select
-              className="form-select form-select-sm border-0 bg-light rounded-3 fw-semibold"
+              className="form-select form-select-sm bg-light border rounded-3 fw-semibold"
               style={{ width: 145 }}
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
@@ -277,16 +267,15 @@ export default function AnalyticsReporting() {
 
             <input
               type="date"
-              className="form-control form-control-sm border-0 bg-light rounded-3"
+              className="form-control form-control-sm bg-light border rounded-3"
               style={{ width: 130 }}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               title="Start Date"
             />
-            <span className="text-muted small">to</span>
             <input
               type="date"
-              className="form-control form-control-sm border-0 bg-light rounded-3"
+              className="form-control form-control-sm bg-light border rounded-3"
               style={{ width: 130 }}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
@@ -304,13 +293,20 @@ export default function AnalyticsReporting() {
 
             <button
               type="button"
+              className="logs-btn-refresh"
+              onClick={() => fetchReport(Boolean(startDate && endDate))}
+              title="Refresh report"
+            >
+              <i className={`bi bi-arrow-repeat ${loading ? 'spin-icon' : ''}`}></i>
+              <span>Refresh</span>
+            </button>
+
+            <button
+              type="button"
+              className="logs-btn-export"
               onClick={handleExportCsv}
               disabled={!report}
-              className="btn btn-sm border-0 rounded-3 px-3 py-2 fw-semibold text-white d-flex align-items-center gap-2"
-              style={{
-                background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
-                boxShadow: '0 4px 12px rgba(0, 168, 68, 0.22)'
-              }}
+              title="Export current report as CSV"
             >
               <i className="bi bi-download"></i>
               <span>Export CSV</span>
@@ -318,34 +314,36 @@ export default function AnalyticsReporting() {
           </div>
         </div>
 
-        {/* Section Navigation Pills */}
-        <div className="d-flex flex-wrap gap-2 mb-4">
-          {[
-            { key: 'overview', label: 'Analytics Overview', icon: 'bi-bar-chart-line' },
-            { key: 'campaigns', label: 'Campaign Reports', icon: 'bi-graph-up-arrow' },
-            { key: 'leads', label: 'Leads & Funnel', icon: 'bi-funnel' },
-            { key: 'automations', label: 'Automation Reports', icon: 'bi-diagram-3' },
-            { key: 'ai', label: 'AI & Credits Usage', icon: 'bi-stars' }
-          ].map((t) => {
-            const active = activeTab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setSearchParams(t.key === 'overview' ? {} : { tab: t.key })}
-                className="btn btn-sm rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2"
-                style={{
-                  fontSize: 13,
-                  background: active ? '#00A844' : '#FFFFFF',
-                  color: active ? '#FFFFFF' : '#475569',
-                  border: active ? '1px solid #00A844' : '1px solid #E2E8F0'
-                }}
-              >
-                <i className={`bi ${t.icon}`}></i>
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
+        {/* 2. Section Tabs Bar */}
+        <div className="cf-card mb-4">
+          <div className="cf-card-body py-2 px-3 d-flex flex-wrap gap-2 align-items-center">
+            {[
+              { key: 'overview', label: 'Analytics Overview', icon: 'bi-bar-chart-line' },
+              { key: 'campaigns', label: 'Campaign Reports', icon: 'bi-graph-up-arrow' },
+              { key: 'leads', label: 'Leads & Funnel', icon: 'bi-funnel' },
+              { key: 'automations', label: 'Automation Reports', icon: 'bi-diagram-3' },
+              { key: 'ai', label: 'AI & Credits Usage', icon: 'bi-stars' }
+            ].map((t) => {
+              const active = activeTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setSearchParams(t.key === 'overview' ? {} : { tab: t.key })}
+                  className="btn btn-sm rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2"
+                  style={{
+                    fontSize: 13,
+                    background: active ? '#ECFDF5' : 'transparent',
+                    color: active ? '#00A844' : '#475569',
+                    border: active ? '1px solid #A7F3D0' : '1px solid transparent'
+                  }}
+                >
+                  <i className={`bi ${t.icon}`}></i>
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {error && (
