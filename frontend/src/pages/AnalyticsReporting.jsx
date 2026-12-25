@@ -230,7 +230,7 @@ export default function AnalyticsReporting() {
   };
 
   const kpis = getTabKpis();
-  const kpiColClass = kpis.length === 6 ? 'col-sm-6 col-lg-4' : kpis.length === 5 ? 'col-sm-6 col-lg-4 col-xl' : 'col-sm-6 col-xl-3';
+  const kpiColClass = kpis.length === 6 ? 'col-6 col-md-4 col-xl-2' : kpis.length === 5 ? 'col-6 col-md-4 col-xl' : 'col-sm-6 col-xl-3';
 
   return (
     <div style={{ background: '#F8FAFC', minHeight: '100vh' }}>
@@ -353,23 +353,23 @@ export default function AnalyticsReporting() {
         )}
 
         {/* Dynamic Tab KPI Cards */}
-        <div className="row g-3 mb-4">
+        <div className="row g-2 g-xl-3 mb-4">
           {kpis.map((stat, idx) => (
             <div key={idx} className={kpiColClass}>
               <div
-                className="bg-white rounded-4 p-3 px-4 h-100 d-flex align-items-center gap-3"
+                className="bg-white rounded-4 p-3 h-100 d-flex align-items-center gap-2"
                 style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)' }}
               >
                 <div
                   className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{ width: 46, height: 46, background: stat.iconBg, color: stat.iconColor }}
+                  style={{ width: 38, height: 38, background: stat.iconBg, color: stat.iconColor }}
                 >
-                  <i className={`bi ${stat.icon} fs-5`}></i>
+                  <i className={`bi ${stat.icon} fs-6`}></i>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-muted fw-medium" style={{ fontSize: 12.5 }}>{stat.label}</div>
-                  <div className="fw-bold fs-4 lh-sm my-1" style={{ color: '#0F172A' }}>{stat.value}</div>
-                  <div className="text-muted text-truncate" style={{ fontSize: 11.5 }}>{stat.sub}</div>
+                  <div className="text-muted fw-medium text-truncate" style={{ fontSize: 11.5 }}>{stat.label}</div>
+                  <div className="fw-bold fs-5 lh-sm my-0" style={{ color: '#0F172A' }}>{stat.value}</div>
+                  <div className="text-muted text-truncate" style={{ fontSize: 11 }}>{stat.sub}</div>
                 </div>
               </div>
             </div>
