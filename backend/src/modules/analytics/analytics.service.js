@@ -1276,11 +1276,19 @@ export async function getAnalyticsReport(businessId, { timeRange = 'Last 30 Days
        ORDER BY count DESC`,
       [numBizId, ...dateParams]
     );
+    const recentLeads = await executeQuery(
+      `SELECT id, name, phone, status, source, created_at
+       FROM leads WHERE business_id = ? ${dateClause}
+       ORDER BY created_at DESC, id DESC
+       LIMIT 25`,
+      [numBizId, ...dateParams]
+    );
     leadsSummary = {
       total: Number(lTot?.cnt || 0),
       callbackRequested: Number(lCb?.cnt || 0),
       byStatus: (byStatus || []).map(r => ({ label: r.label, count: Number(r.count || 0) })),
-      bySource: (bySource || []).map(r => ({ label: r.label, count: Number(r.count || 0) }))
+      bySource: (bySource || []).map(r => ({ label: r.label, count: Number(r.count || 0) })),
+      recentLeads: recentLeads || []
     };
   } catch (_) {}
 
