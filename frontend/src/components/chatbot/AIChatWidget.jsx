@@ -3,6 +3,7 @@ import ChatHeader from './ChatHeader.jsx';
 import ChatMessages from './ChatMessages.jsx';
 import ChatInput from './ChatInput.jsx';
 import api from '../../services/api';
+import iconImg from '../../assets/icon.webp';
 
 export default function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -112,11 +113,15 @@ export default function AIChatWidget() {
           type="button"
           className="ai-chat-launcher shadow-lg"
           onClick={() => setIsOpen(true)}
-          title="Open WhatsApp SaaS AI Support"
-          aria-label="Open AI Support Chat"
+          title="Open Pragati AI ChatBot"
+          aria-label="Open Pragati AI ChatBot"
         >
           <div className="ai-launcher-icon-wrapper">
-            <i className="bi bi-robot ai-robot-icon"></i>
+            <img
+              src={iconImg}
+              alt="Pragati AI ChatBot"
+              style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: '50%', background: '#ffffff', padding: 3 }}
+            />
             <span className="ai-launcher-badge">AI</span>
           </div>
         </button>

@@ -4,18 +4,19 @@ import SourceReferences from './SourceReferences.jsx';
 import FeedbackButtons from './FeedbackButtons.jsx';
 import TypingIndicator from './TypingIndicator.jsx';
 import SuggestedQuestions from './SuggestedQuestions.jsx';
+import iconImg from '../../assets/icon.webp';
 
-const WELCOME_TEXT = `नमस्ते! 🙏 I am your **WhatsApp SaaS AI Support Assistant**.
+const WELCOME_TEXT = `नमस्ते! 🙏 Main **Pragati AI ChatBot** hoon.
 
-Main aapki WhatsApp Marketing & Automation Platform se judi queries mein madad kar sakta hoon.
+Main aapki WhatsApp Marketing & Automation Platform se judi har query mein madad kar sakta hoon.
 
-Aap mujhse platform ke kisi bhi feature ke baare mein pooch sakte hain, jaise:
-- WhatsApp Cloud API & Embedded Signup
-- Templates & Meta approvals
+Aap mujhse kisi bhi feature ke baare mein pooch sakte hain, jaise:
+- WhatsApp Cloud API & Account Connect
+- Templates & Meta Approvals
 - Broadcasting, Campaigns & Scheduling
-- Contacts & CSV Imports
-- Team Inbox & Auto-Replies
-- Billing & Razorpay Payments`;
+- Automation Flows & AI Agent Builder
+- Contacts, Lead Manager & CSV Imports
+- Plans, AI Credits & Billing`;
 
 export default function ChatMessages({
   messages = [],
@@ -35,8 +36,8 @@ export default function ChatMessages({
     <div className="ai-chat-messages-body p-3 flex-grow-1 overflow-auto">
       {/* 1. Official Initial Welcome Message */}
       <div className="d-flex align-items-start gap-2 mb-3 ai-msg-row ai-msg-assistant">
-        <div className="ai-avatar-tiny flex-shrink-0">
-          <i className="bi bi-robot text-white"></i>
+        <div className="ai-avatar-tiny flex-shrink-0 bg-white border p-1 d-flex align-items-center justify-content-center">
+          <img src={iconImg} alt="Pragati AI" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
         </div>
         <div className="ai-bubble ai-bubble-assistant shadow-sm">
           <MarkdownRenderer content={WELCOME_TEXT} />
