@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import AiwavoHeader from '../components/AiwavoHeader';
+import { PRAGATI_PRICING_PLANS, PER_MESSAGE_RATES } from '../data/pricingPlans';
 
 export default function Billing() {
   const { user, business } = useAuth();
@@ -185,81 +186,21 @@ export default function Billing() {
   const campaignsLimit = usage?.metrics?.campaigns?.limit ?? 50;
   const campaignsPercent = usage?.metrics?.campaigns?.percentage ?? Math.round((campaignsCurrent / campaignsLimit) * 100);
 
-  // Default plans definition to ensure pixel-perfect fidelity matching the reference
-  const planDefinitions = [
-    {
-      id: 2,
-      slug: 'starter',
-      name: 'Starter Growth',
-      price: '₹1,299',
-      iconType: 'rocket',
-      iconBg: '#eff6ff',
-      iconColor: '#3b82f6',
-      contacts: '2,500 Contacts',
-      messages: '10,000 WhatsApp Messages',
-      campaigns: '15 Campaigns',
-      team: '3 Team Seats',
-      metaApi: 'Official Meta Cloud API'
-    },
-    {
-      id: 3,
-      slug: 'pro',
-      name: 'Pro Automation',
-      price: '₹2,999',
-      iconType: 'crown',
-      iconBg: '#fef3c7',
-      iconColor: '#f59e0b',
-      contacts: '15,000 Contacts',
-      messages: '75,000 WhatsApp Messages',
-      campaigns: '50 Campaigns',
-      team: '10 Team Seats',
-      metaApi: 'Official Meta Cloud API'
-    },
-    {
-      id: 4,
-      slug: 'enterprise',
-      name: 'Enterprise Scale',
-      price: '₹5,999',
-      iconType: 'layers',
-      iconBg: '#f3e8ff',
-      iconColor: '#9333ea',
-      contacts: '100,000 Contacts',
-      messages: '500,000 WhatsApp Messages',
-      campaigns: '9999 Campaigns',
-      team: '50 Team Seats',
-      metaApi: 'Official Meta Cloud API'
-    }
-  ];
-
-  // Merge with API data if present
-  const mergedPlans = planDefinitions.map((def) => {
+  // Merge with API data if present while preserving Pragati AI 4-tier layout & content
+  const mergedPlans = PRAGATI_PRICING_PLANS.map((def) => {
     const apiPlan = plans.find(
       (p) => p.id === def.id || p.slug === def.slug || p.name?.toLowerCase().includes(def.slug)
     );
-    if (!apiPlan) return def;
+    if (!apiPlan) return { ...def, price: def.priceLabel };
 
-    const rawFeats = apiPlan.features;
-    let parsedFeats = {};
-    if (typeof rawFeats === 'string') {
-      try { parsedFeats = JSON.parse(rawFeats); } catch (_) { }
-    } else if (rawFeats && typeof rawFeats === 'object') {
-      parsedFeats = rawFeats;
-    }
-
-    const inrPrice = Number(apiPlan.monthly_price || 0);
+    const inrPrice = Number(apiPlan.monthly_price ?? def.monthlyPrice);
     const formattedPrice = inrPrice === 0 ? '₹0' : `₹${inrPrice.toLocaleString('en-IN')}`;
 
     return {
       ...def,
       id: apiPlan.id,
       name: apiPlan.name || def.name,
-      price: formattedPrice,
-      contacts: `${Number(apiPlan.max_contacts || 250).toLocaleString()} Contacts`,
-      messages: `${Number(apiPlan.max_messages_per_month || 500).toLocaleString()} WhatsApp Messages`,
-      campaigns: `${apiPlan.max_campaigns_per_month || 2} Campaigns`,
-      team: `${apiPlan.max_team_members || 1} Team Seats`,
-      max_whatsapp_numbers: apiPlan.max_whatsapp_numbers || (def.slug === 'pro' ? 3 : (def.slug === 'enterprise' ? 10 : 1)),
-      features: parsedFeats
+      price: formattedPrice
     };
   });
 
@@ -413,290 +354,124 @@ export default function Billing() {
             </div>
           </div>
 
-          {/* Plan Cards Grid */}
-          <div className="billing-plans-grid">
+          {/* Plan Cards Grid (4-Column Pragati AI Pricing) */}
+          <div className="row g-3 align-items-stretch pt-2">
             {mergedPlans.map((p) => {
-              const isCurrent = currentPlanId === p.id || (p.slug === 'pro' && currentPlanName.includes('Pro'));
+              const isCurrent = currentPlanId === p.id || (p.slug === 'pro' && currentPlanName.includes('Pro')) || (p.slug === 'free' && currentPlanName.toLowerCase().includes('free'));
 
               return (
-                <div key={p.id} className={`billing-plan-card ${isCurrent ? 'is-current' : ''}`}>
-                  {/* Top Header */}
-                  <div className="billing-plan-top">
-                    <div
-                      className="billing-plan-badge"
-                      style={{ backgroundColor: p.iconBg, color: p.iconColor }}
-                    >
-                      {p.iconType === 'sprout' && (
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                          <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66 1-2.3c.43.19.86.3 1.29.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z" />
-                        </svg>
-                      )}
-                      {p.iconType === 'rocket' && (
-                        <svg
-                          viewBox="0 0 24 24"
-                          width="18"
-                          height="18"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
-                          <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
-                          <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
-                          <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
-                        </svg>
-                      )}
-                      {p.iconType === 'crown' && (
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                          <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
-                        </svg>
-                      )}
-                      {p.iconType === 'layers' && (
-                        <svg
-                          viewBox="0 0 24 24"
-                          width="18"
-                          height="18"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                          <polyline points="2 17 12 22 22 17" />
-                          <polyline points="2 12 12 17 22 12" />
-                        </svg>
-                      )}
-                    </div>
-                    <h3 className="billing-plan-name">{p.name}</h3>
-                    {isCurrent && <span className="billing-current-chip">Current</span>}
-                  </div>
-
-                  {/* Per Message Rates Box */}
-                  <div className="billing-rates-box">
-                    <div className="billing-rates-header">
-                      <span>PER MESSAGE RATES</span>
-                    </div>
-                    <div className="billing-rates-list">
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Marketing</span>
-                        <span className="billing-rate-value">₹1.0185</span>
-                      </div>
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Utility</span>
-                        <span className="billing-rate-value">₹0.1357</span>
-                      </div>
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Authentication</span>
-                        <span className="billing-rate-value">₹0.1357</span>
-                      </div>
-                      <div className="billing-rate-row">
-                        <span className="billing-rate-label">Service</span>
-                        <span className="billing-rate-value">₹0.1357</span>
-                      </div>
-                    </div>
-                    <div className="billing-rates-footer">
-                      First 1,000 Service messages every month are FREE
-                    </div>
-                  </div>
-
-                  {/* Price */}
-                  <div className="billing-price-row">
-                    <span className="billing-price-amount">{p.price}</span>
-                    <span className="billing-price-period">/month</span>
-                  </div>
-
-                  {/* Features List */}
-                  <ul className="billing-features-list">
-                    <li className="billing-feature-item">
-                      <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span>Up to <strong>{p.contacts}</strong></span>
-                    </li>
-                    <li className="billing-feature-item">
-                      <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span><strong>{p.messages}</strong> /mo</span>
-                    </li>
-                    <li className="billing-feature-item">
-                      <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span><strong>{p.campaigns}</strong> /mo</span>
-                    </li>
-                    <li className="billing-feature-item">
-                      <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span><strong>{p.team}</strong></span>
-                    </li>
-                    <li className="billing-feature-item">
-                      <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span><strong>{p.max_whatsapp_numbers || 1}</strong> WhatsApp Number{p.max_whatsapp_numbers > 1 ? 's' : ''}</span>
-                    </li>
-
-                    {/* Scheduled Campaigns */}
-                    <li className={`billing-feature-item ${!p.features?.scheduled_campaigns ? 'text-muted' : ''}`}>
-                      {p.features?.scheduled_campaigns ? (
-                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      ) : (
-                        <svg className="me-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                      )}
-                      <span>{p.features?.scheduled_campaigns ? 'Scheduled & Recurring Broadcasts' : <del className="text-muted">Scheduled Broadcasts</del>}</span>
-                    </li>
-
-                    {/* AI Campaign Copywriter */}
-                    <li className={`billing-feature-item ${!p.features?.ai_copy_generator ? 'text-muted' : ''}`}>
-                      {p.features?.ai_copy_generator ? (
-                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      ) : (
-                        <svg className="me-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                      )}
-                      <span>
-                        {p.features?.ai_copy_generator ? (
-                          <>AI Copywriter <strong>({p.features?.ai_monthly_limit > 100 ? 'Unlimited' : '10/mo'})</strong></>
-                        ) : (
-                          <del className="text-muted">AI Copywriter</del>
-                        )}
-                      </span>
-                    </li>
-
-                    {/* Keyword Auto-Replies */}
-                    <li className={`billing-feature-item ${!p.features?.keyword_auto_replies ? 'text-muted' : ''}`}>
-                      {p.features?.keyword_auto_replies ? (
-                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      ) : (
-                        <svg className="me-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                      )}
-                      <span>
-                        {p.features?.keyword_auto_replies ? (
-                          <>Auto-Replies <strong>({p.features?.max_auto_reply_rules} Rules)</strong></>
-                        ) : (
-                          <del className="text-muted">Keyword Auto-Replies</del>
-                        )}
-                      </span>
-                    </li>
-
-                    {/* Webhooks & REST API */}
-                    <li className={`billing-feature-item ${!p.features?.api_access ? 'text-muted' : ''}`}>
-                      {p.features?.api_access ? (
-                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      ) : (
-                        <svg className="me-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                      )}
-                      <span>
-                        {p.features?.api_access ? (
-                          'Webhooks & REST API'
-                        ) : (
-                          <del className="text-muted">Webhooks & REST API</del>
-                        )}
-                      </span>
-                    </li>
-
-                    {/* Support Level */}
-                    <li className="billing-feature-item">
-                      <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span>
-                        {p.features?.support_level === 'dedicated_sla' ? 'Dedicated SLA & Manager' :
-                          p.features?.support_level === 'priority_whatsapp' ? 'Priority WhatsApp Support' :
-                            p.features?.support_level === 'email' ? 'Email Support' : 'Community Support'}
-                      </span>
-                    </li>
-                  </ul>
-
-                  {/* Add-Ons Section */}
-                  <div className="billing-addons-box">
-                    <div className="billing-addons-title">ADD-ONS</div>
-                    <ul className="billing-addons-list">
-                      <li className="billing-addon-item">
-                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        <div>
-                          <div className="billing-addon-name">AI Chat Agent</div>
-                          <div className="billing-addon-price">₹1,100/month · charged separately</div>
-                        </div>
-                      </li>
-                      <li className="billing-addon-item">
-                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        <div>
-                          <div className="billing-addon-name">Chatbot Flows</div>
-                          <div className="billing-addon-price">₹2,100/month · charged separately</div>
-                        </div>
-                      </li>
-                      <li className="billing-addon-item">
-                        <svg className="billing-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        <div>
-                          <div className="billing-addon-name">Team Members</div>
-                          <div className="billing-addon-price">₹500/seat · charged separately</div>
-                        </div>
-                      </li>
-                    </ul>
-                  </div>
-
-                  {/* Action Button */}
-                  {isCurrent ? (
-                    <div className="billing-btn-current">Current Plan</div>
-                  ) : (
-                    <>
-                      {/* Razorpay Payment Button (temporarily disabled)
-                      <button
-                        type="button"
-                        className="billing-btn-switch"
-                        disabled={upgradingId === p.id}
-                        onClick={() => handleUpgrade(p.id)}
+                <div key={p.id || p.slug} className="col-12 col-md-6 col-xl-3 d-flex">
+                  <div
+                    className="bg-white rounded-4 p-4 w-100 d-flex flex-column position-relative"
+                    style={{
+                      border: p.isPopular ? '2px solid #22C55E' : isCurrent ? '2px solid #00A844' : '1px solid #E2E8F0',
+                      boxShadow: p.isPopular
+                        ? '0 10px 28px rgba(34, 197, 94, 0.14)'
+                        : '0 2px 10px rgba(15, 23, 42, 0.04)'
+                    }}
+                  >
+                    {p.isPopular && (
+                      <span
+                        className="position-absolute top-0 start-50 translate-middle badge rounded-pill px-3 py-1 fw-bold text-white"
+                        style={{ background: '#22C55E', fontSize: 11, letterSpacing: '0.04em' }}
                       >
-                        {upgradingId === p.id ? (
-                          <>
-                            <span className="spinner-border spinner-border-sm me-1" role="status"></span>
-                            <span>Processing...</span>
-                          </>
-                        ) : p.id === 1 ? (
-                          <span>Switch to Free</span>
-                        ) : (
-                          <>
-                            <i className="bi bi-credit-card-fill me-1"></i>
-                            <span>Pay with Razorpay</span>
-                          </>
-                        )}
-                      </button>
-                      */}
+                        ★ MOST POPULAR
+                      </span>
+                    )}
+
+                    {/* Top Header */}
+                    <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                      <div className="d-flex align-items-center gap-1">
+                        <h5 className="fw-bold text-dark mb-0" style={{ fontSize: 18 }}>{p.name}</h5>
+                        <i className="bi bi-info-circle text-muted" style={{ fontSize: 13 }}></i>
+                      </div>
+                      {isCurrent ? (
+                        <span className="billing-current-chip">Current</span>
+                      ) : p.badge ? (
+                        <span className="badge bg-light text-secondary border rounded-2 fw-semibold" style={{ fontSize: 10.5 }}>
+                          {p.badge}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="fw-semibold mb-3" style={{ color: '#16A34A', fontSize: 12.5 }}>
+                      {p.subtitle}
+                    </div>
+
+                    {/* Price */}
+                    <div className="mb-1">
+                      <span className="fw-bold text-dark" style={{ fontSize: 32, letterSpacing: '-0.02em' }}>
+                        {p.price}
+                      </span>
+                      <span className="text-muted ms-1" style={{ fontSize: 13.5 }}>{p.periodLabel}</span>
+                    </div>
+                    <div className="text-muted mb-3" style={{ fontSize: 12 }}>{p.billingNote}</div>
+
+                    {/* Action Button */}
+                    {isCurrent ? (
+                      <div className="billing-btn-current mb-4">Current Plan</div>
+                    ) : (
                       <div
-                        className="billing-btn-switch d-inline-flex align-items-center justify-content-center"
-                        style={{ cursor: 'default' }}
+                        className="btn w-100 py-2 rounded-3 fw-semibold text-white mb-4 d-inline-flex align-items-center justify-content-center"
+                        style={{ background: '#22C55E', border: 'none', fontSize: 13, cursor: 'default' }}
                       >
                         <span>For Upgrade Contact To Kalaakchar</span>
                       </div>
-                    </>
-                  )}
+                    )}
+
+                    {/* Per Message Rates Box */}
+                    {p.showRatesBox && (
+                      <div className="rounded-3 p-3 mb-4" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                        <div className="text-muted fw-bold mb-2 d-flex align-items-center gap-1" style={{ fontSize: 11, letterSpacing: '0.04em' }}>
+                          <span>PER MESSAGE RATES</span>
+                          <i className="bi bi-info-circle" style={{ fontSize: 11 }}></i>
+                        </div>
+                        <div className="d-flex flex-column gap-1 mb-2" style={{ fontSize: 12.5 }}>
+                          {PER_MESSAGE_RATES.map((rate) => (
+                            <div key={rate.label} className="d-flex justify-content-between align-items-center">
+                              <span className="text-secondary">{rate.label}</span>
+                              <span className="fw-bold text-dark">{rate.value}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="pt-2 border-top fw-semibold" style={{ color: '#16A34A', fontSize: 11.5 }}>
+                          First 1,000 Service messages every month are FREE
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Features List */}
+                    <div className="text-muted fw-bold mb-2" style={{ fontSize: 11, letterSpacing: '0.05em' }}>
+                      {p.featuresHeading}
+                    </div>
+                    <ul className="list-unstyled d-flex flex-column gap-2 mb-4" style={{ fontSize: 12.5 }}>
+                      {p.features.map((feat, idx) => (
+                        <li key={idx} className="d-flex align-items-start gap-2 text-secondary">
+                          <i className="bi bi-check2 text-success fw-bold flex-shrink-0" style={{ fontSize: 15 }}></i>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Add-Ons Section */}
+                    {p.addons && p.addons.length > 0 && (
+                      <div className="mt-auto pt-3 border-top">
+                        <div className="text-muted fw-bold mb-2" style={{ fontSize: 11, letterSpacing: '0.05em' }}>
+                          ADD-ONS
+                        </div>
+                        <ul className="list-unstyled d-flex flex-column gap-2 mb-0" style={{ fontSize: 12 }}>
+                          {p.addons.map((addon, idx) => (
+                            <li key={idx} className="d-flex align-items-start gap-2">
+                              <i className="bi bi-check2 text-success fw-bold flex-shrink-0" style={{ fontSize: 15 }}></i>
+                              <div>
+                                <div className="fw-semibold text-dark">{addon.name}</div>
+                                <div className="text-muted" style={{ fontSize: 11 }}>{addon.price}</div>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}

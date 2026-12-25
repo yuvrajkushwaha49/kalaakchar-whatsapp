@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import iconImg from '../assets/icon.webp';
 import logoImg from '../assets/logo.webp';
+import { PRAGATI_PRICING_PLANS, PER_MESSAGE_RATES } from '../data/pricingPlans';
 
 export default function Landing() {
   const { user } = useAuth();
@@ -493,116 +494,128 @@ export default function Landing() {
           Pricing Section
           --------------------------------------------------------------------- */}
       <section id="pricing" className="py-5 bg-light border-top border-bottom">
-        <div className="landing-container">
-          <div className="text-center mb-4">
-            <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill mb-2">
+        <div className="landing-container" style={{ maxWidth: '1320px' }}>
+          <div className="text-center mb-5">
+            <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill mb-2">
               TRANSPARENT PRICING
             </span>
             <h2 className="display-6 fw-bold text-dark">Simple Plans for Businesses of Any Scale</h2>
-            <p className="text-muted lead mx-auto" style={{ maxWidth: '600px' }}>
-              No hidden fees. Includes 14-day free trial on all plans.
+            <p className="text-muted lead mx-auto" style={{ maxWidth: '620px' }}>
+              Start free for life with official WhatsApp Business API and scale seamlessly as your team grows.
             </p>
-
-            {/* Monthly / Yearly Toggle */}
-            <div className="d-inline-flex align-items-center bg-white p-1 rounded-pill border shadow-xs mt-3">
-              <button
-                className={`btn btn-sm rounded-pill px-4 ${billingCycle === 'monthly' ? 'btn-primary text-white' : 'btn-light text-muted'}`}
-                onClick={() => setBillingCycle('monthly')}
-              >
-                Monthly
-              </button>
-              <button
-                className={`btn btn-sm rounded-pill px-4 ${billingCycle === 'yearly' ? 'btn-primary text-white' : 'btn-light text-muted'}`}
-                onClick={() => setBillingCycle('yearly')}
-              >
-                Yearly <span className="badge bg-success ms-1">Save 20%</span>
-              </button>
-            </div>
           </div>
 
-          <div className="row g-4 mt-2 justify-content-center">
-            {/* Starter Plan */}
-            <div className="col-12 col-lg-4">
-              <div className="pricing-card">
-                <div>
-                  <h4 className="fw-bold text-dark mb-1">Starter</h4>
-                  <p className="text-muted small mb-3">Perfect for solopreneurs & small businesses</p>
-                  <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹999' : '₹1,299'}</span>
-                    <span className="text-muted ms-1">/month</span>
+          <div className="row g-3 g-xl-4 align-items-stretch">
+            {PRAGATI_PRICING_PLANS.map((plan) => (
+              <div key={plan.slug} className="col-12 col-md-6 col-xl-3 d-flex">
+                <div
+                  className="bg-white rounded-4 p-4 w-100 d-flex flex-column position-relative"
+                  style={{
+                    border: plan.isPopular ? '2px solid #22C55E' : '1px solid #E2E8F0',
+                    boxShadow: plan.isPopular
+                      ? '0 10px 28px rgba(34, 197, 94, 0.14)'
+                      : '0 2px 10px rgba(15, 23, 42, 0.04)'
+                  }}
+                >
+                  {plan.isPopular && (
+                    <span
+                      className="position-absolute top-0 start-50 translate-middle badge rounded-pill px-3 py-1 fw-bold text-white"
+                      style={{ background: '#22C55E', fontSize: 11, letterSpacing: '0.04em' }}
+                    >
+                      ★ MOST POPULAR
+                    </span>
+                  )}
+
+                  {/* Header */}
+                  <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                    <div className="d-flex align-items-center gap-1">
+                      <h5 className="fw-bold text-dark mb-0" style={{ fontSize: 19 }}>{plan.name}</h5>
+                      <i className="bi bi-info-circle text-muted" style={{ fontSize: 13 }}></i>
+                    </div>
+                    {plan.badge && (
+                      <span className="badge bg-light text-secondary border rounded-2 fw-semibold" style={{ fontSize: 10.5 }}>
+                        {plan.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="fw-semibold mb-3" style={{ color: '#16A34A', fontSize: 13 }}>
+                    {plan.subtitle}
                   </div>
 
-                  <ul className="list-unstyled text-secondary small d-flex flex-column gap-2 mb-4">
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> 1 Connected WhatsApp Number</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> 3 Team Agent Seats</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Up to 10,000 Monthly Messages (15 Campaigns)</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Scheduled Broadcasts & Auto-Dispatch</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> AI Campaign Copywriter (10/mo)</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Keyword Auto-Replies (Up to 5 Rules)</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Shared Team Inbox & Agent Assignment</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Excel/CSV Contact Manager</li>
-                  </ul>
-                </div>
-                <Link to="/register" className="btn btn-outline-primary w-100 py-2">
-                  Get Started Free
-                </Link>
-              </div>
-            </div>
-
-            {/* Growth / Pro Plan (Featured) */}
-            <div className="col-12 col-lg-4">
-              <div className="pricing-card featured">
-                <span className="pricing-popular-tag">MOST POPULAR</span>
-                <div>
-                  <h4 className="fw-bold text-primary mb-1">Pro Growth</h4>
-                  <p className="text-muted small mb-3">For scaling brands & high-volume broadcasts</p>
-                  <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹2,499' : '₹2,999'}</span>
-                    <span className="text-muted ms-1">/month</span>
+                  {/* Price */}
+                  <div className="mb-1">
+                    <span className="fw-bold text-dark" style={{ fontSize: 34, letterSpacing: '-0.02em' }}>
+                      {plan.priceLabel}
+                    </span>
+                    <span className="text-muted ms-1" style={{ fontSize: 14 }}>{plan.periodLabel}</span>
                   </div>
+                  <div className="text-muted mb-3" style={{ fontSize: 12.5 }}>{plan.billingNote}</div>
 
-                  <ul className="list-unstyled text-secondary small d-flex flex-column gap-2 mb-4">
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> <strong>Up to 3 Connected Numbers</strong></li>
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> <strong>10 Team Agent Seats</strong></li>
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> 75,000 Messages (50 Campaigns /mo)</li>
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> <strong>Unlimited AI Copywriter (Hindi, Hinglish, English)</strong></li>
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> Keyword Auto-Replies (Up to 25 Rules)</li>
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> Scheduled & Recurring Broadcasts</li>
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> Webhooks & Full REST API</li>
-                    <li><i className="bi bi-check-circle-fill text-primary me-2"></i> Priority WhatsApp Support</li>
-                  </ul>
-                </div>
-                <Link to="/register" className="btn btn-aiveexa-primary w-100 py-2 justify-content-center">
-                  Start 14-Day Free Trial
-                </Link>
-              </div>
-            </div>
+                  {/* CTA Button */}
+                  <Link
+                    to="/register"
+                    className="btn w-100 py-2 rounded-3 fw-semibold text-white mb-4"
+                    style={{ background: '#22C55E', border: 'none', fontSize: 14.5 }}
+                  >
+                    {plan.ctaLabel}
+                  </Link>
 
-            {/* Enterprise Plan */}
-            <div className="col-12 col-lg-4">
-              <div className="pricing-card">
-                <div>
-                  <h4 className="fw-bold text-dark mb-1">Enterprise</h4>
-                  <p className="text-muted small mb-3">For large corporations, franchises & agencies</p>
-                  <div className="d-flex align-items-baseline mb-4">
-                    <span className="h1 fw-bold text-dark mb-0">{billingCycle === 'yearly' ? '₹4,999' : '₹5,999'}</span>
-                    <span className="text-muted ms-1">/month</span>
+                  {/* Per Message Rates Box */}
+                  {plan.showRatesBox && (
+                    <div className="rounded-3 p-3 mb-4" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                      <div className="text-muted fw-bold mb-2 d-flex align-items-center gap-1" style={{ fontSize: 11, letterSpacing: '0.04em' }}>
+                        <span>PER MESSAGE RATES</span>
+                        <i className="bi bi-info-circle" style={{ fontSize: 11 }}></i>
+                      </div>
+                      <div className="d-flex flex-column gap-1 mb-2" style={{ fontSize: 12.5 }}>
+                        {PER_MESSAGE_RATES.map((rate) => (
+                          <div key={rate.label} className="d-flex justify-content-between align-items-center">
+                            <span className="text-secondary">{rate.label}</span>
+                            <span className="fw-bold text-dark">{rate.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="pt-2 border-top fw-semibold" style={{ color: '#16A34A', fontSize: 11.5 }}>
+                        First 1,000 Service messages every month are FREE
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Features List */}
+                  <div className="text-muted fw-bold mb-2" style={{ fontSize: 11, letterSpacing: '0.05em' }}>
+                    {plan.featuresHeading}
                   </div>
-
-                  <ul className="list-unstyled text-secondary small d-flex flex-column gap-2 mb-4">
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Unlimited WhatsApp Numbers</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Unlimited Agent Seats</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> High-Throughput Tier 4 Meta Queue</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Multi-Workspace Sub-Accounts</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Custom AI Model Fine-Tuning</li>
-                    <li><i className="bi bi-check-circle-fill text-success me-2"></i> Dedicated Account Manager & SLA</li>
+                  <ul className="list-unstyled d-flex flex-column gap-2 mb-4" style={{ fontSize: 13 }}>
+                    {plan.features.map((feat, idx) => (
+                      <li key={idx} className="d-flex align-items-start gap-2 text-secondary">
+                        <i className="bi bi-check2 text-success fw-bold flex-shrink-0" style={{ fontSize: 15 }}></i>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
                   </ul>
+
+                  {/* Add-ons */}
+                  {plan.addons.length > 0 && (
+                    <div className="mt-auto pt-3 border-top">
+                      <div className="text-muted fw-bold mb-2" style={{ fontSize: 11, letterSpacing: '0.05em' }}>
+                        ADD-ONS
+                      </div>
+                      <ul className="list-unstyled d-flex flex-column gap-2 mb-0" style={{ fontSize: 12.5 }}>
+                        {plan.addons.map((addon, idx) => (
+                          <li key={idx} className="d-flex align-items-start gap-2">
+                            <i className="bi bi-check2 text-success fw-bold flex-shrink-0" style={{ fontSize: 15 }}></i>
+                            <div>
+                              <div className="fw-semibold text-dark">{addon.name}</div>
+                              <div className="text-muted" style={{ fontSize: 11.5 }}>{addon.price}</div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
-                <a href="mailto:support@aiveexa.com?subject=Enterprise%20Inquiry" className="btn btn-outline-secondary w-100 py-2">
-                  Contact Enterprise Sales
-                </a>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
