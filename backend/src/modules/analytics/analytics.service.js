@@ -1072,6 +1072,269 @@ export async function getAgentDashboardStats(businessId, normalizedRange, user) 
   };
 }
 
+export async function getAnalyticsReport(businessId, { timeRange = 'Last 30 Days', startDate = null, endDate = null } = {}) {
+  const numBizId = Number(businessId);
+  const range = String(timeRange || 'Last 30 Days').trim();
+
+  let dateClause = '';
+  let dateParams = [];
+
+  if (startDate && endDate) {
+    dateClause = 'AND DATE(created_at) BETWEEN ? AND ?';
+    dateParams = [startDate, endDate];
+  } else if (range === 'Today') {
+    dateClause = 'AND DATE(created_at) = CURDATE()';
+  } else if (range === 'Last 7 Days') {
+    dateClause = 'AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)';
+  } else if (range === 'This Month') {
+    dateClause = "AND created_at >= DATE_FORMAT(NOW(), '%Y-%m-01 00:00:00')";
+  } else if (range === 'Last 90 Days') {
+    dateClause = 'AND created_at >= DATE_SUB(NOW(), INTERVAL 90 DAY)';
+  } else {
+    dateClause = 'AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)';
+  }
+
+  // 1. Campaign Aggregates
+  let campaignSummary = {
+    totalCampaigns: 0,
+    sent: 0,
+    delivered: 0,
+    read: 0,
+    failed: 0,
+    deliveryRate: 0,
+    readRate: 0,
+    failedRate: 0
+  };
+  let campaigns = [];
+  try {
+    const [agg] = await executeQuery(
+      `SELECT
+        COUNT(*) AS totalCampaigns,
+        COALESCE(SUM(sent_count), 0) AS sent,
+        COALESCE(SUM(delivered_count), 0) AS delivered,
+        COALESCE(SUM(read_count), 0) AS read_cnt,
+        COALESCE(SUM(failed_count), 0) AS failed
+       FROM campaigns
+       WHERE business_id = ? AND status != 'scheduled' ${dateClause}`,
+      [numBizId, ...dateParams]
+    );
+    const sent = Number(agg?.sent || 0);
+    const delivered = Number(agg?.delivered || 0);
+    const read = Number(agg?.read_cnt || 0);
+    const failed = Number(agg?.failed || 0);
+    campaignSummary = {
+      totalCampaigns: Number(agg?.totalCampaigns || 0),
+      sent,
+      delivered,
+      read,
+      failed,
+      deliveryRate: sent > 0 ? Number(((delivered / sent) * 100).toFixed(1)) : 0,
+      readRate: delivered > 0 ? Number(((read / delivered) * 100).toFixed(1)) : 0,
+      failedRate: sent > 0 ? Number(((failed / sent) * 100).toFixed(1)) : 0
+    };
+
+    const cRows = await executeQuery(
+      `SELECT id, name, status, total_recipients, sent_count, delivered_count, read_count, failed_count, created_at
+       FROM campaigns
+       WHERE business_id = ? ${dateClause}
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [numBizId, ...dateParams]
+    );
+    campaigns = (cRows || []).map((c) => {
+      const s = Number(c.sent_count || 0);
+      const d = Number(c.delivered_count || 0);
+      const r = Number(c.read_count || 0);
+      return {
+        ...c,
+        sent_count: s,
+        delivered_count: d,
+        read_count: r,
+        failed_count: Number(c.failed_count || 0),
+        deliveryRate: s > 0 ? Number(((d / s) * 100).toFixed(1)) : 0,
+        readRate: d > 0 ? Number(((r / d) * 100).toFixed(1)) : 0
+      };
+    });
+  } catch (err) {
+    console.error('[AnalyticsReport] Campaign error:', err.message);
+  }
+
+  // 2. Daily Delivery & Inbound Trend
+  let dailyTrend = [];
+  try {
+    const campTrend = await executeQuery(
+      `SELECT DATE(created_at) AS dt,
+        COALESCE(SUM(sent_count), 0) AS sent,
+        COALESCE(SUM(delivered_count), 0) AS delivered,
+        COALESCE(SUM(read_count), 0) AS read_cnt,
+        COALESCE(SUM(failed_count), 0) AS failed
+       FROM campaigns
+       WHERE business_id = ? AND status != 'scheduled' ${dateClause}
+       GROUP BY dt
+       ORDER BY dt ASC`,
+      [numBizId, ...dateParams]
+    );
+
+    const inboundTrend = await executeQuery(
+      `SELECT DATE(created_at) AS dt,
+        SUM(CASE WHEN direction = 'INBOUND' THEN 1 ELSE 0 END) AS inbound,
+        SUM(CASE WHEN direction = 'OUTBOUND' THEN 1 ELSE 0 END) AS inbox_outbound
+       FROM whatsapp_messages
+       WHERE business_id = ? ${dateClause}
+       GROUP BY dt
+       ORDER BY dt ASC`,
+      [numBizId, ...dateParams]
+    ).catch(() => []);
+
+    const map = new Map();
+    for (const row of campTrend || []) {
+      const key = new Date(row.dt).toISOString().split('T')[0];
+      map.set(key, {
+        date: new Date(row.dt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+        isoDate: key,
+        sent: Number(row.sent || 0),
+        delivered: Number(row.delivered || 0),
+        read: Number(row.read_cnt || 0),
+        failed: Number(row.failed || 0),
+        inbound: 0,
+        inboxOutbound: 0
+      });
+    }
+    for (const row of inboundTrend || []) {
+      const key = new Date(row.dt).toISOString().split('T')[0];
+      const existing = map.get(key) || {
+        date: new Date(row.dt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+        isoDate: key,
+        sent: 0,
+        delivered: 0,
+        read: 0,
+        failed: 0,
+        inbound: 0,
+        inboxOutbound: 0
+      };
+      existing.inbound = Number(row.inbound || 0);
+      existing.inboxOutbound = Number(row.inbox_outbound || 0);
+      map.set(key, existing);
+    }
+
+    dailyTrend = Array.from(map.values()).sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+  } catch (err) {
+    console.error('[AnalyticsReport] Trend error:', err.message);
+  }
+
+  // 3. Inbox & Contacts Summary
+  let inboxSummary = { inboundMessages: 0, outboundReplies: 0, activeConversations: 0 };
+  try {
+    const [msgAgg] = await executeQuery(
+      `SELECT
+        SUM(CASE WHEN direction = 'INBOUND' THEN 1 ELSE 0 END) AS inbound,
+        SUM(CASE WHEN direction = 'OUTBOUND' THEN 1 ELSE 0 END) AS outbound
+       FROM whatsapp_messages
+       WHERE business_id = ? ${dateClause}`,
+      [numBizId, ...dateParams]
+    );
+    const [convAgg] = await executeQuery(
+      `SELECT COUNT(*) AS cnt FROM whatsapp_conversations WHERE business_id = ?`,
+      [numBizId]
+    );
+    inboxSummary = {
+      inboundMessages: Number(msgAgg?.inbound || 0),
+      outboundReplies: Number(msgAgg?.outbound || 0),
+      activeConversations: Number(convAgg?.cnt || 0)
+    };
+  } catch (_) {}
+
+  let contactsSummary = { total: 0, newInPeriod: 0 };
+  try {
+    const [cTot] = await executeQuery('SELECT COUNT(*) AS cnt FROM contacts WHERE business_id = ?', [numBizId]);
+    const [cNew] = await executeQuery(`SELECT COUNT(*) AS cnt FROM contacts WHERE business_id = ? ${dateClause}`, [numBizId, ...dateParams]);
+    contactsSummary = {
+      total: Number(cTot?.cnt || 0),
+      newInPeriod: Number(cNew?.cnt || 0)
+    };
+  } catch (_) {}
+
+  // 4. Leads Breakdown
+  let leadsSummary = { total: 0, callbackRequested: 0, byStatus: [], bySource: [] };
+  try {
+    const [lTot] = await executeQuery(`SELECT COUNT(*) AS cnt FROM leads WHERE business_id = ? ${dateClause}`, [numBizId, ...dateParams]);
+    const [lCb] = await executeQuery(
+      `SELECT COUNT(*) AS cnt FROM leads WHERE business_id = ? AND LOWER(COALESCE(status, '')) LIKE '%callback%' ${dateClause}`,
+      [numBizId, ...dateParams]
+    );
+    const byStatus = await executeQuery(
+      `SELECT COALESCE(status, 'New Lead') AS label, COUNT(*) AS count
+       FROM leads WHERE business_id = ? ${dateClause}
+       GROUP BY COALESCE(status, 'New Lead')
+       ORDER BY count DESC`,
+      [numBizId, ...dateParams]
+    );
+    const bySource = await executeQuery(
+      `SELECT COALESCE(source, 'Direct') AS label, COUNT(*) AS count
+       FROM leads WHERE business_id = ? ${dateClause}
+       GROUP BY COALESCE(source, 'Direct')
+       ORDER BY count DESC`,
+      [numBizId, ...dateParams]
+    );
+    leadsSummary = {
+      total: Number(lTot?.cnt || 0),
+      callbackRequested: Number(lCb?.cnt || 0),
+      byStatus: (byStatus || []).map(r => ({ label: r.label, count: Number(r.count || 0) })),
+      bySource: (bySource || []).map(r => ({ label: r.label, count: Number(r.count || 0) }))
+    };
+  } catch (_) {}
+
+  // 5. Automations & AI Credits
+  let automations = [];
+  try {
+    automations = await executeQuery(
+      `SELECT id, name, status, total_conversations, total_callbacks, updated_at
+       FROM automations
+       WHERE business_id = ?
+       ORDER BY total_conversations DESC, id DESC
+       LIMIT 20`,
+      [numBizId]
+    );
+  } catch (_) {}
+
+  let aiCreditsUsed = 0;
+  try {
+    const [credRow] = await executeQuery(
+      `SELECT COALESCE(SUM(ABS(credits_delta)), 0) AS used
+       FROM ai_credit_transactions
+       WHERE business_id = ? AND credits_delta < 0 ${dateClause}`,
+      [numBizId, ...dateParams]
+    );
+    aiCreditsUsed = Number(credRow?.used || 0);
+  } catch (_) {}
+
+  // 6. WhatsApp Channels
+  let channels = [];
+  try {
+    channels = await executeQuery(
+      `SELECT id, display_name, phone_number, status, connection_status, quality_rating, messaging_limit_tier
+       FROM whatsapp_accounts
+       WHERE business_id = ?
+       ORDER BY is_primary DESC, id ASC`,
+      [numBizId]
+    );
+  } catch (_) {}
+
+  return {
+    timeRange: range,
+    campaignSummary,
+    inboxSummary,
+    contactsSummary,
+    leadsSummary,
+    aiCreditsUsed,
+    dailyTrend,
+    campaigns,
+    automations: automations || [],
+    channels: channels || []
+  };
+}
+
 export default {
-  getDashboardStats
+  getDashboardStats,
+  getAnalyticsReport
 };
