@@ -37,7 +37,6 @@ import TeamManagement from './pages/TeamManagement';
 import Billing from './pages/Billing';
 import AnalyticsReporting from './pages/AnalyticsReporting';
 import ActivityLogs from './pages/ActivityLogs';
-import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 
@@ -274,14 +273,6 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['owner', 'admin']}>
               <Billing />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/analytics"
-          element={
-            <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
-              <Analytics />
             </ProtectedRoute>
           }
         />
