@@ -135,7 +135,17 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
       heading: 'ENGAGEMENT',
       items: [
         { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'], exact: true },
-        { to: '/campaigns/create', icon: 'bi-megaphone', name: 'Broadcast', shortName: 'Broadcast', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/campaigns/create', icon: 'bi-megaphone', name: 'Broadcast', shortName: 'Broadcast', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'] }
+      ]
+    },
+    {
+      heading: 'ANALYTICS & REPORTING',
+      items: [
+        { to: '/analytics', icon: 'bi-bar-chart-line', name: 'Analytics Overview', shortName: 'Overview', moduleKey: 'analytics', roles: ['owner', 'admin', 'marketer'], exact: true },
+        { to: '/analytics?tab=campaigns', icon: 'bi-graph-up-arrow', name: 'Campaign Reports', shortName: 'Camp. Rpt', moduleKey: 'analytics', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/analytics?tab=leads', icon: 'bi-funnel', name: 'Leads & Funnel', shortName: 'Funnel', moduleKey: 'analytics', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/analytics?tab=automations', icon: 'bi-diagram-3', name: 'Automation Reports', shortName: 'Auto Rpt', moduleKey: 'analytics', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/analytics?tab=ai', icon: 'bi-stars', name: 'AI & Credits Usage', shortName: 'AI Usage', moduleKey: 'analytics', roles: ['owner', 'admin', 'marketer'] },
         { to: '/activity-logs', icon: 'bi-clock-history', name: 'Activity Logs', shortName: 'Logs', moduleKey: 'analytics', roles: ['owner', 'admin'] }
       ]
     },
@@ -226,10 +236,21 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
                       to={item.to}
                       end={Boolean(item.exact)}
                       className={({ isActive }) => {
-                        const active =
-                          isActive ||
-                          (item.to === '/billing' && location.pathname.startsWith('/billing')) ||
-                          (item.to === '/automations' && location.pathname.startsWith('/automations/') && location.pathname !== '/automations/products');
+                        const [itemPath, itemQuery] = item.to.split('?');
+                        const isAnalyticsTab = itemPath === '/analytics';
+                        let active = isActive;
+                        if (isAnalyticsTab) {
+                          if (itemQuery) {
+                            active = location.pathname === '/analytics' && location.search === `?${itemQuery}`;
+                          } else {
+                            active = location.pathname === '/analytics' && !location.search;
+                          }
+                        } else {
+                          active =
+                            isActive ||
+                            (item.to === '/billing' && location.pathname.startsWith('/billing')) ||
+                            (item.to === '/automations' && location.pathname.startsWith('/automations/') && location.pathname !== '/automations/products');
+                        }
                         return `sidebar-link ${active ? 'active' : ''}`;
                       }}
                       onClick={handleLinkClick}

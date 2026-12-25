@@ -1298,6 +1298,7 @@ export async function getAnalyticsReport(businessId, { timeRange = 'Last 30 Days
   } catch (_) {}
 
   let aiCreditsUsed = 0;
+  let aiSummary = { totalCredits: 0, usedCredits: 0, remainingCredits: 0, periodUsed: 0, byFeature: [], recentTransactions: [] };
   try {
     const [credRow] = await executeQuery(
       `SELECT COALESCE(SUM(ABS(credits_delta)), 0) AS used
@@ -1306,6 +1307,41 @@ export async function getAnalyticsReport(businessId, { timeRange = 'Last 30 Days
       [numBizId, ...dateParams]
     );
     aiCreditsUsed = Number(credRow?.used || 0);
+
+    const [balRow] = await executeQuery(
+      `SELECT total_credits, used_credits FROM ai_business_credits WHERE business_id = ? LIMIT 1`,
+      [numBizId]
+    );
+    const byFeature = await executeQuery(
+      `SELECT feature_key, COUNT(*) AS uses, COALESCE(SUM(ABS(credits_delta)), 0) AS credits_spent
+       FROM ai_credit_transactions
+       WHERE business_id = ? AND credits_delta < 0 ${dateClause}
+       GROUP BY feature_key
+       ORDER BY credits_spent DESC`,
+      [numBizId, ...dateParams]
+    );
+    const recentTransactions = await executeQuery(
+      `SELECT id, feature_key, credits_delta, balance_after, note, created_at
+       FROM ai_credit_transactions
+       WHERE business_id = ?
+       ORDER BY created_at DESC, id DESC
+       LIMIT 15`,
+      [numBizId]
+    );
+    const tot = Number(balRow?.total_credits || 0);
+    const usd = Number(balRow?.used_credits || 0);
+    aiSummary = {
+      totalCredits: tot,
+      usedCredits: usd,
+      remainingCredits: Math.max(0, tot - usd),
+      periodUsed: aiCreditsUsed,
+      byFeature: (byFeature || []).map(f => ({
+        feature_key: f.feature_key,
+        uses: Number(f.uses || 0),
+        credits_spent: Number(f.credits_spent || 0)
+      })),
+      recentTransactions: recentTransactions || []
+    };
   } catch (_) {}
 
   // 6. WhatsApp Channels
@@ -1327,6 +1363,7 @@ export async function getAnalyticsReport(businessId, { timeRange = 'Last 30 Days
     contactsSummary,
     leadsSummary,
     aiCreditsUsed,
+    aiSummary,
     dailyTrend,
     campaigns,
     automations: automations || [],

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -21,10 +21,20 @@ const PIE_COLORS = ['#00A844', '#16A34A', '#3B82F6', '#EF4444'];
 
 export default function AnalyticsReporting() {
   const { onToggleSidebar } = useOutletContext() || {};
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
   const [timeRange, setTimeRange] = useState('Last 30 Days');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [activeTab, setActiveTab] = useState('campaigns');
+  const [activeTab, setActiveTab] = useState(urlTab || 'campaigns');
+
+  useEffect(() => {
+    if (urlTab && ['campaigns', 'leads', 'automations', 'ai'].includes(urlTab)) {
+      setActiveTab(urlTab);
+    } else if (!urlTab) {
+      setActiveTab('campaigns');
+    }
+  }, [urlTab]);
   const [campaignSearch, setCampaignSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [report, setReport] = useState(null);
@@ -356,14 +366,18 @@ export default function AnalyticsReporting() {
               {[
                 { key: 'campaigns', label: `Campaigns Report (${filteredCampaigns.length})` },
                 { key: 'leads', label: `Leads Funnel (${leads.total || 0})` },
-                { key: 'automations', label: `Automations & Channels (${(report?.automations || []).length})` }
+                { key: 'automations', label: `Automations & Channels (${(report?.automations || []).length})` },
+                { key: 'ai', label: `AI & Credits (${report?.aiCreditsUsed || 0} used)` }
               ].map((t) => {
                 const active = activeTab === t.key;
                 return (
                   <button
                     key={t.key}
                     type="button"
-                    onClick={() => setActiveTab(t.key)}
+                    onClick={() => {
+                      setActiveTab(t.key);
+                      setSearchParams(t.key === 'campaigns' ? {} : { tab: t.key });
+                    }}
                     className="btn btn-sm rounded-pill px-3 fw-semibold"
                     style={{
                       fontSize: 12.5,
@@ -538,6 +552,86 @@ export default function AnalyticsReporting() {
                           </div>
                         );
                       })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'ai' && (
+            <div className="p-4">
+              <div className="row g-3 mb-4">
+                <div className="col-sm-4">
+                  <div className="p-3 rounded-3 bg-light border">
+                    <div className="text-muted small">Total AI Credits Allotted</div>
+                    <div className="fw-bold fs-4 text-dark">{Number(report?.aiSummary?.totalCredits || 0).toLocaleString('en-IN')}</div>
+                  </div>
+                </div>
+                <div className="col-sm-4">
+                  <div className="p-3 rounded-3 bg-light border">
+                    <div className="text-muted small">Credits Used (All Time / Period)</div>
+                    <div className="fw-bold fs-4 text-warning">{Number(report?.aiSummary?.usedCredits || 0).toLocaleString('en-IN')} <span className="fs-6 text-muted">({Number(report?.aiSummary?.periodUsed || 0)} in period)</span></div>
+                  </div>
+                </div>
+                <div className="col-sm-4">
+                  <div className="p-3 rounded-3 bg-light border">
+                    <div className="text-muted small">Remaining AI Credits</div>
+                    <div className="fw-bold fs-4 text-success">{Number(report?.aiSummary?.remainingCredits || 0).toLocaleString('en-IN')}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="row g-4">
+                <div className="col-lg-5">
+                  <h6 className="fw-bold mb-3 text-dark">Usage by AI Feature</h6>
+                  {(report?.aiSummary?.byFeature || []).length === 0 ? (
+                    <div className="text-muted small">No AI credit deductions in this period.</div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2">
+                      {report.aiSummary.byFeature.map((f) => (
+                        <div key={f.feature_key} className="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
+                          <div>
+                            <div className="fw-semibold small text-dark">{f.feature_key}</div>
+                            <div className="text-muted" style={{ fontSize: 11.5 }}>{f.uses} runs</div>
+                          </div>
+                          <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">
+                            -{f.credits_spent} credits
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="col-lg-7">
+                  <h6 className="fw-bold mb-3 text-dark">Recent AI Credit Transactions</h6>
+                  {(report?.aiSummary?.recentTransactions || []).length === 0 ? (
+                    <div className="text-muted small">No AI credit transactions yet.</div>
+                  ) : (
+                    <div className="table-responsive">
+                      <table className="table table-sm align-middle mb-0">
+                        <thead className="table-light">
+                          <tr>
+                            <th>Feature / Note</th>
+                            <th className="text-end">Delta</th>
+                            <th className="text-end">Balance</th>
+                            <th className="text-end">Date</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.aiSummary.recentTransactions.map((tx) => (
+                            <tr key={tx.id}>
+                              <td className="small">{tx.note || tx.feature_key}</td>
+                              <td className={`text-end fw-semibold small ${Number(tx.credits_delta) >= 0 ? 'text-success' : 'text-danger'}`}>
+                                {Number(tx.credits_delta) >= 0 ? `+${tx.credits_delta}` : tx.credits_delta}
+                              </td>
+                              <td className="text-end small text-muted">{tx.balance_after}</td>
+                              <td className="text-end small text-muted">{tx.created_at ? new Date(tx.created_at).toLocaleDateString('en-IN') : '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
                 </div>
