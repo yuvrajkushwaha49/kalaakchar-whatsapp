@@ -704,24 +704,14 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
                   <button
                     type="button"
                     onClick={onClose}
-                    className="btn btn-primary px-4 py-2 fw-semibold shadow-xs"
+                    className="btn btn-success px-4 py-2 fw-semibold shadow-xs"
                   >
-                    Done & View Accounts
+                    Done &amp; View Accounts
                   </button>
                 </div>
               </div>
             )}
 
-          </div>
-
-          {/* Modal Footer */}
-          <div className="modal-footer bg-white border-top py-3 px-4 d-flex align-items-center justify-content-between">
-            <span className="text-muted small">
-              Strict Multi-Tenant Isolation • AES-256 Token Encryption
-            </span>
-            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onClose}>
-              Close
-            </button>
           </div>
 
         </div>
