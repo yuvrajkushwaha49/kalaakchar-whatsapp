@@ -321,7 +321,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
               </div>
 
               {/* Mini View when Collapsed */}
-              <div className="sidebar-pro-mini" title={`${planName} (${currentMsgs.toLocaleString()} / ${limitMsgs.toLocaleString()} Messages)`}>
+              <div className="sidebar-pro-mini" title={`${planName} (${currentMsgs.toLocaleString()} Messages Sent · Unlimited)`}>
                 {!isMarketer && !isAgent ? (
                   <NavLink to="/billing" className="sidebar-pro-mini-btn" onClick={handleLinkClick}>
                     <i className="bi bi-crown-fill sidebar-pro-crown"></i>
