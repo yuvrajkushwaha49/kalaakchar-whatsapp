@@ -230,7 +230,7 @@ export default function AnalyticsReporting() {
   };
 
   const kpis = getTabKpis();
-  const kpiColClass = kpis.length === 6 ? 'col-sm-6 col-lg-4 col-xl-2' : kpis.length === 5 ? 'col-sm-6 col-lg-4 col-xl' : 'col-sm-6 col-xl-3';
+  const kpiColClass = kpis.length === 6 ? 'col-sm-6 col-lg-4' : kpis.length === 5 ? 'col-sm-6 col-lg-4 col-xl' : 'col-sm-6 col-xl-3';
 
   return (
     <div style={{ background: '#F8FAFC', minHeight: '100vh' }}>
@@ -263,10 +263,10 @@ export default function AnalyticsReporting() {
             </div>
           </div>
 
-          <div className="d-flex flex-wrap align-items-center gap-2">
+          <div className="d-flex flex-wrap align-items-center gap-2 bg-white p-2 rounded-4 border shadow-sm">
             <select
-              className="form-select form-select-sm bg-white rounded-3 fw-semibold"
-              style={{ width: 150 }}
+              className="form-select form-select-sm border-0 bg-light rounded-3 fw-semibold"
+              style={{ width: 145 }}
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
             >
@@ -277,16 +277,17 @@ export default function AnalyticsReporting() {
 
             <input
               type="date"
-              className="form-control form-control-sm bg-white rounded-3"
-              style={{ width: 132 }}
+              className="form-control form-control-sm border-0 bg-light rounded-3"
+              style={{ width: 130 }}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               title="Start Date"
             />
+            <span className="text-muted small">to</span>
             <input
               type="date"
-              className="form-control form-control-sm bg-white rounded-3"
-              style={{ width: 132 }}
+              className="form-control form-control-sm border-0 bg-light rounded-3"
+              style={{ width: 130 }}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               title="End Date"
@@ -308,7 +309,7 @@ export default function AnalyticsReporting() {
               className="btn btn-sm border-0 rounded-3 px-3 py-2 fw-semibold text-white d-flex align-items-center gap-2"
               style={{
                 background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
-                boxShadow: '0 4px 14px rgba(0, 168, 68, 0.24)'
+                boxShadow: '0 4px 12px rgba(0, 168, 68, 0.22)'
               }}
             >
               <i className="bi bi-download"></i>
@@ -356,20 +357,20 @@ export default function AnalyticsReporting() {
           {kpis.map((stat, idx) => (
             <div key={idx} className={kpiColClass}>
               <div
-                className="bg-white rounded-4 p-3 h-100 d-flex flex-column justify-content-between"
-                style={{ border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}
+                className="bg-white rounded-4 p-3 px-4 h-100 d-flex align-items-center gap-3"
+                style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)' }}
               >
-                <div className="d-flex align-items-center justify-content-between mb-2">
-                  <span className="text-muted fw-medium" style={{ fontSize: 12 }}>{stat.label}</span>
-                  <div
-                    className="rounded-3 d-flex align-items-center justify-content-center"
-                    style={{ width: 34, height: 34, background: stat.iconBg, color: stat.iconColor }}
-                  >
-                    <i className={`bi ${stat.icon}`}></i>
-                  </div>
+                <div
+                  className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                  style={{ width: 46, height: 46, background: stat.iconBg, color: stat.iconColor }}
+                >
+                  <i className={`bi ${stat.icon} fs-5`}></i>
                 </div>
-                <div className="fw-bold fs-4 lh-sm mb-1" style={{ color: '#0F172A' }}>{stat.value}</div>
-                <div className="text-muted text-truncate" style={{ fontSize: 11 }}>{stat.sub}</div>
+                <div className="min-w-0">
+                  <div className="text-muted fw-medium" style={{ fontSize: 12.5 }}>{stat.label}</div>
+                  <div className="fw-bold fs-4 lh-sm my-1" style={{ color: '#0F172A' }}>{stat.value}</div>
+                  <div className="text-muted text-truncate" style={{ fontSize: 11.5 }}>{stat.sub}</div>
+                </div>
               </div>
             </div>
           ))}
@@ -380,13 +381,29 @@ export default function AnalyticsReporting() {
           <>
             <div className="row g-4 mb-4">
               <div className="col-12 col-lg-8">
-                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0' }}>
-                  <h6 className="fw-bold mb-0 text-dark">Message Delivery &amp; Engagement Trend</h6>
-                  <small className="text-muted d-block mb-3">Daily Sent, Delivered, Read &amp; Inbound Replies</small>
+                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
+                  <div className="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                      <h6 className="fw-bold mb-1 text-dark">Message Delivery &amp; Engagement Trend</h6>
+                      <small className="text-muted">Daily Sent, Delivered, Read &amp; Inbound Replies</small>
+                    </div>
+                    <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">
+                      {timeRange}
+                    </span>
+                  </div>
                   {loading ? (
-                    <div className="text-center py-5 text-muted">Loading chart...</div>
+                    <div className="text-center py-5 text-muted">
+                      <div className="spinner-border spinner-border-sm text-success me-2"></div>
+                      Loading chart...
+                    </div>
                   ) : trend.length === 0 ? (
-                    <div className="text-center py-5 text-muted small">No message activity recorded in this period.</div>
+                    <div className="text-center py-5">
+                      <div className="mx-auto mb-2 rounded-4 d-flex align-items-center justify-content-center" style={{ width: 52, height: 52, background: '#ECFDF5', color: '#00A844' }}>
+                        <i className="bi bi-graph-up fs-4"></i>
+                      </div>
+                      <div className="fw-semibold text-dark small mb-1">No message activity yet</div>
+                      <div className="text-muted" style={{ fontSize: 12 }}>Send a broadcast campaign or receive WhatsApp replies to see daily trends.</div>
+                    </div>
                   ) : (
                     <div style={{ width: '100%', height: 290 }}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -414,11 +431,17 @@ export default function AnalyticsReporting() {
               </div>
 
               <div className="col-12 col-lg-4">
-                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0' }}>
+                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
                   <h6 className="fw-bold mb-1 text-dark">Engagement Breakdown</h6>
                   <small className="text-muted d-block mb-3">Delivered vs Read vs Replies vs Failed</small>
                   {deliveryBreakdown.length === 0 ? (
-                    <div className="text-center py-5 text-muted small">No delivery data available.</div>
+                    <div className="text-center py-5">
+                      <div className="mx-auto mb-2 rounded-4 d-flex align-items-center justify-content-center" style={{ width: 52, height: 52, background: '#ECFDF5', color: '#00A844' }}>
+                        <i className="bi bi-pie-chart fs-4"></i>
+                      </div>
+                      <div className="fw-semibold text-dark small mb-1">No delivery data</div>
+                      <div className="text-muted" style={{ fontSize: 12 }}>Engagement split will appear once messages are sent.</div>
+                    </div>
                   ) : (
                     <div style={{ width: '100%', height: 270 }}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -439,46 +462,79 @@ export default function AnalyticsReporting() {
             </div>
 
             <div className="row g-4">
-              <div className="col-lg-6">
-                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0' }}>
+              <div className="col-lg-4">
+                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="fw-bold mb-0">Recent Campaigns</h6>
-                    <button type="button" className="btn btn-sm btn-link text-success p-0 text-decoration-none" onClick={() => setSearchParams({ tab: 'campaigns' })}>
+                    <h6 className="fw-bold mb-0"><i className="bi bi-megaphone text-success me-2"></i>Recent Campaigns</h6>
+                    <button type="button" className="btn btn-sm btn-link text-success p-0 text-decoration-none fw-semibold" onClick={() => setSearchParams({ tab: 'campaigns' })}>
                       View All →
                     </button>
                   </div>
                   {filteredCampaigns.length === 0 ? (
-                    <div className="text-muted small">No campaigns in this period.</div>
+                    <div className="text-muted small py-3">No campaigns in this period.</div>
                   ) : (
                     <div className="d-flex flex-column gap-2">
-                      {filteredCampaigns.slice(0, 5).map((c) => (
+                      {filteredCampaigns.slice(0, 4).map((c) => (
                         <div key={c.id} className="p-2 px-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
                           <span className="fw-semibold small text-dark text-truncate">{c.name}</span>
-                          <span className="badge bg-success-subtle text-success">{c.deliveryRate}% delivered</span>
+                          <span className="badge bg-success-subtle text-success">{c.deliveryRate}%</span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
               </div>
-              <div className="col-lg-6">
-                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0' }}>
+              <div className="col-lg-4">
+                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="fw-bold mb-0">Top Lead Sources</h6>
-                    <button type="button" className="btn btn-sm btn-link text-success p-0 text-decoration-none" onClick={() => setSearchParams({ tab: 'leads' })}>
+                    <h6 className="fw-bold mb-0"><i className="bi bi-funnel text-success me-2"></i>Top Lead Sources</h6>
+                    <button type="button" className="btn btn-sm btn-link text-success p-0 text-decoration-none fw-semibold" onClick={() => setSearchParams({ tab: 'leads' })}>
                       View Funnel →
                     </button>
                   </div>
                   {(leads.bySource || []).length === 0 ? (
-                    <div className="text-muted small">No leads in this period.</div>
+                    <div className="text-muted small py-3">No leads in this period.</div>
                   ) : (
                     <div className="d-flex flex-column gap-2">
-                      {leads.bySource.slice(0, 5).map((s) => (
+                      {leads.bySource.slice(0, 4).map((s) => (
                         <div key={s.label} className="p-2 px-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
                           <span className="fw-semibold small text-dark">{s.label}</span>
                           <span className="badge bg-dark rounded-pill">{s.count} leads</span>
                         </div>
                       ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="col-lg-4">
+                <div className="bg-white rounded-4 p-4 h-100" style={{ border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="fw-bold mb-0"><i className="bi bi-diagram-3 text-success me-2"></i>Automations &amp; Channels</h6>
+                    <button type="button" className="btn btn-sm btn-link text-success p-0 text-decoration-none fw-semibold" onClick={() => setSearchParams({ tab: 'automations' })}>
+                      Details →
+                    </button>
+                  </div>
+                  {automations.length === 0 && channels.length === 0 ? (
+                    <div className="text-muted small py-3">No automations or channels yet.</div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2">
+                      {automations.slice(0, 2).map((a) => (
+                        <div key={`a-${a.id}`} className="p-2 px-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
+                          <span className="fw-semibold small text-dark text-truncate">{a.name}</span>
+                          <span className="badge bg-success-subtle text-success">{a.total_conversations || 0} chats</span>
+                        </div>
+                      ))}
+                      {channels.slice(0, 2).map((ch) => {
+                        const isConn = ch.status === 'connected' || ch.connection_status === 'CONNECTED';
+                        return (
+                          <div key={`c-${ch.id}`} className="p-2 px-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
+                            <span className="fw-semibold small text-dark text-truncate">{ch.display_name || ch.phone_number}</span>
+                            <span className={`badge rounded-pill ${isConn ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}`}>
+                              {isConn ? 'Connected' : 'Disconnected'}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
