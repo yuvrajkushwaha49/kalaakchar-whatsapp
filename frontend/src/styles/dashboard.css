@@ -974,7 +974,7 @@ h6,
     font-size: 0.63rem;
     font-weight: 600;
     line-height: 1.1;
-    color: #cbd5e1;
+    color: #000000;
     text-align: center;
     white-space: nowrap;
     max-width: 76px;
@@ -984,7 +984,7 @@ h6,
   }
 
   .app-wrapper.sidebar-collapsed .sidebar-link.active .sidebar-link-mini-text {
-    color: #ffffff;
+    color: var(--brand-primary, #00A844);
     font-weight: 700;
   }
 
