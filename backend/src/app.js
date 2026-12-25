@@ -26,6 +26,7 @@ import logsRouter from './modules/logs/logs.routes.js';
 import notificationsRouter from './modules/notifications/notifications.routes.js';
 
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { auditLoggerMiddleware } from './middleware/auditLogger.js';
 import { isUsingFallback } from './database/db.js';
 
 dotenv.config();
@@ -109,6 +110,9 @@ app.use(express.json({
   }
 }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// Global A-to-Z User Activity Audit Logger (non-blocking)
+app.use(auditLoggerMiddleware);
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {

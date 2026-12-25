@@ -191,13 +191,21 @@ export default function AdminLogs() {
                   onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }}
                 >
                   <option value="ALL">All Categories</option>
-                  <option value="AUTH">Authentication & Users</option>
-                  <option value="CAMPAIGN">Campaigns & Dispatches</option>
+                  <option value="AUTH">Authentication &amp; Users</option>
+                  <option value="INBOX">WhatsApp Inbox Messages</option>
+                  <option value="CAMPAIGN">Campaigns &amp; Dispatches</option>
+                  <option value="AUTOMATION">Automations</option>
+                  <option value="AUTO_REPLY">Auto-Replies &amp; Bot</option>
+                  <option value="LEAD">Lead Manager</option>
+                  <option value="AI_AGENT">AI Agent Builder</option>
+                  <option value="AI">AI Copywriter &amp; Credits</option>
                   <option value="TEMPLATE">WhatsApp Templates</option>
-                  <option value="CONTACT">Contacts & Audience</option>
+                  <option value="CONTACT">Contacts &amp; Audience</option>
                   <option value="WHATSAPP">WhatsApp Numbers</option>
-                  <option value="BILLING">Billing & Subscriptions</option>
-                  <option value="SETTINGS">System Settings</option>
+                  <option value="TEAM">Team &amp; Roles</option>
+                  <option value="BILLING">Billing &amp; Subscriptions</option>
+                  <option value="ADMIN">Super Admin Actions</option>
+                  <option value="SYSTEM">System Settings</option>
                 </select>
               </div>
 

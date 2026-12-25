@@ -3,6 +3,13 @@ import * as authService from './auth.service.js';
 export async function register(req, res, next) {
   try {
     const result = await authService.register(req.body);
+    if (result?.user) {
+      res.locals.auditUserId = result.user.id;
+      res.locals.auditBusinessId = result.user.business_id;
+      res.locals.auditUserName = result.user.name;
+      res.locals.auditUserEmail = result.user.email;
+      res.locals.auditUserRole = result.user.role;
+    }
     res.status(201).json({
       success: true,
       message: 'Registration successful',
@@ -16,6 +23,13 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
   try {
     const result = await authService.login(req.body);
+    if (result?.user) {
+      res.locals.auditUserId = result.user.id;
+      res.locals.auditBusinessId = result.user.business_id;
+      res.locals.auditUserName = result.user.name;
+      res.locals.auditUserEmail = result.user.email;
+      res.locals.auditUserRole = result.user.role;
+    }
     res.json({
       success: true,
       message: 'Login successful',

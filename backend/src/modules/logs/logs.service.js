@@ -4,13 +4,20 @@ import { executeQuery, isUsingFallback, getMemoryStore } from '../../database/db
  * Audit Action Definitions & Categories
  */
 export const AUDIT_CATEGORIES = {
-  AUTH: ['USER_LOGIN', 'USER_LOGOUT', 'PASSWORD_RESET', 'SESSION_REFRESH'],
-  CAMPAIGNS: ['CAMPAIGN_CREATED', 'CAMPAIGN_LAUNCH', 'CAMPAIGN_PAUSED', 'CAMPAIGN_RESUMED', 'CAMPAIGN_DELETED'],
-  CONTACTS: ['CONTACT_CREATED', 'CONTACT_UPDATED', 'CONTACT_DELETED', 'CONTACT_IMPORT', 'GROUP_CREATED'],
-  TEMPLATES: ['TEMPLATE_CREATED', 'TEMPLATE_SYNC', 'TEMPLATE_DELETED'],
-  TEAM: ['MEMBER_INVITE', 'ROLE_UPDATE', 'MEMBER_REMOVE'],
-  BILLING: ['PLAN_UPGRADE', 'PLAN_DOWNGRADE', 'PAYMENT_METHOD_UPDATED'],
-  WHATSAPP: ['WHATSAPP_CONNECT', 'WHATSAPP_DISCONNECT', 'WABA_SYNC'],
+  AUTH: ['USER_LOGIN', 'USER_REGISTER', 'USER_LOGOUT', 'PASSWORD_RESET', 'PASSWORD_VERIFIED', 'SESSION_REFRESH'],
+  CAMPAIGN: ['CAMPAIGN_CREATED', 'CAMPAIGN_UPDATED', 'CAMPAIGN_LAUNCH', 'CAMPAIGN_PAUSED', 'CAMPAIGN_RESUMED', 'CAMPAIGN_DELETED'],
+  CONTACT: ['CONTACT_CREATED', 'CONTACT_UPDATED', 'CONTACT_DELETED', 'CONTACT_IMPORT', 'GROUP_CREATED'],
+  TEMPLATE: ['TEMPLATE_CREATED', 'TEMPLATE_UPDATED', 'TEMPLATE_SYNC', 'TEMPLATE_DELETED'],
+  INBOX: ['MESSAGE_SENT', 'INBOX_CREATED', 'INBOX_UPDATED'],
+  AUTOMATION: ['AUTOMATION_CREATED', 'AUTOMATION_UPDATED', 'AUTOMATION_PUBLISHED', 'AUTOMATION_PAUSED', 'AUTOMATION_DUPLICATED', 'AUTOMATION_DELETED'],
+  AUTO_REPLY: ['AUTO_REPLY_CREATED', 'AUTO_REPLY_UPDATED', 'AUTO_REPLY_DELETED'],
+  LEAD: ['LEAD_CREATED', 'LEAD_UPDATED', 'LEAD_DELETED'],
+  AI_AGENT: ['AI_AGENT_CREATED', 'AI_AGENT_UPDATED', 'AI_AGENT_PUBLISHED', 'AI_AGENT_CHAT', 'AI_AGENT_DELETED'],
+  AI: ['AI_COPY_GENERATED', 'AI_CHAT', 'AI_CREDITS_UPDATED'],
+  TEAM: ['MEMBER_INVITE', 'ROLE_UPDATE', 'MEMBER_REMOVE', 'TEAM_CREATED', 'TEAM_UPDATED', 'TEAM_DELETED'],
+  BILLING: ['PLAN_UPGRADE', 'PLAN_DOWNGRADE', 'PAYMENT_METHOD_UPDATED', 'BILLING_CREATED', 'BILLING_UPDATED'],
+  WHATSAPP: ['WHATSAPP_CONNECT', 'WHATSAPP_RECONNECT', 'WHATSAPP_VERIFY', 'WHATSAPP_DISCONNECT', 'WABA_SYNC', 'WHATSAPP_DELETED'],
+  ADMIN: ['ADMIN_CREATED', 'ADMIN_UPDATED', 'ADMIN_DELETED', 'AI_CREDITS_UPDATED'],
   SYSTEM: ['SETTINGS_UPDATE', 'API_KEY_ROTATED', 'SYSTEM_AUDIT']
 };
 
@@ -202,8 +209,8 @@ export async function listAuditLogs({
 
   if (search && search.trim()) {
     const q = `%${search.trim()}%`;
-    conditions.push('(a.action LIKE ? OR u.name LIKE ? OR u.email LIKE ? OR b.name LIKE ? OR a.ip_address LIKE ?)');
-    params.push(q, q, q, q, q);
+    conditions.push('(a.action LIKE ? OR a.entity_type LIKE ? OR u.name LIKE ? OR u.email LIKE ? OR b.name LIKE ? OR a.ip_address LIKE ? OR CAST(a.details AS CHAR) LIKE ?)');
+    params.push(q, q, q, q, q, q, q);
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -263,7 +270,9 @@ export async function listAuditLogs({
   const [statsRow] = await executeQuery(statsSql, statsParams);
 
   const stats = {
+    totalLogs: Number(statsRow?.total || 0),
     totalEvents: Number(statsRow?.total || 0),
+    successfulActions: Number(statsRow?.total || 0),
     authEvents: Number(statsRow?.auth_count || 0),
     campaignEvents: Number(statsRow?.campaign_count || 0),
     teamEvents: Number(statsRow?.team_count || 0)
