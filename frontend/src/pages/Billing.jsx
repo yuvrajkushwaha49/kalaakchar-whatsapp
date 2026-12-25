@@ -297,15 +297,9 @@ export default function Billing() {
             <div className="billing-metric-content">
               <div className="billing-metric-label">Monthly Messages Dispatched</div>
               <div className="billing-metric-val">
-                {messagesCurrent.toLocaleString()} / {messagesLimit.toLocaleString()}
+                {messagesCurrent.toLocaleString()}
               </div>
-              <div className="billing-progress-track">
-                <div
-                  className="billing-progress-fill fill-blue"
-                  style={{ width: `${Math.max(messagesPercent, messagesCurrent > 0 ? 1 : 0)}%` }}
-                ></div>
-              </div>
-              <div className="billing-metric-sub">Period: {currentPeriod}</div>
+              <div className="billing-metric-sub text-success fw-semibold">Unlimited Messages · Period: {currentPeriod}</div>
             </div>
           </div>
 

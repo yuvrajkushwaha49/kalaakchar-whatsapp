@@ -289,10 +289,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
             ? new Date(subscription.current_period_end).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
             : '30 Nov 2026';
 
-          const currentMsgs = usage?.metrics?.messages?.current ?? 4;
-          const limitMsgs = usage?.metrics?.messages?.limit ?? (subscription?.max_messages_per_month || 75000);
-          const percentage = usage?.metrics?.messages?.percentage ?? Math.min(100, Math.round((currentMsgs / limitMsgs) * 100));
-          const progressWidth = `${Math.max(percentage, currentMsgs > 0 ? 3 : 0)}%`;
+          const currentMsgs = usage?.metrics?.messages?.current ?? 0;
 
           return (
             <div className="sidebar-pro-card">
@@ -303,10 +300,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
                   <span>{planName}</span>
                 </div>
                 <div className="sidebar-pro-valid">Valid till: {currentEnd}</div>
-                <div className="sidebar-pro-progress-bg">
-                  <div className="sidebar-pro-progress-fill" style={{ width: progressWidth }}></div>
-                </div>
-                <div className="sidebar-pro-text">{currentMsgs.toLocaleString()} / {limitMsgs.toLocaleString()} Messages</div>
+                <div className="sidebar-pro-text">{currentMsgs.toLocaleString()} Messages Sent · Unlimited</div>
                 {aiCredits && (
                   <div className="sidebar-pro-text mt-1 d-flex justify-content-between align-items-center" style={{ fontSize: '11px', opacity: 0.92 }}>
                     <span><i className="bi bi-stars me-1 text-warning"></i>AI Credits</span>

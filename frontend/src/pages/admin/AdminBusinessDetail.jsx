@@ -584,8 +584,8 @@ export default function AdminBusinessDetail() {
           <div className="tenant-kpi-info">
             <span className="tenant-kpi-label">Monthly Messages</span>
             <span className="tenant-kpi-value">{sentMsgs.toLocaleString()}</span>
-            <span className="tenant-kpi-sub">
-              Limit: {maxMsgs.toLocaleString()} ({msgPercent}%)
+            <span className="tenant-kpi-sub text-success">
+              Unlimited Monthly Messages
             </span>
           </div>
         </div>
@@ -1135,15 +1135,9 @@ export default function AdminBusinessDetail() {
                 <div className="tenant-quota-item">
                   <div className="tenant-quota-header">
                     <span className="tenant-quota-name">Monthly Outbound Messages</span>
-                    <span className="tenant-quota-stat">{sentMsgs.toLocaleString()} / {maxMsgs.toLocaleString()}</span>
+                    <span className="tenant-quota-stat">{sentMsgs.toLocaleString()} Sent · Unlimited</span>
                   </div>
-                  <div className="tenant-quota-track">
-                    <div
-                      className={`tenant-quota-fill ${msgPercent > 80 ? 'tenant-fill-amber' : 'tenant-fill-purple'}`}
-                      style={{ width: `${msgPercent}%` }}
-                    />
-                  </div>
-                  <small className="text-muted">{maxMsgs - sentMsgs} messages available this billing cycle</small>
+                  <small className="text-muted">No monthly message cap enforced for this workspace</small>
                 </div>
 
                 {/* Quota 2: Audience Contacts */}
