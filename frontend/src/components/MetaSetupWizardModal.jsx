@@ -330,7 +330,7 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
           <div
             className="p-4 text-white position-relative"
             style={{
-              background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0284c7 100%)'
+              background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))'
             }}
           >
             <div className="d-flex align-items-center justify-content-between mb-2">
@@ -338,8 +338,8 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
                 <span className="badge bg-white text-dark fw-semibold px-2 py-1 rounded-pill">
                   Meta WhatsApp Cloud API v21.0
                 </span>
-                <span className="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 rounded-pill">
-                  AiSensy-Style 1-Click Connect
+                <span className="badge bg-white bg-opacity-25 text-white border border-white border-opacity-50 px-2 py-1 rounded-pill">
+                  1-Click Official Connect
                 </span>
               </div>
               <button
@@ -407,7 +407,7 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
                   </div>
                   <div className="col-12 col-md-4">
                     <div className="p-3 bg-white rounded-3 border h-100 shadow-xs">
-                      <div className="text-primary fs-4 mb-2">
+                      <div className="text-success fs-4 mb-2">
                         <i className="bi bi-send-fill"></i>
                       </div>
                       <h6 className="fw-bold mb-1">Campaigns & Templates</h6>
@@ -493,6 +493,7 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
                       )}
                     </button>
 
+                    {/* Commented out: Open Official Meta Onboarding Page (not rendered in DOM/Inspect)
                     <div className="d-flex align-items-center gap-2 w-100 my-1" style={{ maxWidth: '320px' }}>
                       <hr className="flex-grow-1 my-0 text-muted" />
                       <span className="text-muted small fw-semibold text-uppercase" style={{ fontSize: '0.75rem' }}>or use direct portal</span>
@@ -516,10 +517,11 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
                     <small className="text-muted">
                       Direct Meta-hosted link: No developer account needed. Recommended if popups are blocked or connecting external personal accounts.
                     </small>
+                    */}
                   </div>
                 </div>
 
-                {/* Collapsible Developer Sandbox / Direct Token Option */}
+                {/* Commented out: Developer Testing & Direct Token Entry (Optional) (not rendered in DOM/Inspect)
                 <div className="border rounded-3 bg-white p-3">
                   <div
                     className="d-flex align-items-center justify-content-between cursor-pointer"
@@ -579,13 +581,14 @@ export default function MetaSetupWizardModal({ isOpen, onClose, onSuccess }) {
                     </form>
                   )}
                 </div>
+                */}
               </div>
             )}
 
             {/* SCREEN 2: VERIFYING IN PROGRESS */}
             {screen === 'verifying' && (
               <div className="py-4 text-center">
-                <div className="spinner-border text-primary mb-3" style={{ width: '3.5rem', height: '3.5rem' }} role="status"></div>
+                <div className="spinner-border text-success mb-3" style={{ width: '3.5rem', height: '3.5rem' }} role="status"></div>
                 <h5 className="fw-bold mb-1">Verifying WhatsApp Business Account</h5>
                 <p className="text-muted small mb-4">Please complete the authorization in the Facebook popup window...</p>
 
