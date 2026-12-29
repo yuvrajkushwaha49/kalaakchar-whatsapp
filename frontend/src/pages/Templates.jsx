@@ -443,6 +443,20 @@ export default function Templates() {
       btnList = btnsComp?.buttons || [];
     }
 
+    const targetAccId = isForm
+      ? formAccountId
+      : (tplOrForm?.whatsapp_account_id || (selectedAccountId !== 'ALL' ? selectedAccountId : null));
+    const previewAccount =
+      accounts.find((a) => String(a.id) === String(targetAccId)) ||
+      accounts.find((a) => a.is_primary) ||
+      accounts[0] ||
+      null;
+    const previewBusinessName =
+      previewAccount?.verified_name ||
+      previewAccount?.display_name ||
+      tplOrForm?.account_display_name ||
+      'WhatsApp Business';
+
     return (
       <div className="wa-phone-mockup">
         <div className="wa-screen">
@@ -450,21 +464,21 @@ export default function Templates() {
             <div className="wa-screen-avatar">
               <i className="bi bi-whatsapp"></i>
             </div>
-            <div className="flex-grow-1 text-start">
+            <div className="flex-grow-1 text-start min-w-0">
               <div className="fw-bold small d-flex align-items-center gap-1 text-white">
-                <span>WhatsApp Business</span>
-                <i className="bi bi-patch-check-fill text-warning" style={{ fontSize: '0.85rem' }}></i>
+                <span className="text-truncate">{previewBusinessName}</span>
+                <i className="bi bi-patch-check-fill text-warning flex-shrink-0" style={{ fontSize: '0.85rem' }}></i>
               </div>
               <div style={{ fontSize: '0.68rem', color: '#bbf7d0' }}>
                 <span className="badge rounded-pill bg-success-subtle text-success py-0 px-1 me-1" style={{ fontSize: '0.6rem' }}>● Online</span>
-                Verified Official Channel
+                {previewAccount?.phone_number || 'Verified Official Channel'}
               </div>
             </div>
             <i className="bi bi-three-dots-vertical text-white opacity-75"></i>
           </div>
 
-          <div className="wa-screen-body">
-            <div className="wa-bubble-preview">
+          <div className="wa-screen-body text-start" style={{ textAlign: 'left' }}>
+            <div className="wa-bubble-preview text-start" style={{ textAlign: 'left' }}>
               {hType !== 'NONE' && (
                 <>
                   {['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hType) ? (
