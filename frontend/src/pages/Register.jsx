@@ -175,81 +175,84 @@ export default function Register() {
           </div>
         </div>
 
-        <div className="auth-field-pair">
-          <div className="auth-field">
-            <div className="auth-label-row">
-              <label htmlFor="reg-email">Email Id</label>
-              {emailVerified ? (
-                <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style={{ fontSize: '0.7rem' }}>
-                  <i className="bi bi-check-circle-fill me-1"></i>Verified
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSendEmailOtp}
-                  disabled={sendingOtp || !formData.email.trim()}
-                  className="btn btn-link p-0 text-success fw-semibold text-decoration-none"
-                  style={{ fontSize: '0.76rem' }}
-                >
-                  {sendingOtp ? 'Sending OTP...' : (otpSent ? 'Resend OTP' : 'Verify Email')}
-                </button>
-              )}
-            </div>
-            <div className="d-flex gap-2">
-              <input
-                id="reg-email"
-                type="email"
-                name="email"
-                className="auth-input"
-                value={formData.email}
-                onChange={handleChange}
-                autoComplete="email"
-                required
-              />
-              {!emailVerified && (
-                <button
-                  type="button"
-                  onClick={handleSendEmailOtp}
-                  disabled={sendingOtp || !formData.email.trim()}
-                  className="btn btn-outline-success btn-sm text-nowrap fw-semibold px-3"
-                  style={{ borderRadius: 10 }}
-                >
-                  {sendingOtp ? '...' : (otpSent ? 'Resend' : 'Verify')}
-                </button>
-              )}
-            </div>
+        <div className="auth-field">
+          <div className="auth-label-row">
+            <label htmlFor="reg-phone">Contact Number</label>
           </div>
-          <div className="auth-field">
-            <div className="auth-label-row">
-              <label htmlFor="reg-phone">Contact Number</label>
-            </div>
+          <input
+            id="reg-phone"
+            type="tel"
+            name="phone"
+            className="auth-input"
+            placeholder="+91 98765 43210"
+            value={formData.phone}
+            onChange={handleChange}
+            autoComplete="tel"
+            minLength={7}
+            required
+          />
+        </div>
+
+        <div className="auth-field">
+          <div className="auth-label-row">
+            <label htmlFor="reg-email">Email Id</label>
+            {emailVerified && (
+              <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style={{ fontSize: '0.72rem' }}>
+                <i className="bi bi-check-circle-fill me-1"></i>Email Verified
+              </span>
+            )}
+          </div>
+          <div className="d-flex align-items-stretch gap-2">
             <input
-              id="reg-phone"
-              type="tel"
-              name="phone"
-              className="auth-input"
-              placeholder="+91 98765 43210"
-              value={formData.phone}
+              id="reg-email"
+              type="email"
+              name="email"
+              className="auth-input flex-grow-1"
+              placeholder="you@company.com"
+              value={formData.email}
               onChange={handleChange}
-              autoComplete="tel"
-              minLength={7}
+              autoComplete="email"
               required
             />
+            {!emailVerified && (
+              <button
+                type="button"
+                onClick={handleSendEmailOtp}
+                disabled={sendingOtp || !formData.email.trim()}
+                className="btn fw-semibold text-white text-nowrap px-3 d-inline-flex align-items-center justify-content-center"
+                style={{
+                  borderRadius: 10,
+                  minWidth: 112,
+                  background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))',
+                  border: 'none',
+                  fontSize: '0.85rem'
+                }}
+              >
+                {sendingOtp ? (
+                  <span className="spinner-border spinner-border-sm" role="status"></span>
+                ) : (
+                  <span>{otpSent ? 'Resend OTP' : 'Send OTP'}</span>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
         {/* Inline Email OTP Verification Box */}
         {otpSent && !emailVerified && (
           <div className="p-3 rounded-3 mb-3 border" style={{ background: '#ECFDF5', borderColor: '#A7F3D0' }}>
-            <div className="small fw-semibold text-dark mb-2">
-              <i className="bi bi-envelope-check text-success me-1"></i>
-              Enter 6-digit OTP sent to <span className="text-success">{formData.email}</span>
+            <div className="small fw-semibold text-dark mb-2 d-flex align-items-center justify-content-between gap-2">
+              <span>
+                <i className="bi bi-envelope-check text-success me-1"></i>
+                Enter 6-digit OTP sent to <span className="text-success">{formData.email}</span>
+              </span>
             </div>
-            <div className="d-flex gap-2">
+            <div className="d-flex align-items-stretch gap-2">
               <input
                 type="text"
-                className="form-control form-control-sm font-monospace"
-                placeholder="Enter 6-digit OTP"
+                className="auth-input flex-grow-1 font-monospace"
+                style={{ letterSpacing: '0.18em', fontWeight: 600 }}
+                placeholder="6-digit OTP"
                 maxLength={10}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
@@ -258,7 +261,8 @@ export default function Register() {
                 type="button"
                 onClick={handleVerifyEmailOtp}
                 disabled={verifyingOtp || !otpCode.trim()}
-                className="btn btn-success btn-sm text-nowrap fw-semibold px-3"
+                className="btn btn-success fw-semibold text-nowrap px-4"
+                style={{ borderRadius: 10, minWidth: 112 }}
               >
                 {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
               </button>
