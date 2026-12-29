@@ -10,6 +10,10 @@ const profileUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }
 });
+const templateMediaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 16 * 1024 * 1024 }
+});
 
 router.use(authenticate, requireTenant);
 
@@ -48,6 +52,7 @@ router.post('/webhook/ping', whatsappController.testWebhookPing);
 
 // WhatsApp Templates Management
 router.get('/templates', whatsappController.listTemplates);
+router.post('/templates/upload-header-media', requireRole(['owner', 'admin', 'marketer']), templateMediaUpload.single('file'), whatsappController.uploadTemplateHeaderMedia);
 router.post('/templates', requireRole(['owner', 'admin', 'marketer']), whatsappController.createTemplate);
 router.post('/templates/sync', requireRole(['owner', 'admin', 'marketer']), whatsappController.syncTemplates);
 router.get('/templates/:id', requireRole(['owner', 'admin', 'marketer']), whatsappController.getTemplate);

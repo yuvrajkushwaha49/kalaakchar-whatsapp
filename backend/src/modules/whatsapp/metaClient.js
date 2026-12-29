@@ -1121,6 +1121,60 @@ export class MetaCloudApiClient {
       throw new Error(err.response?.data?.error?.message || err.message || 'Failed to upload profile picture to Meta');
     }
   }
+
+  /**
+   * Upload sample media file via Meta Resumable Upload API for Template Header example.header_handle
+   */
+  async uploadTemplateMediaHandle(fileBuffer, mimeType, appId = null) {
+    if (this.isMock || !this.wabaId) {
+      return { success: true, handle: `4::mock_handle_${Date.now()}`, mock: true };
+    }
+
+    const resolvedAppId = appId || process.env.META_APP_ID;
+    if (!resolvedAppId || resolvedAppId === 'your_meta_app_id') {
+      throw new Error('META_APP_ID is required to upload template sample media to Meta');
+    }
+
+    try {
+      const sessionRes = await axios.post(
+        `${META_BASE_URL}/${resolvedAppId}/uploads`,
+        null,
+        {
+          params: {
+            file_length: fileBuffer.length,
+            file_type: mimeType,
+            access_token: this.accessToken
+          }
+        }
+      );
+      const uploadSessionId = sessionRes.data?.id;
+      if (!uploadSessionId) {
+        throw new Error('Meta did not return an upload session ID');
+      }
+
+      const uploadRes = await axios.post(
+        `${META_BASE_URL}/${uploadSessionId}`,
+        fileBuffer,
+        {
+          headers: {
+            Authorization: `OAuth ${this.accessToken}`,
+            file_offset: '0',
+            'Content-Type': mimeType
+          },
+          maxBodyLength: Infinity
+        }
+      );
+      const handle = uploadRes.data?.h;
+      if (!handle) {
+        throw new Error('Meta did not return a template media handle');
+      }
+
+      return { success: true, handle };
+    } catch (err) {
+      logger.error('[MetaClient] uploadTemplateMediaHandle error:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.error?.message || err.message || 'Failed to upload sample media to Meta');
+    }
+  }
 }
 
 export default {

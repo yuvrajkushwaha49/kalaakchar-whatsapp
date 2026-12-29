@@ -1610,6 +1610,16 @@ export async function getTemplate(businessId, templateId) {
   };
 }
 
+export async function uploadTemplateHeaderMedia(businessId, accountId, fileBuffer, mimeType) {
+  const authAccount = await getAccountWithCredentials(businessId, accountId);
+  if (!authAccount) {
+    throw new Error('No connected WhatsApp Account found for this business. Please connect an account first.');
+  }
+  const client = new MetaCloudApiClient(authAccount.decryptedToken, authAccount.phone_number_id, authAccount.waba_id);
+  const appId = authAccount.meta_app_id || process.env.META_APP_ID || null;
+  return client.uploadTemplateMediaHandle(fileBuffer, mimeType, appId);
+}
+
 /**
  * Validate and submit a new message template to Meta Cloud API
  * POST /{WABA_ID}/message_templates
@@ -1659,18 +1669,24 @@ export async function createTemplate(businessId, userId, templateData) {
         format: 'TEXT',
         text: header.text.trim()
       };
-      if (header.example) {
+      if (/\{\{[a-zA-Z0-9_]+\}\}/.test(header.text)) {
+        headerObj.example = { header_text: [String(header.example || 'Sample')] };
+      } else if (header.example) {
         headerObj.example = { header_text: [String(header.example)] };
       }
       metaComponents.push(headerObj);
     } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerType)) {
+      const handleVal = header.example_handle || header.example_url;
+      if (!handleVal) {
+        const err = new Error(`Sample media file is required for ${headerType} header. Please upload a sample file before submitting to Meta.`);
+        err.statusCode = 400;
+        throw err;
+      }
       const headerObj = {
         type: 'HEADER',
-        format: headerType
+        format: headerType,
+        example: { header_handle: [handleVal] }
       };
-      if (header.example_handle || header.example_url) {
-        headerObj.example = { header_handle: [header.example_handle || header.example_url] };
-      }
       metaComponents.push(headerObj);
     }
   }

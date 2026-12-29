@@ -73,6 +73,9 @@ export default function Templates() {
   const [headerType, setHeaderType] = useState('NONE'); // NONE, TEXT, IMAGE, VIDEO, DOCUMENT
   const [headerText, setHeaderText] = useState('');
   const [headerExample, setHeaderExample] = useState('');
+  const [headerHandle, setHeaderHandle] = useState('');
+  const [headerMediaName, setHeaderMediaName] = useState('');
+  const [uploadingHeaderMedia, setUploadingHeaderMedia] = useState(false);
   const [bodyText, setBodyText] = useState('Hello {{1}}, welcome to our official WhatsApp channel!');
   const [variableExamples, setVariableExamples] = useState({ '1': 'Customer' });
   const [footerText, setFooterText] = useState('');
@@ -357,6 +360,10 @@ export default function Templates() {
       setFormError('Message body cannot be empty.');
       return;
     }
+    if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerType) && !headerHandle) {
+      setFormError(`Please upload a sample ${headerType.toLowerCase()} file for the Header (required by Meta).`);
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -368,7 +375,8 @@ export default function Templates() {
         header: headerType !== 'NONE' ? {
           type: headerType,
           text: headerText,
-          example: headerExample
+          example: headerExample,
+          example_handle: headerHandle || undefined
         } : null,
         body: {
           text: bodyText,
@@ -388,6 +396,11 @@ export default function Templates() {
         setFormName('');
         setBodyText('Hello {{1}}, welcome to our official WhatsApp channel!');
         setFooterText('');
+        setHeaderType('NONE');
+        setHeaderText('');
+        setHeaderExample('');
+        setHeaderHandle('');
+        setHeaderMediaName('');
         setButtons([]);
         setSelectedButtonSetId('');
         fetchTemplates();
@@ -1190,7 +1203,11 @@ export default function Templates() {
                           <select
                             className="form-select mb-2"
                             value={headerType}
-                            onChange={(e) => setHeaderType(e.target.value)}
+                            onChange={(e) => {
+                              setHeaderType(e.target.value);
+                              setHeaderHandle('');
+                              setHeaderMediaName('');
+                            }}
                           >
                             <option value="NONE">None (No Header)</option>
                             <option value="TEXT">Text Header</option>
@@ -1200,13 +1217,82 @@ export default function Templates() {
                           </select>
 
                           {headerType === 'TEXT' && (
-                            <input
-                              type="text"
-                              className="form-control"
-                              placeholder="Header text (e.g. Exclusive Diwali VIP Offer!)"
-                              value={headerText}
-                              onChange={(e) => setHeaderText(e.target.value)}
-                            />
+                            <>
+                              <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Header text (e.g. Exclusive Diwali VIP Offer!)"
+                                value={headerText}
+                                onChange={(e) => setHeaderText(e.target.value)}
+                              />
+                              {/\{\{[a-zA-Z0-9_]+\}\}/.test(headerText) && (
+                                <input
+                                  type="text"
+                                  className="form-control form-control-sm mt-2"
+                                  placeholder="Sample value for Header variable (required by Meta)"
+                                  value={headerExample}
+                                  onChange={(e) => setHeaderExample(e.target.value)}
+                                  required
+                                />
+                              )}
+                            </>
+                          )}
+
+                          {['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerType) && (
+                            <div className="p-2 rounded-3 border bg-light mt-2">
+                              <label className="form-label small fw-semibold mb-1">
+                                Upload Sample {headerType} <span className="text-danger">*</span>
+                              </label>
+                              <input
+                                type="file"
+                                className="form-control form-control-sm"
+                                accept={
+                                  headerType === 'IMAGE'
+                                    ? 'image/png,image/jpeg'
+                                    : headerType === 'VIDEO'
+                                    ? 'video/mp4'
+                                    : 'application/pdf'
+                                }
+                                disabled={uploadingHeaderMedia}
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  setFormError('');
+                                  setUploadingHeaderMedia(true);
+                                  try {
+                                    const fd = new FormData();
+                                    fd.append('file', file);
+                                    if (formAccountId) fd.append('accountId', String(formAccountId));
+                                    const res = await api.post('/whatsapp/templates/upload-header-media', fd, {
+                                      headers: { 'Content-Type': 'multipart/form-data' }
+                                    });
+                                    setHeaderHandle(res.data?.data?.handle || '');
+                                    setHeaderMediaName(file.name);
+                                  } catch (err) {
+                                    setHeaderHandle('');
+                                    setHeaderMediaName('');
+                                    setFormError(formatErrorString(err, 'Failed to upload sample header media to Meta.'));
+                                  } finally {
+                                    setUploadingHeaderMedia(false);
+                                  }
+                                }}
+                              />
+                              <div className="mt-1 small">
+                                {uploadingHeaderMedia && (
+                                  <span className="text-primary">
+                                    <span className="spinner-border spinner-border-sm me-1"></span>Uploading sample to Meta...
+                                  </span>
+                                )}
+                                {!uploadingHeaderMedia && headerHandle && (
+                                  <span className="text-success fw-semibold">
+                                    <i className="bi bi-check-circle-fill me-1"></i>Uploaded ({headerMediaName})
+                                  </span>
+                                )}
+                                {!uploadingHeaderMedia && !headerHandle && (
+                                  <span className="text-muted">Meta requires a sample media file for {headerType} template review.</span>
+                                )}
+                              </div>
+                            </div>
                           )}
                         </div>
 

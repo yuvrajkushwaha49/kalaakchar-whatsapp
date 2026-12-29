@@ -128,6 +128,24 @@ export async function createTemplate(req, res, next) {
   }
 }
 
+export async function uploadTemplateHeaderMedia(req, res, next) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No media file uploaded' });
+    }
+    const accountId = req.body?.accountId || req.query?.accountId || null;
+    const result = await whatsappService.uploadTemplateHeaderMedia(
+      req.businessId,
+      accountId,
+      req.file.buffer,
+      req.file.mimetype
+    );
+    res.json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function syncTemplates(req, res, next) {
   try {
     const accountId = req.params.accountId || req.query.accountId;
