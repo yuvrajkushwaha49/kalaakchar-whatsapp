@@ -8,6 +8,7 @@ export default function Register() {
     businessName: '',
     name: '',
     email: '',
+    phone: '',
     password: '',
     timezone: 'Asia/Kolkata'
   });
@@ -91,20 +92,39 @@ export default function Register() {
           </div>
         </div>
 
-        <div className="auth-field">
-          <div className="auth-label-row">
-            <label htmlFor="reg-email">Email Id</label>
+        <div className="auth-field-pair">
+          <div className="auth-field">
+            <div className="auth-label-row">
+              <label htmlFor="reg-email">Email Id</label>
+            </div>
+            <input
+              id="reg-email"
+              type="email"
+              name="email"
+              className="auth-input"
+              value={formData.email}
+              onChange={handleChange}
+              autoComplete="email"
+              required
+            />
           </div>
-          <input
-            id="reg-email"
-            type="email"
-            name="email"
-            className="auth-input"
-            value={formData.email}
-            onChange={handleChange}
-            autoComplete="email"
-            required
-          />
+          <div className="auth-field">
+            <div className="auth-label-row">
+              <label htmlFor="reg-phone">Contact Number</label>
+            </div>
+            <input
+              id="reg-phone"
+              type="tel"
+              name="phone"
+              className="auth-input"
+              placeholder="+91 98765 43210"
+              value={formData.phone}
+              onChange={handleChange}
+              autoComplete="tel"
+              minLength={7}
+              required
+            />
+          </div>
         </div>
 
         <div className="auth-field-pair">

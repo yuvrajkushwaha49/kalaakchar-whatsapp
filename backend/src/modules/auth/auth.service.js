@@ -5,7 +5,7 @@ import { signAccessToken, signRefreshToken } from '../../utils/jwt.js';
 import { assertPasswordAllowed } from '../../utils/passwordPolicy.js';
 import { sendPasswordResetOtpEmail } from '../../services/emailService.js';
 
-export async function register({ businessName, name, email, password, timezone = 'UTC' }) {
+export async function register({ businessName, name, email, phone = null, password, timezone = 'UTC' }) {
   assertPasswordAllowed({ password, name, email });
 
   // Check if email already exists
@@ -27,7 +27,7 @@ export async function register({ businessName, name, email, password, timezone =
     store.businesses.push(business);
 
     const userId = store.users.length + 1;
-    const user = { id: userId, business_id: businessId, name, email, password_hash: passwordHash, role: 'owner', is_email_verified: 1, status: 'active', created_at: new Date() };
+    const user = { id: userId, business_id: businessId, name, email, phone: phone ? String(phone).trim() : null, password_hash: passwordHash, role: 'owner', is_email_verified: 1, status: 'active', created_at: new Date() };
     store.users.push(user);
 
     // Free tier subscription
@@ -36,7 +36,7 @@ export async function register({ businessName, name, email, password, timezone =
     const token = signAccessToken({ userId: user.id, businessId: user.business_id, role: user.role });
     const refreshToken = signRefreshToken({ userId: user.id });
 
-    return { user: { id: user.id, name: user.name, email: user.email, role: user.role }, business, token, refreshToken };
+    return { user: { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role }, business, token, refreshToken };
   }
 
   // Real MySQL execution
@@ -46,9 +46,10 @@ export async function register({ businessName, name, email, password, timezone =
   );
   const businessId = businessResult.insertId;
 
+  const cleanPhone = phone ? String(phone).trim() : null;
   const userResult = await executeQuery(
-    'INSERT INTO users (business_id, name, email, password_hash, role, is_email_verified, status) VALUES (?, ?, ?, ?, "owner", TRUE, "active")',
-    [businessId, name, email, passwordHash]
+    'INSERT INTO users (business_id, name, email, phone, password_hash, role, is_email_verified, status) VALUES (?, ?, ?, ?, ?, "owner", TRUE, "active")',
+    [businessId, name, email, cleanPhone, passwordHash]
   );
   const userId = userResult.insertId;
 
@@ -69,7 +70,7 @@ export async function register({ businessName, name, email, password, timezone =
   const refreshToken = signRefreshToken({ userId });
 
   return {
-    user: { id: userId, name, email, role: 'owner' },
+    user: { id: userId, name, email, phone: cleanPhone, role: 'owner' },
     business: { id: businessId, name: businessName, slug, timezone },
     token,
     refreshToken

@@ -5,6 +5,7 @@ export const registerSchema = {
     businessName: z.string().min(2, 'Business name must be at least 2 characters'),
     name: z.string().min(2, 'Name must be at least 2 characters'),
     email: z.string().email('Valid email address required'),
+    phone: z.string().trim().min(7, 'Valid contact number is required').max(25, 'Contact number is too long'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
     timezone: z.string().optional().default('UTC')
   })
