@@ -77,6 +77,8 @@ export default function Templates() {
   const [variableExamples, setVariableExamples] = useState({ '1': 'Customer' });
   const [footerText, setFooterText] = useState('');
   const [buttons, setButtons] = useState([]);
+  const [interactiveButtonSets, setInteractiveButtonSets] = useState([]);
+  const [selectedButtonSetId, setSelectedButtonSetId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -84,7 +86,19 @@ export default function Templates() {
 
   useEffect(() => {
     fetchAccounts();
+    fetchInteractiveButtonSets();
   }, []);
+
+  const fetchInteractiveButtonSets = async () => {
+    try {
+      const res = await api.get('/interactive-buttons');
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        setInteractiveButtonSets(res.data.data);
+      }
+    } catch {
+      // Non-critical if interactive buttons fail to load
+    }
+  };
 
   useEffect(() => {
     fetchTemplates();
@@ -375,6 +389,7 @@ export default function Templates() {
         setBodyText('Hello {{1}}, welcome to our official WhatsApp channel!');
         setFooterText('');
         setButtons([]);
+        setSelectedButtonSetId('');
         fetchTemplates();
       }
     } catch (err) {
@@ -1290,6 +1305,50 @@ export default function Templates() {
                                 + Phone Number
                               </button>
                             </div>
+                          </div>
+
+                          {/* Saved Interactive Button Sets Picker */}
+                          <div className="p-2 mb-3 rounded-3 border bg-light">
+                            <label className="form-label mb-1 fw-semibold text-muted" style={{ fontSize: 11.5 }}>
+                              <i className="bi bi-ui-radios-grid me-1 text-success"></i>
+                              Select from Saved Interactive Buttons
+                            </label>
+                            <select
+                              className="form-select form-select-sm"
+                              value={selectedButtonSetId}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSelectedButtonSetId(val);
+                                if (!val) return;
+                                const set = interactiveButtonSets.find(s => String(s.id) === String(val));
+                                if (!set || !Array.isArray(set.buttons)) return;
+                                const mapped = set.buttons.slice(0, 3).map(b => {
+                                  if (set.set_type === 'CTA Link' || b.url) {
+                                    return {
+                                      type: 'URL',
+                                      text: String(b.label || 'Visit').slice(0, 25),
+                                      url: b.url || 'https://example.com'
+                                    };
+                                  }
+                                  return {
+                                    type: 'QUICK_REPLY',
+                                    text: String(b.label || 'Reply').slice(0, 25)
+                                  };
+                                });
+                                setButtons(mapped);
+                              }}
+                            >
+                              <option value="">
+                                {interactiveButtonSets.length > 0
+                                  ? '-- Choose Saved Interactive Button Set --'
+                                  : '-- No Saved Interactive Button Sets Yet --'}
+                              </option>
+                              {interactiveButtonSets.map(set => (
+                                <option key={set.id} value={set.id}>
+                                  {set.name} ({set.set_type} • {(set.buttons || []).length} buttons)
+                                </option>
+                              ))}
+                            </select>
                           </div>
 
                           {buttons.map((btn, idx) => (
