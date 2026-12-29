@@ -3,6 +3,8 @@ import * as authController from './auth.controller.js';
 import { validate } from '../../middleware/validate.js';
 import { 
   registerSchema, 
+  sendRegisterOtpSchema,
+  verifyRegisterOtpSchema,
   loginSchema, 
   forgotPasswordSchema, 
   verifyOtpSchema, 
@@ -12,6 +14,8 @@ import { authenticate } from '../../middleware/auth.js';
 
 const router = Router();
 
+router.post('/send-register-otp', validate(sendRegisterOtpSchema), authController.sendRegisterOtp);
+router.post('/verify-register-otp', validate(verifyRegisterOtpSchema), authController.verifyRegisterOtp);
 router.post('/register', validate(registerSchema), authController.register);
 router.post('/login', validate(loginSchema), authController.login);
 router.post('/logout', authenticate, authController.logout);

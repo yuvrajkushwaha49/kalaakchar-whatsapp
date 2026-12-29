@@ -6,8 +6,23 @@ export const registerSchema = {
     name: z.string().min(2, 'Name must be at least 2 characters'),
     email: z.string().email('Valid email address required'),
     phone: z.string().trim().min(7, 'Valid contact number is required').max(25, 'Contact number is too long'),
+    emailVerificationToken: z.string().min(10, 'Please verify your email address before creating an account'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
     timezone: z.string().optional().default('UTC')
+  })
+};
+
+export const sendRegisterOtpSchema = {
+  body: z.object({
+    email: z.string().email('Valid email address required'),
+    name: z.string().optional()
+  })
+};
+
+export const verifyRegisterOtpSchema = {
+  body: z.object({
+    email: z.string().email('Valid email address required'),
+    otp: z.string().min(4, 'OTP must be at least 4 digits').max(10, 'Invalid OTP format')
   })
 };
 
@@ -41,6 +56,8 @@ export const resetPasswordWithOtpSchema = {
 
 export default {
   registerSchema,
+  sendRegisterOtpSchema,
+  verifyRegisterOtpSchema,
   loginSchema,
   forgotPasswordSchema,
   verifyOtpSchema,

@@ -1,5 +1,31 @@
 import * as authService from './auth.service.js';
 
+export async function sendRegisterOtp(req, res, next) {
+  try {
+    const result = await authService.requestRegisterEmailOtp(req.body);
+    res.json({
+      success: true,
+      message: 'Verification OTP sent to your email address.',
+      data: result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyRegisterOtp(req, res, next) {
+  try {
+    const result = await authService.verifyRegisterEmailOtp(req.body);
+    res.json({
+      success: true,
+      message: 'Email verified successfully.',
+      data: result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function register(req, res, next) {
   try {
     const result = await authService.register(req.body);

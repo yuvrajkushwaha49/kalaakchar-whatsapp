@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import api from '../services/api';
 import { AuthTabs, PasswordField, getPasswordError } from '../components/AuthParts';
 
 export default function Register() {
@@ -16,17 +17,99 @@ export default function Register() {
   const [passwordError, setPasswordError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Email OTP Verification states
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
+  const [emailStatusMsg, setEmailStatusMsg] = useState({ type: '', text: '' });
+
   const { register } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
     setPasswordError('');
+    if (name === 'email') {
+      setEmailVerified(false);
+      setEmailVerificationToken('');
+      setOtpSent(false);
+      setOtpCode('');
+      setEmailStatusMsg({ type: '', text: '' });
+    }
+  };
+
+  const handleSendEmailOtp = async () => {
+    if (!formData.email.trim()) {
+      setEmailStatusMsg({ type: 'danger', text: 'Please enter your email address first.' });
+      return;
+    }
+    setSendingOtp(true);
+    setEmailStatusMsg({ type: '', text: '' });
+    setError('');
+    try {
+      const res = await api.post('/auth/send-register-otp', {
+        email: formData.email.trim(),
+        name: formData.name.trim()
+      });
+      if (res.data?.success) {
+        setOtpSent(true);
+        const devHint = res.data?.data?.devOtp ? ` (Dev OTP: ${res.data.data.devOtp})` : '';
+        setEmailStatusMsg({
+          type: 'info',
+          text: `6-digit OTP sent to ${formData.email.trim()}.${devHint}`
+        });
+      }
+    } catch (err) {
+      setEmailStatusMsg({
+        type: 'danger',
+        text: err.response?.data?.error?.message || err.response?.data?.message || 'Failed to send verification OTP.'
+      });
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleVerifyEmailOtp = async () => {
+    if (!otpCode.trim()) {
+      setEmailStatusMsg({ type: 'danger', text: 'Please enter the OTP sent to your email.' });
+      return;
+    }
+    setVerifyingOtp(true);
+    setEmailStatusMsg({ type: '', text: '' });
+    try {
+      const res = await api.post('/auth/verify-register-otp', {
+        email: formData.email.trim(),
+        otp: otpCode.trim()
+      });
+      if (res.data?.success && res.data?.data?.verificationToken) {
+        setEmailVerified(true);
+        setEmailVerificationToken(res.data.data.verificationToken);
+        setOtpSent(false);
+        setEmailStatusMsg({ type: 'success', text: 'Email verified successfully!' });
+      }
+    } catch (err) {
+      setEmailStatusMsg({
+        type: 'danger',
+        text: err.response?.data?.error?.message || err.response?.data?.message || 'Invalid or expired OTP.'
+      });
+    } finally {
+      setVerifyingOtp(false);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!emailVerified || !emailVerificationToken) {
+      setError('Please verify your email address before creating an account.');
+      return;
+    }
 
     const problem = getPasswordError(formData)
       || (formData.password !== confirmPassword ? 'Passwords do not match.' : '');
@@ -36,7 +119,7 @@ export default function Register() {
     setLoading(true);
 
     try {
-      await register(formData);
+      await register({ ...formData, emailVerificationToken });
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.error?.message || 'Registration failed.');
@@ -96,17 +179,45 @@ export default function Register() {
           <div className="auth-field">
             <div className="auth-label-row">
               <label htmlFor="reg-email">Email Id</label>
+              {emailVerified ? (
+                <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style={{ fontSize: '0.7rem' }}>
+                  <i className="bi bi-check-circle-fill me-1"></i>Verified
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSendEmailOtp}
+                  disabled={sendingOtp || !formData.email.trim()}
+                  className="btn btn-link p-0 text-success fw-semibold text-decoration-none"
+                  style={{ fontSize: '0.76rem' }}
+                >
+                  {sendingOtp ? 'Sending OTP...' : (otpSent ? 'Resend OTP' : 'Verify Email')}
+                </button>
+              )}
             </div>
-            <input
-              id="reg-email"
-              type="email"
-              name="email"
-              className="auth-input"
-              value={formData.email}
-              onChange={handleChange}
-              autoComplete="email"
-              required
-            />
+            <div className="d-flex gap-2">
+              <input
+                id="reg-email"
+                type="email"
+                name="email"
+                className="auth-input"
+                value={formData.email}
+                onChange={handleChange}
+                autoComplete="email"
+                required
+              />
+              {!emailVerified && (
+                <button
+                  type="button"
+                  onClick={handleSendEmailOtp}
+                  disabled={sendingOtp || !formData.email.trim()}
+                  className="btn btn-outline-success btn-sm text-nowrap fw-semibold px-3"
+                  style={{ borderRadius: 10 }}
+                >
+                  {sendingOtp ? '...' : (otpSent ? 'Resend' : 'Verify')}
+                </button>
+              )}
+            </div>
           </div>
           <div className="auth-field">
             <div className="auth-label-row">
@@ -126,6 +237,43 @@ export default function Register() {
             />
           </div>
         </div>
+
+        {/* Inline Email OTP Verification Box */}
+        {otpSent && !emailVerified && (
+          <div className="p-3 rounded-3 mb-3 border" style={{ background: '#ECFDF5', borderColor: '#A7F3D0' }}>
+            <div className="small fw-semibold text-dark mb-2">
+              <i className="bi bi-envelope-check text-success me-1"></i>
+              Enter 6-digit OTP sent to <span className="text-success">{formData.email}</span>
+            </div>
+            <div className="d-flex gap-2">
+              <input
+                type="text"
+                className="form-control form-control-sm font-monospace"
+                placeholder="Enter 6-digit OTP"
+                maxLength={10}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={handleVerifyEmailOtp}
+                disabled={verifyingOtp || !otpCode.trim()}
+                className="btn btn-success btn-sm text-nowrap fw-semibold px-3"
+              >
+                {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {emailStatusMsg.text && (
+          <div className={`small mb-3 fw-semibold ${
+            emailStatusMsg.type === 'success' ? 'text-success' :
+            emailStatusMsg.type === 'danger' ? 'text-danger' : 'text-primary'
+          }`}>
+            {emailStatusMsg.text}
+          </div>
+        )}
 
         <div className="auth-field-pair">
           <PasswordField
@@ -174,9 +322,20 @@ export default function Register() {
           </select>
         </div>
 
-        <button type="submit" disabled={loading} className="auth-submit">
+        <button
+          type="submit"
+          disabled={loading || !emailVerified}
+          className="auth-submit"
+          style={!emailVerified ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
+        >
           {loading ? <span className="spinner-border spinner-border-sm" role="status" aria-label="Creating account"></span> : 'Create Account'}
         </button>
+        {!emailVerified && (
+          <p className="text-center text-muted small mt-2 mb-0">
+            <i className="bi bi-shield-lock me-1 text-success"></i>
+            Verify your Email Id above to enable Create Account.
+          </p>
+        )}
       </form>
     </div>
   );

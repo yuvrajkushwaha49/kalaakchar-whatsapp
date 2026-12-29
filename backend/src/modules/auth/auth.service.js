@@ -5,8 +5,169 @@ import { signAccessToken, signRefreshToken } from '../../utils/jwt.js';
 import { assertPasswordAllowed } from '../../utils/passwordPolicy.js';
 import { sendPasswordResetOtpEmail } from '../../services/emailService.js';
 
-export async function register({ businessName, name, email, phone = null, password, timezone = 'UTC' }) {
+let emailVerificationTableReady = false;
+
+async function ensureEmailVerificationsTable() {
+  if (emailVerificationTableReady || isUsingFallback()) return;
+  await executeQuery(`
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      email VARCHAR(255) NOT NULL,
+      otp VARCHAR(12) NOT NULL,
+      verification_token VARCHAR(120) NULL,
+      attempts INT NOT NULL DEFAULT 0,
+      is_verified TINYINT(1) NOT NULL DEFAULT 0,
+      expires_at DATETIME NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_email_verif (email, expires_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+  emailVerificationTableReady = true;
+}
+
+export async function requestRegisterEmailOtp({ email, name = '' }) {
+  const cleanEmail = email.trim().toLowerCase();
+  await ensureEmailVerificationsTable();
+
+  const existing = await executeQuery('SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
+  if (existing && existing.length > 0) {
+    const error = new Error('A user with this email address already exists');
+    error.statusCode = 409;
+    error.code = 'EMAIL_ALREADY_EXISTS';
+    throw error;
+  }
+
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const expiresInMinutes = 15;
+  const expiresAt = new Date(Date.now() + expiresInMinutes * 60 * 1000);
+
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    if (!store.email_verifications) store.email_verifications = [];
+    store.email_verifications.push({
+      id: store.email_verifications.length + 1,
+      email: cleanEmail,
+      otp,
+      verification_token: null,
+      attempts: 0,
+      is_verified: 0,
+      expires_at: expiresAt,
+      created_at: new Date()
+    });
+  } else {
+    await executeQuery(
+      'INSERT INTO email_verifications (email, otp, attempts, is_verified, expires_at) VALUES (?, ?, 0, 0, ?)',
+      [cleanEmail, otp, expiresAt]
+    );
+  }
+
+  const emailRes = await sendPasswordResetOtpEmail({
+    to: cleanEmail,
+    name: name?.trim() || 'User',
+    otp,
+    expiresInMinutes
+  });
+
+  return {
+    email: cleanEmail,
+    expiresInMinutes,
+    ...(emailRes.simulated && process.env.NODE_ENV !== 'production' ? { devOtp: otp } : {})
+  };
+}
+
+export async function verifyRegisterEmailOtp({ email, otp }) {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanOtp = String(otp).trim();
+  await ensureEmailVerificationsTable();
+
+  let record = null;
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    if (!store.email_verifications) store.email_verifications = [];
+    const active = store.email_verifications
+      .filter(r => r.email.toLowerCase() === cleanEmail && !r.is_verified && new Date(r.expires_at) > new Date())
+      .sort((a, b) => b.id - a.id);
+    record = active[0] || null;
+  } else {
+    const rows = await executeQuery(
+      'SELECT * FROM email_verifications WHERE LOWER(email) = ? AND is_verified = 0 AND expires_at > NOW() ORDER BY id DESC LIMIT 1',
+      [cleanEmail]
+    );
+    record = rows[0] || null;
+  }
+
+  if (!record) {
+    const error = new Error('Verification OTP has expired or is invalid. Please request a new code.');
+    error.statusCode = 400;
+    error.code = 'OTP_EXPIRED';
+    throw error;
+  }
+
+  if (record.attempts >= 5) {
+    const error = new Error('Too many invalid attempts. Please request a new OTP.');
+    error.statusCode = 429;
+    error.code = 'TOO_MANY_ATTEMPTS';
+    throw error;
+  }
+
+  if (record.otp !== cleanOtp) {
+    if (isUsingFallback()) {
+      record.attempts = (record.attempts || 0) + 1;
+    } else {
+      await executeQuery('UPDATE email_verifications SET attempts = attempts + 1 WHERE id = ?', [record.id]);
+    }
+    const remaining = Math.max(0, 5 - ((record.attempts || 0) + 1));
+    const error = new Error(`Invalid OTP. ${remaining > 0 ? remaining + ' attempts remaining.' : 'Please request a new code.'}`);
+    error.statusCode = 400;
+    error.code = 'INVALID_OTP';
+    throw error;
+  }
+
+  const verificationToken = crypto.randomUUID();
+  if (isUsingFallback()) {
+    record.is_verified = 1;
+    record.verification_token = verificationToken;
+  } else {
+    await executeQuery(
+      'UPDATE email_verifications SET is_verified = 1, verification_token = ? WHERE id = ?',
+      [verificationToken, record.id]
+    );
+  }
+
+  return {
+    verified: true,
+    email: cleanEmail,
+    verificationToken
+  };
+}
+
+export async function register({ businessName, name, email, phone = null, emailVerificationToken, password, timezone = 'UTC' }) {
   assertPasswordAllowed({ password, name, email });
+  await ensureEmailVerificationsTable();
+
+  const cleanEmail = email.trim().toLowerCase();
+
+  // Enforce verified email token
+  let verifRecord = null;
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    verifRecord = (store.email_verifications || []).find(
+      r => r.email.toLowerCase() === cleanEmail && r.verification_token === emailVerificationToken && r.is_verified && new Date(r.expires_at) > new Date()
+    );
+  } else {
+    const vRows = await executeQuery(
+      'SELECT * FROM email_verifications WHERE LOWER(email) = ? AND verification_token = ? AND is_verified = 1 AND expires_at > NOW() ORDER BY id DESC LIMIT 1',
+      [cleanEmail, emailVerificationToken || '']
+    );
+    verifRecord = vRows[0] || null;
+  }
+
+  if (!verifRecord) {
+    const error = new Error('Please verify your email address with OTP before creating an account.');
+    error.statusCode = 400;
+    error.code = 'EMAIL_NOT_VERIFIED';
+    throw error;
+  }
 
   // Check if email already exists
   const existing = await executeQuery('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
@@ -68,6 +229,10 @@ export async function register({ businessName, name, email, phone = null, passwo
 
   const token = signAccessToken({ userId, businessId, role: 'owner' });
   const refreshToken = signRefreshToken({ userId });
+
+  try {
+    await executeQuery('UPDATE email_verifications SET expires_at = NOW(), verification_token = NULL WHERE id = ?', [verifRecord.id]);
+  } catch (_) {}
 
   return {
     user: { id: userId, name, email, phone: cleanPhone, role: 'owner' },
@@ -386,6 +551,8 @@ export async function resetPasswordWithToken({ email, resetToken, newPassword })
 
 export default {
   register,
+  requestRegisterEmailOtp,
+  verifyRegisterEmailOtp,
   login,
   getCurrentUser,
   verifyUserPassword,
