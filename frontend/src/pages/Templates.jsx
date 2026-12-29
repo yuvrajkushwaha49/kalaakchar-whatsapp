@@ -360,10 +360,6 @@ export default function Templates() {
       setFormError('Message body cannot be empty.');
       return;
     }
-    if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerType) && !headerHandle) {
-      setFormError(`Please upload a sample ${headerType.toLowerCase()} file for the Header (required by Meta).`);
-      return;
-    }
 
     try {
       setSubmitting(true);
@@ -1236,63 +1232,6 @@ export default function Templates() {
                                 />
                               )}
                             </>
-                          )}
-
-                          {['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerType) && (
-                            <div className="p-2 rounded-3 border bg-light mt-2">
-                              <label className="form-label small fw-semibold mb-1">
-                                Upload Sample {headerType} <span className="text-danger">*</span>
-                              </label>
-                              <input
-                                type="file"
-                                className="form-control form-control-sm"
-                                accept={
-                                  headerType === 'IMAGE'
-                                    ? 'image/png,image/jpeg'
-                                    : headerType === 'VIDEO'
-                                    ? 'video/mp4'
-                                    : 'application/pdf'
-                                }
-                                disabled={uploadingHeaderMedia}
-                                onChange={async (e) => {
-                                  const file = e.target.files?.[0];
-                                  if (!file) return;
-                                  setFormError('');
-                                  setUploadingHeaderMedia(true);
-                                  try {
-                                    const fd = new FormData();
-                                    fd.append('file', file);
-                                    if (formAccountId) fd.append('accountId', String(formAccountId));
-                                    const res = await api.post('/whatsapp/templates/upload-header-media', fd, {
-                                      headers: { 'Content-Type': 'multipart/form-data' }
-                                    });
-                                    setHeaderHandle(res.data?.data?.handle || '');
-                                    setHeaderMediaName(file.name);
-                                  } catch (err) {
-                                    setHeaderHandle('');
-                                    setHeaderMediaName('');
-                                    setFormError(formatErrorString(err, 'Failed to upload sample header media to Meta.'));
-                                  } finally {
-                                    setUploadingHeaderMedia(false);
-                                  }
-                                }}
-                              />
-                              <div className="mt-1 small">
-                                {uploadingHeaderMedia && (
-                                  <span className="text-primary">
-                                    <span className="spinner-border spinner-border-sm me-1"></span>Uploading sample to Meta...
-                                  </span>
-                                )}
-                                {!uploadingHeaderMedia && headerHandle && (
-                                  <span className="text-success fw-semibold">
-                                    <i className="bi bi-check-circle-fill me-1"></i>Uploaded ({headerMediaName})
-                                  </span>
-                                )}
-                                {!uploadingHeaderMedia && !headerHandle && (
-                                  <span className="text-muted">Meta requires a sample media file for {headerType} template review.</span>
-                                )}
-                              </div>
-                            </div>
                           )}
                         </div>
 

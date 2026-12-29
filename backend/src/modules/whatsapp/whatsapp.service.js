@@ -1,3 +1,4 @@
+import zlib from 'zlib';
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 import { MetaCloudApiClient } from './metaClient.js';
 import { encryptToken, decryptToken } from '../../utils/crypto.js';
@@ -1610,6 +1611,62 @@ export async function getTemplate(businessId, templateId) {
   };
 }
 
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) {
+      c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, 'ascii');
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crc]);
+}
+
+function buildSampleMediaForMeta(headerType) {
+  if (headerType === 'IMAGE') {
+    const width = 100;
+    const height = 100;
+    const raw = Buffer.alloc((width * 3 + 1) * height, 0);
+    for (let y = 0; y < height; y++) {
+      const rowStart = y * (width * 3 + 1);
+      raw[rowStart] = 0;
+      for (let x = 0; x < width; x++) {
+        const px = rowStart + 1 + x * 3;
+        raw[px] = 0;
+        raw[px + 1] = 168;
+        raw[px + 2] = 68;
+      }
+    }
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(width, 0);
+    ihdr.writeUInt32BE(height, 4);
+    ihdr[8] = 8;
+    ihdr[9] = 2;
+    const idat = zlib.deflateSync(raw);
+    const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    return {
+      mimeType: 'image/png',
+      buffer: Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0))])
+    };
+  }
+  if (headerType === 'DOCUMENT') {
+    const pdf = '%PDF-1.4\n1 0 obj<<>>endobj\n2 0 obj<< /Type /Catalog /Pages 3 0 R >>endobj\n3 0 obj<< /Type /Pages /Kids [4 0 R] /Count 1 >>endobj\n4 0 obj<< /Type /Page /Parent 3 0 R /MediaBox [0 0 200 200] >>endobj\nxref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000027 00000 n \n0000000074 00000 n \n0000000131 00000 n \ntrailer<< /Size 5 /Root 2 0 R >>\nstartxref\n200\n%%EOF\n';
+    return { mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'utf8') };
+  }
+  // Minimal valid MP4 container
+  const mp4Base64 = 'AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAu1tZGF0AAACrgYF//+q3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE0OCByMjc5NSA2YThhOWI2IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlyaWdodCAyMDAzLTIwMTcgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0xIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgxMTMgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTEgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MiBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj0xIG9wZW5fZ29wPTAgd2VpZ2h0cD0yIGtleWludD0yNTAga2V5aW50X21pbj0yNSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTQwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluPTEwIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAADZYiE//+8AA==';
+  return { mimeType: 'video/mp4', buffer: Buffer.from(mp4Base64, 'base64') };
+}
+
 export async function uploadTemplateHeaderMedia(businessId, accountId, fileBuffer, mimeType) {
   const authAccount = await getAccountWithCredentials(businessId, accountId);
   if (!authAccount) {
@@ -1656,6 +1713,7 @@ export async function createTemplate(businessId, userId, templateData) {
 
   // 3. Assemble Meta-compliant Components
   const metaComponents = [];
+  let pendingMediaHeaderType = null;
 
   // Header component
   if (header && header.type && header.type !== 'NONE') {
@@ -1677,16 +1735,15 @@ export async function createTemplate(businessId, userId, templateData) {
       metaComponents.push(headerObj);
     } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerType)) {
       const handleVal = header.example_handle || header.example_url;
-      if (!handleVal) {
-        const err = new Error(`Sample media file is required for ${headerType} header. Please upload a sample file before submitting to Meta.`);
-        err.statusCode = 400;
-        throw err;
-      }
       const headerObj = {
         type: 'HEADER',
-        format: headerType,
-        example: { header_handle: [handleVal] }
+        format: headerType
       };
+      if (handleVal) {
+        headerObj.example = { header_handle: [handleVal] };
+      } else {
+        pendingMediaHeaderType = headerType;
+      }
       metaComponents.push(headerObj);
     }
   }
@@ -1794,6 +1851,16 @@ export async function createTemplate(businessId, userId, templateData) {
   }
 
   const client = new MetaCloudApiClient(authAccount.decryptedToken, authAccount.phone_number_id, authAccount.waba_id);
+
+  if (pendingMediaHeaderType) {
+    const sample = buildSampleMediaForMeta(pendingMediaHeaderType);
+    const appId = authAccount.meta_app_id || process.env.META_APP_ID || null;
+    const uploaded = await client.uploadTemplateMediaHandle(sample.buffer, sample.mimeType, appId);
+    const headerComp = metaComponents.find((c) => c.type === 'HEADER' && c.format === pendingMediaHeaderType);
+    if (headerComp && uploaded?.handle) {
+      headerComp.example = { header_handle: [uploaded.handle] };
+    }
+  }
 
   logger.info(`[WhatsApp] Submitting template "${cleanName}" to Meta for Business #${businessId}`);
 
