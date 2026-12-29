@@ -190,6 +190,11 @@ export async function listButtonSets(businessId) {
   }));
 }
 
+export async function getButtonSetById(businessId, setId) {
+  const sets = await listButtonSets(businessId);
+  return sets.find((s) => Number(s.id) === Number(setId)) || null;
+}
+
 export async function createButtonSet(businessId, payload) {
   await ensureInteractiveButtonsTables();
   const numBiz = Number(businessId);
