@@ -11384,6 +11384,7 @@ h6,
   background: #ffffff;
   font-size: 0.88rem;
   line-height: 1.5;
+  overflow-x: hidden;
 }
 
 .ai-avatar-tiny {
@@ -11401,7 +11402,7 @@ h6,
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #2563eb;
+  background: #00A844;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -11410,13 +11411,15 @@ h6,
 
 .ai-bubble {
   max-width: 82%;
+  min-width: 0;
   padding: 10px 14px;
   border-radius: 14px;
-  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ai-bubble-user {
-  background: #2563eb;
+  background: #00A844;
   border-bottom-right-radius: 3px;
 }
 
@@ -11442,6 +11445,8 @@ h6,
   border-radius: 4px;
   font-size: 0.82rem;
   color: #d97706;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ai-code-block {
