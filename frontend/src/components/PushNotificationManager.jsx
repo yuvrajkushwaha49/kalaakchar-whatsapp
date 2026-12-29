@@ -36,6 +36,8 @@ function playNotificationChime() {
 export default function PushNotificationManager() {
   const navigate = useNavigate();
   const swRegRef = useRef(null);
+  const webPushSubscribedRef = useRef(false);
+  const seenPushTagsRef = useRef(new Set());
 
   const [permission, setPermission] = useState(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
@@ -43,7 +45,6 @@ export default function PushNotificationManager() {
   const [promptDismissed, setPromptDismissed] = useState(() =>
     typeof window !== 'undefined' ? localStorage.getItem('maitri_push_prompt_dismissed') === '1' : true
   );
-  const [toasts, setToasts] = useState([]);
 
   const subscribeToWebPush = async (reg) => {
     try {
@@ -61,8 +62,10 @@ export default function PushNotificationManager() {
       }
       if (sub) {
         await api.post('/notifications/push-subscribe', { subscription: sub.toJSON() });
+        webPushSubscribedRef.current = true;
       }
     } catch (err) {
+      webPushSubscribedRef.current = false;
       console.warn('[WebPush] Subscribe notice:', err?.message);
     }
   };
@@ -124,20 +127,19 @@ export default function PushNotificationManager() {
     } catch (_) {}
   };
 
-  const addToast = ({ title, body, link, icon = 'bi-bell-fill', accent = '#0066FF' }) => {
-    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [{ id, title, body, link, icon, accent }, ...prev].slice(0, 4));
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 5500);
-  };
-
   const showPush = async ({ title, body, link = '/inbox', tag }) => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
 
     const iconUrl = `${window.location.origin}/app-icon-192.png`;
     const uniqueTag = tag || `maitri_${Date.now()}`;
+
+    if (seenPushTagsRef.current.has(uniqueTag)) return;
+    seenPushTagsRef.current.add(uniqueTag);
+    if (seenPushTagsRef.current.size > 200) {
+      const first = seenPushTagsRef.current.values().next().value;
+      seenPushTagsRef.current.delete(first);
+    }
 
     // Only use ServiceWorker showNotification if SW is already active (never await .ready which can hang forever)
     try {
@@ -176,40 +178,28 @@ export default function PushNotificationManager() {
   // Allow 1-click "Test Desktop Push" from the Header Bell dropdown
   useEffect(() => {
     const onTest = async () => {
-      if (typeof window === 'undefined' || !('Notification' in window)) {
-        addToast({ title: 'Not Supported', body: 'This browser does not support Desktop Notifications.', accent: '#EF4444' });
-        return;
-      }
+      if (typeof window === 'undefined' || !('Notification' in window)) return;
       let perm = Notification.permission;
       if (perm === 'default') {
         perm = await Notification.requestPermission();
         setPermission(perm);
         setPromptDismissed(true);
       }
-      if (perm === 'denied') {
-        addToast({
-          title: 'Notifications Blocked in Chrome',
-          body: 'Click the lock/settings icon left of the URL bar → Notifications → Allow.',
-          accent: '#EF4444'
-        });
-        return;
-      }
+      if (perm === 'denied') return;
       if (perm === 'granted') {
         playNotificationChime();
         const reg = swRegRef.current || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready.catch(() => null) : null);
         if (reg) await subscribeToWebPush(reg);
-        await api.post('/notifications/push-test').catch(() => {});
-        await showPush({
-          title: 'Pragati AI — New Message',
-          body: 'Desktop Push Notifications are active!',
-          link: '/inbox',
-          tag: `maitri_test_${Date.now()}`
-        });
-        addToast({
-          title: 'Desktop Push Triggered',
-          body: 'Web Push & Chrome notification sent!',
-          accent: '#10B981'
-        });
+        const testRes = await api.post('/notifications/push-test').catch(() => null);
+        const sentCount = Number(testRes?.data?.data?.sent ?? 0);
+        if (sentCount === 0) {
+          await showPush({
+            title: 'Pragati AI — New Message',
+            body: 'Desktop Push Notifications are active!',
+            link: '/inbox',
+            tag: `maitri_test_${Date.now()}`
+          });
+        }
       }
     };
     window.addEventListener('maitri:test_desktop_push', onTest);
@@ -248,19 +238,15 @@ export default function PushNotificationManager() {
         (msg.message_type && msg.message_type !== 'text' ? `[${msg.message_type}]` : 'Sent a new message');
 
       playNotificationChime();
-      addToast({
-        title: senderName,
-        body: bodyText,
-        link: '/inbox',
-        icon: 'bi-whatsapp',
-        accent: '#10B981'
-      });
-      showPush({
-        title: `Pragati AI • ${senderName}`,
-        body: bodyText,
-        link: '/inbox',
-        tag: `wa_msg_${conv.id || 'c'}_${msg.id || Date.now()}`
-      });
+      // If Web Push is subscribed, the Service Worker already shows the single Chrome notification
+      if (!webPushSubscribedRef.current) {
+        showPush({
+          title: `Pragati AI • ${senderName}`,
+          body: bodyText,
+          link: '/inbox',
+          tag: `wa_msg_${conv.id || 'c'}_${msg.id || Date.now()}`
+        });
+      }
     };
 
     const handleNewNotification = (payload = {}) => {
@@ -268,19 +254,14 @@ export default function PushNotificationManager() {
       if (!notif?.title && !notif?.message) return;
 
       playNotificationChime();
-      addToast({
-        title: notif.title || 'New Notification',
-        body: notif.message || '',
-        link: notif.link || '/dashboard',
-        icon: 'bi-bell-fill',
-        accent: '#0066FF'
-      });
-      showPush({
-        title: notif.title || 'Pragati AI Notification',
-        body: notif.message || '',
-        link: notif.link || '/dashboard',
-        tag: `notif_${notif.id || Date.now()}`
-      });
+      if (!webPushSubscribedRef.current) {
+        showPush({
+          title: notif.title || 'Pragati AI Notification',
+          body: notif.message || '',
+          link: notif.link || '/dashboard',
+          tag: `notif_${notif.id || Date.now()}`
+        });
+      }
       window.dispatchEvent(new CustomEvent('notifications:updated'));
     };
 
@@ -306,17 +287,6 @@ export default function PushNotificationManager() {
         ]);
         const unreadMsgs = Number(statsRes?.data?.data?.unreadMessages ?? 0);
         if (lastUnreadRef.current !== null && unreadMsgs > lastUnreadRef.current) {
-          playNotificationChime();
-          addToast({
-            title: 'New WhatsApp Message',
-            body: `You have ${unreadMsgs} unread message(s) in Inbox.`,
-            link: '/inbox'
-          });
-          showPush({
-            title: 'Pragati AI — New WhatsApp Message',
-            body: `You have ${unreadMsgs} unread message(s) in Inbox.`,
-            link: '/inbox'
-          });
           window.dispatchEvent(new CustomEvent('inbox:unread_count_changed'));
         }
         lastUnreadRef.current = unreadMsgs;
@@ -324,17 +294,6 @@ export default function PushNotificationManager() {
         const latestNotif = notifRes?.data?.data?.notifications?.[0];
         if (latestNotif?.id) {
           if (lastNotifIdRef.current !== null && Number(latestNotif.id) > Number(lastNotifIdRef.current) && !latestNotif.is_read) {
-            playNotificationChime();
-            addToast({
-              title: latestNotif.title || 'New Notification',
-              body: latestNotif.message || '',
-              link: latestNotif.link || '/dashboard'
-            });
-            showPush({
-              title: latestNotif.title || 'Pragati AI Notification',
-              body: latestNotif.message || '',
-              link: latestNotif.link || '/dashboard'
-            });
             window.dispatchEvent(new CustomEvent('notifications:updated'));
           }
           lastNotifIdRef.current = latestNotif.id;
@@ -349,84 +308,6 @@ export default function PushNotificationManager() {
 
   return (
     <>
-      {/* In-App Floating Push Toasts (Windows/Chrome Dark Toast Style) */}
-      {toasts.length > 0 && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: 22,
-            right: 22,
-            zIndex: 10050,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            width: 365,
-            maxWidth: 'calc(100vw - 28px)'
-          }}
-        >
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              onClick={() => {
-                setToasts((prev) => prev.filter((x) => x.id !== t.id));
-                if (t.link) navigate(t.link);
-              }}
-              style={{
-                cursor: 'pointer',
-                background: '#1E242E',
-                color: '#FFFFFF',
-                borderRadius: 6,
-                padding: '14px 16px',
-                boxShadow: '0 14px 36px rgba(0, 0, 0, 0.45)',
-                border: '1px solid rgba(255, 255, 255, 0.08)'
-              }}
-            >
-              <div className="d-flex align-items-start gap-3 mb-3">
-                <img
-                  src="/app-icon-192.png"
-                  alt="Pragati AI"
-                  style={{
-                    width: 48,
-                    height: 48,
-                    objectFit: 'contain',
-                    borderRadius: 6,
-                    background: '#FFFFFF',
-                    padding: 4,
-                    flexShrink: 0
-                  }}
-                />
-                <div className="min-w-0 flex-grow-1">
-                  <div className="fw-bold text-white text-truncate" style={{ fontSize: 14.5, lineHeight: 1.3 }}>
-                    {t.title}
-                  </div>
-                  <div className="text-truncate" style={{ fontSize: 13.5, color: '#D1D5DB', marginTop: 2 }}>
-                    {t.body}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: '#9CA3AF', marginTop: 4 }}>
-                    Pragati AI &bull; {typeof window !== 'undefined' ? window.location.hostname : 'app.maitriai.kalaakchar.in'}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn w-100 border-0 fw-semibold text-white"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.16)',
-                  borderRadius: 4,
-                  padding: '6px 12px',
-                  fontSize: 13
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setToasts((prev) => prev.filter((x) => x.id !== t.id));
-                }}
-              >
-                Close
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
 
       {/* One-Click Browser Push Permission Pill */}
       {permission === 'default' && !promptDismissed && (
