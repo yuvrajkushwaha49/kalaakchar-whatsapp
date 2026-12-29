@@ -33,6 +33,7 @@ export default function InteractiveButtons() {
   const [form, setForm] = useState({
     name: '',
     set_type: 'Quick Reply',
+    delivery_type: 'Buttons',
     header_text: '',
     body_text: '',
     footer_text: '',
@@ -71,10 +72,14 @@ export default function InteractiveButtons() {
     setForm({
       name: '',
       set_type: 'Quick Reply',
+      delivery_type: 'Buttons',
       header_text: '',
       body_text: '',
       footer_text: '',
-      buttons: [EMPTY_BUTTON(), EMPTY_BUTTON()]
+      buttons: [
+        { ...EMPTY_BUTTON(), label: '👍 Interested' },
+        { ...EMPTY_BUTTON(), label: '👎 Not Interested' }
+      ]
     });
     setShowModal(true);
   }
@@ -84,6 +89,7 @@ export default function InteractiveButtons() {
     setForm({
       name: item.name || '',
       set_type: item.set_type || 'Quick Reply',
+      delivery_type: item.delivery_type || 'Buttons',
       header_text: item.header_text || '',
       body_text: item.body_text || '',
       footer_text: item.footer_text || '',
@@ -365,267 +371,341 @@ export default function InteractiveButtons() {
       {/* CREATE / EDIT BUTTON SET MODAL */}
       {showModal && (
         <div className="modal d-block" style={{ background: 'rgba(15, 23, 42, 0.55)', overflowY: 'auto' }}>
-          <div className="modal-dialog modal-lg modal-dialog-centered">
-            <div className="modal-content border-0 shadow-lg rounded-4">
-              <div className="modal-header border-bottom px-4 py-3">
-                <h5 className="modal-title fw-bold">
-                  {editingSet ? `Edit Button Set: ${editingSet.name}` : 'Create Interactive Button Set'}
+          <div className="modal-dialog modal-xl modal-dialog-centered" style={{ maxWidth: 960 }}>
+            <div className="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+              <div className="modal-header border-0 px-4 pt-4 pb-2">
+                <h5 className="modal-title fw-bold text-dark">
+                  {editingSet ? 'Edit button set' : 'New button set'}
                 </h5>
                 <button type="button" className="btn-close" onClick={() => setShowModal(false)}></button>
               </div>
               <form onSubmit={handleSave}>
-                <div className="modal-body p-4">
-                  <div className="row g-3 mb-3">
-                    <div className="col-md-7">
-                      <label className="form-label small fw-semibold">Set Name *</label>
-                      <input
-                        className="form-control"
-                        placeholder="e.g. feedback_btn or product_menu_btn"
-                        value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div className="col-md-5">
-                      <label className="form-label small fw-semibold">Button Type *</label>
-                      <select
-                        className="form-select"
-                        value={form.set_type}
-                        onChange={(e) => {
-                          const nextType = e.target.value;
-                          const limit = nextType === 'CTA Link' ? 2 : 3;
-                          setForm({
-                            ...form,
-                            set_type: nextType,
-                            buttons: form.buttons.slice(0, limit)
-                          });
-                        }}
-                      >
-                        <option value="Quick Reply">Quick Reply (Max 3 Buttons)</option>
-                        <option value="Feedback">Feedback (Max 3 Buttons)</option>
-                        <option value="CTA Link">CTA Link (Separate Set, Tracked URL)</option>
-                      </select>
-                    </div>
-                  </div>
+                <div className="modal-body px-4 py-3" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+                  <div className="row g-4 align-items-start">
+                    {/* LEFT COLUMN: Form Controls */}
+                    <div className="col-12 col-lg-7">
+                      <div className="mb-3">
+                        <label className="form-label small fw-semibold text-dark mb-1">Name *</label>
+                        <input
+                          className="form-control rounded-3"
+                          placeholder="Property interest"
+                          value={form.name}
+                          onChange={(e) => setForm({ ...form, name: e.target.value })}
+                          required
+                        />
+                        <div className="form-text" style={{ fontSize: 11.5 }}>
+                          Internal only — customers never see this.
+                        </div>
+                      </div>
 
-                  <div className="row g-2 mb-3">
-                    <div className="col-md-6">
-                      <label className="form-label small fw-semibold">Header Text (Optional, max 60)</label>
-                      <input
-                        className="form-control form-control-sm"
-                        maxLength={60}
-                        placeholder="Optional header"
-                        value={form.header_text}
-                        onChange={(e) => setForm({ ...form, header_text: e.target.value })}
-                      />
-                    </div>
-                    <div className="col-md-6">
-                      <label className="form-label small fw-semibold">Footer Text (Optional, max 60)</label>
-                      <input
-                        className="form-control form-control-sm"
-                        maxLength={60}
-                        placeholder="Optional footer"
-                        value={form.footer_text}
-                        onChange={(e) => setForm({ ...form, footer_text: e.target.value })}
-                      />
-                    </div>
-                  </div>
+                      <div className="mb-3">
+                        <label className="form-label small fw-semibold text-dark mb-1">Component type</label>
+                        <select
+                          className="form-select rounded-3"
+                          value={form.set_type}
+                          onChange={(e) => {
+                            const nextType = e.target.value;
+                            const limit = nextType === 'CTA Link' ? 2 : 3;
+                            setForm({
+                              ...form,
+                              set_type: nextType,
+                              delivery_type: nextType === 'CTA Link' ? 'CTA' : form.delivery_type,
+                              buttons: form.buttons.slice(0, limit)
+                            });
+                          }}
+                        >
+                          <option value="Quick Reply">Quick Reply</option>
+                          <option value="Feedback">Feedback</option>
+                          <option value="CTA Link">CTA Link</option>
+                        </select>
+                        <div className="form-text" style={{ fontSize: 11.5 }}>
+                          {form.set_type === 'CTA Link'
+                            ? 'Trackable link buttons (separate from reply buttons).'
+                            : 'Options that capture intent and can update the contact.'}
+                        </div>
+                      </div>
 
-                  <div className="mb-3">
-                    <label className="form-label small fw-semibold">Message Body *</label>
-                    <textarea
-                      className="form-control"
-                      rows={3}
-                      placeholder="Message shown above the interactive buttons..."
-                      value={form.body_text}
-                      onChange={(e) => setForm({ ...form, body_text: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <label className="form-label small fw-bold mb-0">
-                      Buttons ({form.buttons.length} / {maxBtns} max • {maxLabelChars} chars max per label)
-                    </label>
-                    {form.buttons.length < maxBtns && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-success rounded-pill px-3"
-                        onClick={() => setForm({ ...form, buttons: [...form.buttons, EMPTY_BUTTON()] })}
-                      >
-                        <i className="bi bi-plus-lg me-1"></i> Add Button
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="d-flex flex-column gap-2">
-                    {form.buttons.map((btn, idx) => (
-                      <div key={idx} className="p-3 rounded-3 border bg-light">
-                        <div className="row g-2 align-items-center mb-2">
-                          <div className="col-md-5">
-                            <label className="form-label small mb-1 text-muted">
-                              Button #{idx + 1} Label ({(btn.label || '').length}/{maxLabelChars})
-                            </label>
-                            <input
-                              className="form-control form-control-sm"
-                              maxLength={maxLabelChars}
-                              placeholder="e.g. Yes, Interested"
-                              value={btn.label}
-                              onChange={(e) => {
-                                const next = [...form.buttons];
-                                next[idx] = { ...next[idx], label: e.target.value };
-                                setForm({ ...form, buttons: next });
-                              }}
-                              required
-                            />
+                      {form.set_type !== 'CTA Link' && (
+                        <div className="mb-3">
+                          <label className="form-label small fw-semibold text-dark mb-1 d-block">Delivery</label>
+                          <div className="btn-group mb-2" role="group">
+                            {['Buttons', 'Keyword list'].map((mode) => {
+                              const active = form.delivery_type === mode;
+                              return (
+                                <button
+                                  key={mode}
+                                  type="button"
+                                  onClick={() => setForm({ ...form, delivery_type: mode })}
+                                  className="btn btn-sm fw-semibold px-3 py-2"
+                                  style={{
+                                    background: active ? '#22C55E' : '#FFFFFF',
+                                    color: active ? '#FFFFFF' : '#334155',
+                                    border: active ? '1px solid #22C55E' : '1px solid #CBD5E1'
+                                  }}
+                                >
+                                  {mode}
+                                </button>
+                              );
+                            })}
                           </div>
+                          <div className="text-muted" style={{ fontSize: 11.5, lineHeight: 1.45 }}>
+                            Tappable buttons. WhatsApp allows 3 at most, and only inside the 24-hour window unless carried by an approved template.
+                          </div>
+                          <div className="text-muted mt-1" style={{ fontSize: 11.5, lineHeight: 1.45 }}>
+                            <i className="bi bi-info-circle me-1"></i>
+                            WhatsApp leaves buttons tappable even after they are used. Only a recipient&apos;s <strong>first answer per message</strong> counts — later taps still show in the inbox but change nothing.
+                          </div>
+                        </div>
+                      )}
 
-                          {form.set_type === 'CTA Link' ? (
-                            <div className="col-md-6">
-                              <label className="form-label small mb-1 text-muted">Target URL *</label>
-                              <input
-                                className="form-control form-control-sm"
-                                type="url"
-                                placeholder="https://example.com/offer"
-                                value={btn.url}
+                      <div className="mb-3">
+                        <label className="form-label small fw-semibold text-dark mb-1">Message text</label>
+                        <textarea
+                          className="form-control rounded-3"
+                          rows={3}
+                          placeholder="Are you interested in this property?"
+                          value={form.body_text}
+                          onChange={(e) => setForm({ ...form, body_text: e.target.value })}
+                          required
+                        />
+                      </div>
+
+                      <div className="d-flex justify-content-between align-items-center mb-2 mt-3">
+                        <label className="form-label small fw-bold text-dark mb-0">Buttons</label>
+                        {form.buttons.length < maxBtns && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-success rounded-3 px-3 fw-semibold"
+                            onClick={() => setForm({ ...form, buttons: [...form.buttons, EMPTY_BUTTON()] })}
+                          >
+                            + Add button
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="d-flex flex-column gap-2">
+                        {form.buttons.map((btn, idx) => (
+                          <div key={idx} className="p-3 rounded-3 border bg-white">
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                              <span className="small fw-semibold text-secondary">Button {idx + 1}</span>
+                              <div className="d-flex align-items-center gap-2">
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-link p-0 text-success"
+                                  disabled={idx === 0}
+                                  title="Move Up"
+                                  onClick={() => {
+                                    const next = [...form.buttons];
+                                    [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                    setForm({ ...form, buttons: next });
+                                  }}
+                                >
+                                  <i className="bi bi-arrow-up"></i>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-link p-0 text-success"
+                                  disabled={idx === form.buttons.length - 1}
+                                  title="Move Down"
+                                  onClick={() => {
+                                    const next = [...form.buttons];
+                                    [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                                    setForm({ ...form, buttons: next });
+                                  }}
+                                >
+                                  <i className="bi bi-arrow-down"></i>
+                                </button>
+                                {form.buttons.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-link p-0 text-danger"
+                                    title="Remove"
+                                    onClick={() => setForm({ ...form, buttons: form.buttons.filter((_, i) => i !== idx) })}
+                                  >
+                                    <i className="bi bi-trash"></i>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="row g-2 mb-2">
+                              <div className="col-md-6">
+                                <label className="form-label mb-1 text-muted" style={{ fontSize: 11.5 }}>
+                                  Label ({(btn.label || '').length}/{maxLabelChars})
+                                </label>
+                                <input
+                                  className="form-control form-control-sm"
+                                  maxLength={maxLabelChars}
+                                  placeholder="e.g. 👍 Interested"
+                                  value={btn.label}
+                                  onChange={(e) => {
+                                    const next = [...form.buttons];
+                                    next[idx] = { ...next[idx], label: e.target.value };
+                                    setForm({ ...form, buttons: next });
+                                  }}
+                                  required
+                                />
+                              </div>
+
+                              {form.set_type === 'CTA Link' ? (
+                                <div className="col-md-6">
+                                  <label className="form-label mb-1 text-muted" style={{ fontSize: 11.5 }}>Target URL *</label>
+                                  <input
+                                    className="form-control form-control-sm"
+                                    type="url"
+                                    placeholder="https://example.com/offer"
+                                    value={btn.url}
+                                    onChange={(e) => {
+                                      const next = [...form.buttons];
+                                      next[idx] = { ...next[idx], url: e.target.value };
+                                      setForm({ ...form, buttons: next });
+                                    }}
+                                    required
+                                  />
+                                </div>
+                              ) : (
+                                <div className="col-md-6">
+                                  <label className="form-label mb-1 text-muted" style={{ fontSize: 11.5 }}>On Tap Action</label>
+                                  <select
+                                    className="form-select form-select-sm"
+                                    value={btn.action_type}
+                                    onChange={(e) => {
+                                      const next = [...form.buttons];
+                                      next[idx] = { ...next[idx], action_type: e.target.value };
+                                      setForm({ ...form, buttons: next });
+                                    }}
+                                  >
+                                    <option value="none">Record Tap Only</option>
+                                    <option value="start_automation">Start Automation Flow</option>
+                                    <option value="update_lead_status">Update Lead Status</option>
+                                    <option value="add_tag">Tag Contact</option>
+                                    <option value="assign_agent">Assign Conversation to Agent</option>
+                                  </select>
+                                </div>
+                              )}
+                            </div>
+
+                            {btn.stable_button_id && (
+                              <div className="text-muted mb-1" style={{ fontSize: 11 }}>
+                                Stable ID: <code>{btn.stable_button_id}</code>
+                              </div>
+                            )}
+
+                            {btn.action_type === 'start_automation' && (
+                              <select
+                                className="form-select form-select-sm border-success mt-1"
+                                value={btn.automation_id}
                                 onChange={(e) => {
                                   const next = [...form.buttons];
-                                  next[idx] = { ...next[idx], url: e.target.value };
+                                  next[idx] = { ...next[idx], automation_id: e.target.value };
+                                  setForm({ ...form, buttons: next });
+                                }}
+                                required
+                              >
+                                <option value="">-- Select Published Automation to Start --</option>
+                                {automations.map((a) => (
+                                  <option key={a.id} value={a.id}>
+                                    {a.name} ({a.status})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+
+                            {btn.action_type === 'update_lead_status' && (
+                              <input
+                                className="form-control form-control-sm mt-1"
+                                placeholder="Lead Status (e.g. Qualified, Callback Requested)"
+                                value={btn.lead_status}
+                                onChange={(e) => {
+                                  const next = [...form.buttons];
+                                  next[idx] = { ...next[idx], lead_status: e.target.value };
                                   setForm({ ...form, buttons: next });
                                 }}
                                 required
                               />
-                            </div>
-                          ) : (
-                            <div className="col-md-6">
-                              <label className="form-label small mb-1 text-muted">On Tap Action</label>
-                              <select
-                                className="form-select form-select-sm"
-                                value={btn.action_type}
+                            )}
+
+                            {btn.action_type === 'add_tag' && (
+                              <input
+                                className="form-control form-control-sm mt-1"
+                                placeholder="Tag Name (e.g. hot_lead)"
+                                value={btn.tag_name}
                                 onChange={(e) => {
                                   const next = [...form.buttons];
-                                  next[idx] = { ...next[idx], action_type: e.target.value };
+                                  next[idx] = { ...next[idx], tag_name: e.target.value };
                                   setForm({ ...form, buttons: next });
                                 }}
-                              >
-                                <option value="none">Record Tap Only</option>
-                                <option value="start_automation">Start Automation Flow</option>
-                                <option value="update_lead_status">Update Lead Status</option>
-                                <option value="add_tag">Tag Contact</option>
-                                <option value="assign_agent">Assign Conversation to Agent</option>
-                              </select>
-                            </div>
-                          )}
-
-                          <div className="col-md-1 text-end">
-                            {form.buttons.length > 1 && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-danger mt-3"
-                                onClick={() => setForm({ ...form, buttons: form.buttons.filter((_, i) => i !== idx) })}
-                              >
-                                <i className="bi bi-trash"></i>
-                              </button>
+                                required
+                              />
                             )}
+
+                            {btn.action_type === 'assign_agent' && (
+                              <select
+                                className="form-select form-select-sm mt-1"
+                                value={btn.assign_user_id}
+                                onChange={(e) => {
+                                  const next = [...form.buttons];
+                                  next[idx] = { ...next[idx], assign_user_id: e.target.value };
+                                  setForm({ ...form, buttons: next });
+                                }}
+                                required
+                              >
+                                <option value="">-- Select Agent / Team Member --</option>
+                                {agents.map((ag) => (
+                                  <option key={ag.id} value={ag.id}>
+                                    {ag.name} ({ag.role})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* RIGHT COLUMN: Live WhatsApp Preview */}
+                    <div className="col-12 col-lg-5">
+                      <div className="small fw-semibold text-secondary mb-2">Preview</div>
+                      <div className="rounded-3 p-3" style={{ background: '#E7E1D8' }}>
+                        <div className="bg-white rounded-3 p-3 shadow-sm mb-2" style={{ borderTopLeftRadius: 4 }}>
+                          <div className="text-dark" style={{ fontSize: 13.5, whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
+                            {form.body_text.trim() || 'Your message text appears here.'}
                           </div>
                         </div>
 
-                        {btn.stable_button_id && (
-                          <div className="text-muted mb-1" style={{ fontSize: 11 }}>
-                            Stable Button ID: <code>{btn.stable_button_id}</code> (survives label renames)
-                          </div>
-                        )}
-
-                        {btn.action_type === 'start_automation' && (
-                          <div className="mt-2">
-                            <select
-                              className="form-select form-select-sm border-success"
-                              value={btn.automation_id}
-                              onChange={(e) => {
-                                const next = [...form.buttons];
-                                next[idx] = { ...next[idx], automation_id: e.target.value };
-                                setForm({ ...form, buttons: next });
-                              }}
-                              required
+                        <div className="bg-white rounded-3 shadow-sm overflow-hidden">
+                          {form.buttons.map((b, idx) => (
+                            <div
+                              key={idx}
+                              className={`text-center py-2 px-3 fw-semibold ${idx > 0 ? 'border-top' : ''}`}
+                              style={{ color: '#008A5E', fontSize: 13.5 }}
                             >
-                              <option value="">-- Select Published Automation to Start --</option>
-                              {automations.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                  {a.name} ({a.status})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-
-                        {btn.action_type === 'update_lead_status' && (
-                          <div className="mt-2">
-                            <input
-                              className="form-control form-control-sm"
-                              placeholder="Lead Status (e.g. Qualified, Callback Requested, Interested)"
-                              value={btn.lead_status}
-                              onChange={(e) => {
-                                const next = [...form.buttons];
-                                next[idx] = { ...next[idx], lead_status: e.target.value };
-                                setForm({ ...form, buttons: next });
-                              }}
-                              required
-                            />
-                          </div>
-                        )}
-
-                        {btn.action_type === 'add_tag' && (
-                          <div className="mt-2">
-                            <input
-                              className="form-control form-control-sm"
-                              placeholder="Tag Name (e.g. hot_lead, demo_requested)"
-                              value={btn.tag_name}
-                              onChange={(e) => {
-                                const next = [...form.buttons];
-                                next[idx] = { ...next[idx], tag_name: e.target.value };
-                                setForm({ ...form, buttons: next });
-                              }}
-                              required
-                            />
-                          </div>
-                        )}
-
-                        {btn.action_type === 'assign_agent' && (
-                          <div className="mt-2">
-                            <select
-                              className="form-select form-select-sm"
-                              value={btn.assign_user_id}
-                              onChange={(e) => {
-                                const next = [...form.buttons];
-                                next[idx] = { ...next[idx], assign_user_id: e.target.value };
-                                setForm({ ...form, buttons: next });
-                              }}
-                              required
-                            >
-                              <option value="">-- Select Agent / Team Member --</option>
-                              {agents.map((ag) => (
-                                <option key={ag.id} value={ag.id}>
-                                  {ag.name} ({ag.role})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
+                              {form.set_type === 'CTA Link' && <i className="bi bi-box-arrow-up-right me-1"></i>}
+                              {b.label.trim() || `Button ${idx + 1}`}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    ))}
+                    </div>
                   </div>
                 </div>
-                <div className="modal-footer border-top px-4 py-3">
-                  <button type="button" className="btn btn-light rounded-3 px-3" onClick={() => setShowModal(false)}>
+
+                <div className="modal-footer border-0 px-4 py-3 d-flex justify-content-end gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-link text-success fw-semibold text-decoration-none px-3"
+                    onClick={() => setShowModal(false)}
+                  >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="btn border-0 rounded-3 px-4 fw-semibold text-white"
-                    style={{ background: 'var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%))' }}
+                    className="btn border-0 rounded-3 px-4 py-2 fw-semibold text-white d-inline-flex align-items-center gap-2"
+                    style={{ background: '#22C55E', boxShadow: '0 4px 12px rgba(34, 197, 94, 0.28)' }}
                   >
-                    {saving ? 'Saving...' : (editingSet ? 'Save Changes' : 'Create Button Set')}
+                    <i className="bi bi-check-lg"></i>
+                    <span>{saving ? 'Saving...' : 'Save'}</span>
                   </button>
                 </div>
               </form>

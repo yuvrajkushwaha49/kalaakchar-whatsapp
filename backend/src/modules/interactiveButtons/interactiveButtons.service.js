@@ -16,7 +16,7 @@ export async function ensureInteractiveButtonsTables() {
       business_id BIGINT UNSIGNED NOT NULL,
       name VARCHAR(120) NOT NULL,
       set_type ENUM('Quick Reply', 'Feedback', 'CTA Link') NOT NULL DEFAULT 'Quick Reply',
-      delivery_type ENUM('Buttons', 'CTA') NOT NULL DEFAULT 'Buttons',
+      delivery_type VARCHAR(30) NOT NULL DEFAULT 'Buttons',
       header_text VARCHAR(60) NULL,
       body_text TEXT NOT NULL,
       footer_text VARCHAR(60) NULL,
@@ -77,7 +77,8 @@ function validateAndNormalizeSet(payload = {}) {
 
   const rawType = payload.set_type || payload.setType || 'Quick Reply';
   const setType = ['Quick Reply', 'Feedback', 'CTA Link'].includes(rawType) ? rawType : 'Quick Reply';
-  const deliveryType = setType === 'CTA Link' ? 'CTA' : 'Buttons';
+  const rawDelivery = payload.delivery_type || payload.deliveryType || (setType === 'CTA Link' ? 'CTA' : 'Buttons');
+  const deliveryType = setType === 'CTA Link' ? 'CTA' : (rawDelivery === 'Keyword list' ? 'Keyword list' : 'Buttons');
   const bodyText = String(payload.body_text || payload.bodyText || '').trim();
   if (!bodyText) {
     const err = new Error('Message body text is required.');
