@@ -29,6 +29,7 @@ import AIAgentBuilder from './pages/AIAgentBuilder';
 import AutoReplies from './pages/AutoReplies';
 import Automations from './pages/Automations';
 import AutomationBuilder from './pages/AutomationBuilder';
+import InteractiveButtons from './pages/InteractiveButtons';
 import ProductDetails from './pages/ProductDetails';
 import LeadManager from './pages/LeadManager';
 import LeadDetails from './pages/LeadDetails';
@@ -230,6 +231,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
               <Automations />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/interactive-buttons"
+          element={
+            <ProtectedRoute allowedRoles={['owner', 'admin', 'marketer']}>
+              <InteractiveButtons />
             </ProtectedRoute>
           }
         />

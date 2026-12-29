@@ -675,25 +675,49 @@ export async function processWebhookPayload(payload) {
                   }
                 }
 
-                // 4. Trigger Event-Driven Automation Engine (active session priority) or fallback to simple keyword auto-reply
+                // 4. Handle Interactive Button Set Taps (record tap, lead/tag/assign actions, or start automation)
                 let automationHandled = false;
-                try {
-                  const { processInboundAutomation } = await import('../automations/automationEngine.service.js');
-                  const autoOutcome = await processInboundAutomation({
-                    businessId: matchedBusinessId,
-                    whatsappAccountId: matchedAccountId,
-                    conversationId,
-                    contactId,
-                    customerPhone: from,
-                    customerName: profileName || `${contactObj.first_name || ''} ${contactObj.last_name || ''}`.trim(),
-                    inboundText: textBody,
-                    msgType,
-                    buttonReplyId: msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || null,
-                    buttonReplyTitle: msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || null
-                  });
-                  automationHandled = Boolean(autoOutcome?.handled);
-                } catch (autoEngineErr) {
-                  logger.warn(`[Webhook] Automation engine notice: ${autoEngineErr.message}`);
+                if (msgType === 'interactive' || msgType === 'button') {
+                  try {
+                    const { handleInteractiveButtonTap } = await import('../interactiveButtons/interactiveButtons.service.js');
+                    const tapOutcome = await handleInteractiveButtonTap({
+                      businessId: matchedBusinessId,
+                      whatsappAccountId: matchedAccountId,
+                      conversationId,
+                      contactId,
+                      customerPhone: from,
+                      customerName: profileName || `${contactObj.first_name || ''} ${contactObj.last_name || ''}`.trim(),
+                      replyId: msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || msg.button?.payload || null,
+                      replyTitle: msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || msg.button?.text || textBody
+                    });
+                    if (tapOutcome?.startedAutomation) {
+                      automationHandled = true;
+                    }
+                  } catch (tapErr) {
+                    logger.warn(`[Webhook] Interactive button tap notice: ${tapErr.message}`);
+                  }
+                }
+
+                // 5. Trigger Event-Driven Automation Engine (active session priority) or fallback to simple keyword auto-reply
+                if (!automationHandled) {
+                  try {
+                    const { processInboundAutomation } = await import('../automations/automationEngine.service.js');
+                    const autoOutcome = await processInboundAutomation({
+                      businessId: matchedBusinessId,
+                      whatsappAccountId: matchedAccountId,
+                      conversationId,
+                      contactId,
+                      customerPhone: from,
+                      customerName: profileName || `${contactObj.first_name || ''} ${contactObj.last_name || ''}`.trim(),
+                      inboundText: textBody,
+                      msgType,
+                      buttonReplyId: msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || null,
+                      buttonReplyTitle: msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || null
+                    });
+                    automationHandled = Boolean(autoOutcome?.handled);
+                  } catch (autoEngineErr) {
+                    logger.warn(`[Webhook] Automation engine notice: ${autoEngineErr.message}`);
+                  }
                 }
 
                 // Trigger keyword auto-reply only if automation engine did not handle the message

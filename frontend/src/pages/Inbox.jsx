@@ -71,6 +71,12 @@ export default function Inbox() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingConversation, setDeletingConversation] = useState(false);
 
+  // Interactive Buttons Picker Modal (24h Window)
+  const [showInteractiveModal, setShowInteractiveModal] = useState(false);
+  const [interactiveSets, setInteractiveSets] = useState([]);
+  const [loadingInteractiveSets, setLoadingInteractiveSets] = useState(false);
+  const [sendingInteractiveId, setSendingInteractiveId] = useState(null);
+
   // Notification / Alert
   const [alertMsg, setAlertMsg] = useState(null);
 
@@ -1553,6 +1559,34 @@ export default function Inbox() {
                   <i className="bi bi-lightning-charge"></i>
                 </button>
 
+                {/* Send Interactive Button Set Shortcut (24h Window) */}
+                <button
+                  type="button"
+                  className="composer-action-btn text-success"
+                  disabled={!selectedConversation.is_window_open || isActiveAccountDisconnected}
+                  title={
+                    isActiveAccountDisconnected
+                      ? 'WhatsApp account disconnected'
+                      : selectedConversation.is_window_open
+                        ? 'Send Interactive Button Set (24h Window)'
+                        : 'Interactive Buttons require an active 24h window'
+                  }
+                  onClick={async () => {
+                    setShowInteractiveModal(true);
+                    setLoadingInteractiveSets(true);
+                    try {
+                      const res = await api.get('/interactive-buttons');
+                      setInteractiveSets(res.data?.data || []);
+                    } catch {
+                      setInteractiveSets([]);
+                    } finally {
+                      setLoadingInteractiveSets(false);
+                    }
+                  }}
+                >
+                  <i className="bi bi-ui-radios"></i>
+                </button>
+
                 {/* Input Textarea */}
                 <div className="composer-input-wrapper">
                   <textarea
@@ -2253,6 +2287,77 @@ export default function Inbox() {
                     </>
                   )}
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Interactive Button Set Picker Modal (24h Window) */}
+      {showInteractiveModal && selectedConversation && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(15, 23, 42, 0.55)' }}>
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content border-0 rounded-4 shadow-lg">
+              <div className="modal-header border-bottom px-4 py-3">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-ui-radios text-success me-2"></i>
+                  Send Interactive Button Set
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setShowInteractiveModal(false)}></button>
+              </div>
+              <div className="modal-body p-4">
+                {loadingInteractiveSets ? (
+                  <div className="text-center py-4 text-muted">Loading interactive button sets...</div>
+                ) : interactiveSets.length === 0 ? (
+                  <div className="text-center py-4">
+                    <p className="text-muted small mb-2">No interactive button sets created yet.</p>
+                    <Link to="/interactive-buttons" className="btn btn-sm btn-success rounded-pill px-3">
+                      Create Interactive Button Set
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="d-flex flex-column gap-2">
+                    {interactiveSets.map((set) => (
+                      <div key={set.id} className="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-3">
+                        <div className="min-w-0">
+                          <div className="d-flex align-items-center gap-2 mb-1">
+                            <strong className="text-dark">{set.name}</strong>
+                            <span className="badge bg-success-subtle text-success">{set.set_type}</span>
+                            <span className="badge bg-white text-secondary border">{set.options_count} options</span>
+                          </div>
+                          <div className="text-muted small text-truncate" style={{ maxWidth: 460 }}>{set.body_text}</div>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-success text-nowrap px-3 fw-semibold"
+                          disabled={sendingInteractiveId === set.id}
+                          onClick={async () => {
+                            setSendingInteractiveId(set.id);
+                            try {
+                              const res = await api.post(`/interactive-buttons/${set.id}/send`, {
+                                conversationId: selectedConversation.id
+                              });
+                              if (res.data?.success && res.data?.data) {
+                                shouldScrollBottomRef.current = true;
+                                setMessages((prev) => addMessageSafely(prev, res.data.data));
+                                setShowInteractiveModal(false);
+                              }
+                            } catch (err) {
+                              setAlertMsg({
+                                type: 'danger',
+                                text: err.response?.data?.message || 'Failed to send interactive button set.'
+                              });
+                              setShowInteractiveModal(false);
+                            } finally {
+                              setSendingInteractiveId(null);
+                            }
+                          }}
+                        >
+                          {sendingInteractiveId === set.id ? 'Sending...' : 'Send Now'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

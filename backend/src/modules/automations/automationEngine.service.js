@@ -319,6 +319,63 @@ async function findMatchingAutomation({ businessId, whatsappAccountId, inboundTe
  * Main entry point called by WhatsApp webhook on inbound customer message
  * Returns { handled: boolean, sessionId?: number, action?: string }
  */
+export async function startAutomationById({
+  businessId,
+  automationId,
+  whatsappAccountId,
+  conversationId,
+  contactId,
+  customerPhone,
+  customerName = ''
+}) {
+  const numBiz = Number(businessId);
+  const numAutoId = Number(automationId);
+  if (!numBiz || !numAutoId || isUsingFallback()) return { started: false };
+
+  const rows = await executeQuery(
+    `SELECT * FROM automations WHERE id = ? AND business_id = ? AND status = 'published' AND published_version_id IS NOT NULL LIMIT 1`,
+    [numAutoId, numBiz]
+  );
+  const automation = rows?.[0];
+  if (!automation) return { started: false, reason: 'Automation not published or not found' };
+
+  const config = await loadVersionConfig(automation.published_version_id, automation.id, numBiz);
+  const steps = config?.steps || [];
+  if (steps.length === 0) return { started: false, reason: 'Automation has no steps' };
+
+  const firstStep = steps[0];
+  const baseVars = { name: customerName || 'there', phone: customerPhone };
+  const client = await getMetaClientForBusiness(numBiz, whatsappAccountId);
+
+  // Close any previous active session for this phone so the new flow takes priority
+  await executeQuery(
+    `UPDATE automation_sessions SET status = 'completed', completed_at = NOW() WHERE business_id = ? AND customer_phone = ? AND status = 'active'`,
+    [numBiz, customerPhone]
+  ).catch(() => {});
+
+  const status = firstStep.nextAction === 'end' && (!firstStep.buttons || firstStep.buttons.length === 0) ? 'completed' : 'active';
+  const ins = await executeQuery(
+    `INSERT INTO automation_sessions
+     (business_id, automation_id, version_id, whatsapp_account_id, conversation_id, contact_id, customer_phone, current_step_id, status, collected_data_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [numBiz, automation.id, automation.published_version_id, whatsappAccountId, conversationId, contactId, customerPhone, firstStep.id, status, JSON.stringify(baseVars)]
+  );
+  await executeQuery('UPDATE automations SET total_conversations = total_conversations + 1 WHERE id = ? AND business_id = ?', [automation.id, numBiz]);
+
+  await sendStepMessage({
+    client,
+    businessId: numBiz,
+    conversationId,
+    contactId,
+    whatsappAccountId,
+    recipientPhone: customerPhone,
+    step: firstStep,
+    vars: baseVars
+  });
+
+  return { started: true, sessionId: ins.insertId, automationId: automation.id };
+}
+
 export async function processInboundAutomation({
   businessId,
   whatsappAccountId,
