@@ -12,6 +12,7 @@ export default function Automations({ isProductsPage = false }) {
   const [templates, setTemplates] = useState([]);
   const [products, setProducts] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [buttonSets, setButtonSets] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -24,6 +25,8 @@ export default function Automations({ isProductsPage = false }) {
   const [newName, setNewName] = useState('');
   const [newPurpose, setNewPurpose] = useState('');
   const [newAccountId, setNewAccountId] = useState('');
+  const [newButtonSetId, setNewButtonSetId] = useState('');
+  const [newButtonId, setNewButtonId] = useState('');
   const [creating, setCreating] = useState(false);
 
   // Product Library Modal
@@ -40,16 +43,18 @@ export default function Automations({ isProductsPage = false }) {
   async function loadAll() {
     setLoading(true);
     try {
-      const [autoRes, tplRes, prodRes, accRes] = await Promise.all([
+      const [autoRes, tplRes, prodRes, accRes, btnRes] = await Promise.all([
         api.get('/automations'),
         api.get('/automations/meta/templates'),
         api.get('/automations/products'),
-        api.get('/whatsapp/accounts').catch(() => ({ data: { data: [] } }))
+        api.get('/whatsapp/accounts').catch(() => ({ data: { data: [] } })),
+        api.get('/interactive-buttons').catch(() => ({ data: { data: [] } }))
       ]);
       setAutomations(autoRes.data?.data || []);
       setTemplates(tplRes.data?.data?.templates || []);
       setProducts(prodRes.data?.data || []);
       setAccounts(accRes.data?.data || []);
+      setButtonSets(btnRes.data?.data || []);
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.error?.message || 'Failed to load automations' });
     } finally {
@@ -66,10 +71,14 @@ export default function Automations({ isProductsPage = false }) {
         name: newName.trim(),
         purpose: newPurpose.trim(),
         templateType: selectedTemplate,
-        whatsappAccountId: newAccountId ? Number(newAccountId) : null
+        whatsappAccountId: newAccountId ? Number(newAccountId) : null,
+        buttonSetId: newButtonSetId ? Number(newButtonSetId) : null,
+        buttonIds: newButtonId ? [newButtonId] : []
       });
       const created = res.data?.data;
       setShowNewModal(false);
+      setNewButtonSetId('');
+      setNewButtonId('');
       navigate(`/automations/${created.id}`);
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to create automation' });
@@ -907,6 +916,49 @@ export default function Automations({ isProductsPage = false }) {
                         {accounts.map(acc => (
                           <option key={acc.id} value={acc.id}>
                             {acc.verified_name || acc.display_name || acc.phone_number} ({acc.phone_number})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold">
+                        Trigger by Interactive Button Set <span className="text-muted fw-normal">(Optional)</span>
+                      </label>
+                      <select
+                        className="form-select"
+                        value={newButtonSetId}
+                        onChange={e => {
+                          setNewButtonSetId(e.target.value);
+                          setNewButtonId('');
+                        }}
+                      >
+                        <option value="">-- None (Set trigger later) --</option>
+                        {buttonSets.map(set => (
+                          <option key={set.id} value={set.id}>
+                            {set.name} ({set.component_type || set.set_type} • {(set.buttons || []).length} buttons)
+                          </option>
+                        ))}
+                      </select>
+                      <div className="form-text" style={{ fontSize: 11.5 }}>
+                        Select an existing button set by its <strong>Name *</strong> to start this automation on tap.
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <label className="form-label small fw-semibold">
+                        Trigger Button <span className="text-muted fw-normal">(Optional)</span>
+                      </label>
+                      <select
+                        className="form-select"
+                        value={newButtonId}
+                        onChange={e => setNewButtonId(e.target.value)}
+                        disabled={!newButtonSetId}
+                      >
+                        <option value="">
+                          {newButtonSetId ? 'All buttons in this set' : 'Select a button set first'}
+                        </option>
+                        {(buttonSets.find(s => String(s.id) === String(newButtonSetId))?.buttons || []).map(btn => (
+                          <option key={btn.stable_button_id} value={btn.stable_button_id}>
+                            {btn.label}
                           </option>
                         ))}
                       </select>

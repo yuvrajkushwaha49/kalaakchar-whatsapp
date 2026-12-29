@@ -27,6 +27,9 @@ export default function AutomationBuilder() {
   const [kwChecking, setKwChecking] = useState(false);
   const [kwConflictAlert, setKwConflictAlert] = useState(null);
   const [btnTriggerInput, setBtnTriggerInput] = useState({ buttonId: '', title: '' });
+  const [buttonSets, setButtonSets] = useState([]);
+  const [selectedSetId, setSelectedSetId] = useState('');
+  const [selectedSetBtnId, setSelectedSetBtnId] = useState('');
 
   // Validation, Results, Versions, Team
   const [validation, setValidation] = useState(null);
@@ -44,16 +47,18 @@ export default function AutomationBuilder() {
 
   async function loadAutomation() {
     try {
-      const [autoRes, usersRes, mediaRes] = await Promise.all([
+      const [autoRes, usersRes, mediaRes, btnSetRes] = await Promise.all([
         api.get(`/automations/${id}`),
         api.get('/users').catch(() => ({ data: { data: [] } })),
-        api.get('/automations/media').catch(() => ({ data: { data: [] } }))
+        api.get('/automations/media').catch(() => ({ data: { data: [] } })),
+        api.get('/interactive-buttons').catch(() => ({ data: { data: [] } }))
       ]);
       const item = autoRes.data?.data;
       setAutomation(item);
       setConfig(item.draft_config);
       setAgents(usersRes.data?.data || []);
       setServerMedia(mediaRes.data?.data || []);
+      setButtonSets(btnSetRes.data?.data || []);
     } catch (err) {
       setFeedback({ type: 'danger', text: err.response?.data?.message || 'Failed to load automation' });
     }
@@ -462,8 +467,79 @@ export default function AutomationBuilder() {
 
             <div className="col-lg-6">
               <div className="card border-0 shadow-sm rounded-4 p-4 h-100">
-                <h6 className="fw-bold mb-1">B. Campaign Button Trigger</h6>
-                <p className="text-muted small mb-3">Connect an interactive campaign quick-reply button to start this automation on click.</p>
+                <h6 className="fw-bold mb-1">B. Interactive / Campaign Button Trigger</h6>
+                <p className="text-muted small mb-3">Select a saved Interactive Button Set by <strong>Name *</strong> or enter a campaign button manually.</p>
+                <div className="row g-2 mb-3 p-2 rounded-3 bg-light border">
+                  <div className="col-md-5">
+                    <select
+                      className="form-select form-select-sm"
+                      value={selectedSetId}
+                      onChange={e => {
+                        setSelectedSetId(e.target.value);
+                        setSelectedSetBtnId('');
+                      }}
+                    >
+                      <option value="">-- Select Button Set (Name *) --</option>
+                      {buttonSets.map(set => (
+                        <option key={set.id} value={set.id}>
+                          {set.name} ({(set.buttons || []).length} buttons)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-md-5">
+                    <select
+                      className="form-select form-select-sm"
+                      value={selectedSetBtnId}
+                      onChange={e => setSelectedSetBtnId(e.target.value)}
+                      disabled={!selectedSetId}
+                    >
+                      <option value="">{selectedSetId ? 'All buttons in this set' : 'Choose set first'}</option>
+                      {(buttonSets.find(s => String(s.id) === String(selectedSetId))?.buttons || []).map(b => (
+                        <option key={b.stable_button_id} value={b.stable_button_id}>
+                          {b.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-md-2">
+                    <button
+                      className="btn btn-success btn-sm w-100"
+                      type="button"
+                      disabled={!selectedSetId}
+                      onClick={() => {
+                        const set = buttonSets.find(s => String(s.id) === String(selectedSetId));
+                        if (!set) return;
+                        const toAdd = (set.buttons || []).filter(
+                          b => !selectedSetBtnId || b.stable_button_id === selectedSetBtnId
+                        );
+                        const existing = config.triggers?.campaignButtons || [];
+                        const existingIds = new Set(existing.map(x => x.buttonId));
+                        const nextItems = toAdd
+                          .filter(b => !existingIds.has(b.stable_button_id))
+                          .map(b => ({
+                            buttonSetId: Number(set.id),
+                            buttonSetName: set.name,
+                            buttonId: b.stable_button_id,
+                            title: b.label
+                          }));
+                        if (nextItems.length > 0) {
+                          setConfig({
+                            ...config,
+                            triggers: {
+                              ...config.triggers,
+                              campaignButtons: [...existing, ...nextItems]
+                            }
+                          });
+                        }
+                        setSelectedSetId('');
+                        setSelectedSetBtnId('');
+                      }}
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
                 <div className="row g-2 mb-3">
                   <div className="col-md-5">
                     <input

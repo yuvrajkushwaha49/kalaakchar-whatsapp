@@ -1,6 +1,7 @@
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 import { buildInitialConfig } from './automationTemplates.js';
 import { validateAutomationConfig } from './automationValidation.service.js';
+import { getButtonSetById } from '../interactiveButtons/interactiveButtons.service.js';
 
 /**
  * Automations Management, Versioning, Results & Product Library Service
@@ -88,9 +89,33 @@ export async function getAutomationById(businessId, automationId) {
   };
 }
 
-export async function createAutomation(businessId, userId, { name, purpose = '', templateType = 'blank', whatsappAccountId = null }) {
+export async function createAutomation(
+  businessId,
+  userId,
+  { name, purpose = '', templateType = 'blank', whatsappAccountId = null, buttonSetId = null, buttonIds = [] }
+) {
   const numBiz = Number(businessId);
   const initialConfig = buildInitialConfig(templateType);
+
+  if (buttonSetId) {
+    const btnSet = await getButtonSetById(numBiz, Number(buttonSetId)).catch(() => null);
+    if (btnSet && Array.isArray(btnSet.buttons) && btnSet.buttons.length > 0) {
+      const filterSet = Array.isArray(buttonIds) && buttonIds.length > 0 ? new Set(buttonIds) : null;
+      const chosen = btnSet.buttons.filter((b) => !filterSet || filterSet.has(b.stable_button_id));
+      const existingBtns = initialConfig.triggers?.campaignButtons || [];
+      const mapped = chosen.map((b) => ({
+        buttonSetId: Number(btnSet.id),
+        buttonSetName: btnSet.name,
+        buttonId: b.stable_button_id,
+        title: b.label
+      }));
+      initialConfig.triggers = {
+        ...(initialConfig.triggers || {}),
+        campaignButtons: [...existingBtns, ...mapped]
+      };
+    }
+  }
+
   const summary = summarizeTriggers(initialConfig);
 
   if (isUsingFallback()) {

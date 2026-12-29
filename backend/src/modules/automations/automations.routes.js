@@ -87,7 +87,9 @@ const createSchema = {
     name: z.string().min(1).max(100),
     purpose: z.string().max(500).optional().default(''),
     templateType: z.enum(['blank', 'product_enquiry', 'product_catalogue', 'lead_qualification', 'feedback_survey', 'support_menu']).default('blank'),
-    whatsappAccountId: z.number().int().positive().nullable().optional()
+    whatsappAccountId: z.number().int().positive().nullable().optional(),
+    buttonSetId: z.number().int().positive().nullable().optional(),
+    buttonIds: z.array(z.string()).optional()
   })
 };
 

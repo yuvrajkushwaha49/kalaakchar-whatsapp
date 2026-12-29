@@ -565,7 +565,9 @@ export default function InteractiveButtons() {
                                 </div>
                               ) : (
                                 <div className="col-md-6">
-                                  <label className="form-label mb-1 text-muted" style={{ fontSize: 11.5 }}>On Tap Action</label>
+                                  <label className="form-label mb-1 text-muted" style={{ fontSize: 11.5 }}>
+                                    On Tap Action <span className="fw-normal">(Optional)</span>
+                                  </label>
                                   <select
                                     className="form-select form-select-sm"
                                     value={btn.action_type}
@@ -575,7 +577,7 @@ export default function InteractiveButtons() {
                                       setForm({ ...form, buttons: next });
                                     }}
                                   >
-                                    <option value="none">Record Tap Only</option>
+                                    <option value="none">Set Later / Record Tap Only</option>
                                     <option value="start_automation">Start Automation Flow</option>
                                     <option value="update_lead_status">Update Lead Status</option>
                                     <option value="add_tag">Tag Contact</option>
