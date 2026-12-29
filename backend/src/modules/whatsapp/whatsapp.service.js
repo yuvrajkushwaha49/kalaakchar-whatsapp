@@ -68,8 +68,8 @@ export function isNumberAllocatedToTenant(candidateId, candidatePhone, allowedLi
 async function getBusinessNumberGovernance(businessId) {
   const numBizId = Number(businessId);
   let allowedList = [];
-  let enforceNumberMatrix = true;
-  let allowMultiAppScan = true;
+  let enforceNumberMatrix = false;
+  let allowMultiAppScan = false;
   let maxWhatsappNumbers = null;
   let currentAccountCount = 0;
 

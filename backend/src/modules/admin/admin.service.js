@@ -600,9 +600,9 @@ export async function getBusinessDetail(businessId) {
       ...biz,
       allowed_phone_numbers: allowed,
       max_whatsapp_numbers: biz.max_whatsapp_numbers ?? null,
-      enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? true : Boolean(Number(biz.enforce_number_matrix)),
+      enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? false : Boolean(Number(biz.enforce_number_matrix)),
       allow_whatsapp_connect: biz.allow_whatsapp_connect === undefined || biz.allow_whatsapp_connect === null ? true : Boolean(Number(biz.allow_whatsapp_connect)),
-      allow_multi_app_scan: biz.allow_multi_app_scan === undefined || biz.allow_multi_app_scan === null ? true : Boolean(Number(biz.allow_multi_app_scan))
+      allow_multi_app_scan: biz.allow_multi_app_scan === undefined || biz.allow_multi_app_scan === null ? false : Boolean(Number(biz.allow_multi_app_scan))
     },
       owner,
       users,
@@ -736,9 +736,9 @@ export async function getBusinessDetail(businessId) {
       allowed_phone_numbers: allowed,
       allowed_modules: parseAllowedModules(biz.allowed_modules),
       max_whatsapp_numbers: biz.max_whatsapp_numbers ?? null,
-      enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? true : Boolean(Number(biz.enforce_number_matrix)),
+      enforce_number_matrix: biz.enforce_number_matrix === undefined || biz.enforce_number_matrix === null ? false : Boolean(Number(biz.enforce_number_matrix)),
       allow_whatsapp_connect: biz.allow_whatsapp_connect === undefined || biz.allow_whatsapp_connect === null ? true : Boolean(Number(biz.allow_whatsapp_connect)),
-      allow_multi_app_scan: biz.allow_multi_app_scan === undefined || biz.allow_multi_app_scan === null ? true : Boolean(Number(biz.allow_multi_app_scan))
+      allow_multi_app_scan: biz.allow_multi_app_scan === undefined || biz.allow_multi_app_scan === null ? false : Boolean(Number(biz.allow_multi_app_scan))
     },
     owner,
     users: users || [],

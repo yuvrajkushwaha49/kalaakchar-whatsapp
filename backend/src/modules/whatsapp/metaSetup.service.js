@@ -336,9 +336,9 @@ export async function checkClientReadiness(businessId) {
   const numBusinessId = Number(businessId);
 
   let allowedList = [];
-  let enforceNumberMatrix = true;
+  let enforceNumberMatrix = false;
   let allowWhatsappConnect = true;
-  let allowMultiAppScan = true;
+  let allowMultiAppScan = false;
   let maxWhatsappNumbers = null;
   if (isUsingFallback()) {
     const store = getMemoryStore();

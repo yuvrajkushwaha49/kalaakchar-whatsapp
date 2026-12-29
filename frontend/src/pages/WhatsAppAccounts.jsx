@@ -67,7 +67,7 @@ export default function WhatsAppAccounts() {
     readiness?.enforceNumberMatrix === false &&
     effectiveMaxNumbers > 1
   );
-  const showMultiAppScanButton = Boolean(isSuper || isSuperAdminClientView || readiness?.allowMultiAppScan !== false);
+  const showMultiAppScanButton = Boolean(isSuper || isSuperAdminClientView || readiness?.allowMultiAppScan === true);
 
   const handleCopy = (text, label) => {
     if (!text) return;

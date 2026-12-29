@@ -52,9 +52,9 @@ export default function AdminBusinessDetail() {
   const [newAllowedNumber, setNewAllowedNumber] = useState('');
   const [savingAllowedNumbers, setSavingAllowedNumbers] = useState(false);
   const [maxNumbersInput, setMaxNumbersInput] = useState('');
-  const [enforceMatrix, setEnforceMatrix] = useState(true);
+  const [enforceMatrix, setEnforceMatrix] = useState(false);
   const [allowConnect, setAllowConnect] = useState(true);
-  const [allowMultiAppScan, setAllowMultiAppScan] = useState(true);
+  const [allowMultiAppScan, setAllowMultiAppScan] = useState(false);
   const [savingNumberPolicy, setSavingNumberPolicy] = useState(false);
 
   // Module Allotment Matrix
@@ -87,9 +87,9 @@ export default function AdminBusinessDetail() {
           allowedNumbersInput: Array.isArray(b.allowed_phone_numbers) ? b.allowed_phone_numbers.join(', ') : ''
         });
         setMaxNumbersInput(b.max_whatsapp_numbers !== null && b.max_whatsapp_numbers !== undefined ? String(b.max_whatsapp_numbers) : '');
-        setEnforceMatrix(b.enforce_number_matrix === undefined || b.enforce_number_matrix === null ? true : Boolean(b.enforce_number_matrix));
+        setEnforceMatrix(b.enforce_number_matrix === undefined || b.enforce_number_matrix === null ? false : Boolean(b.enforce_number_matrix));
         setAllowConnect(b.allow_whatsapp_connect === undefined || b.allow_whatsapp_connect === null ? true : Boolean(b.allow_whatsapp_connect));
-        setAllowMultiAppScan(b.allow_multi_app_scan === undefined || b.allow_multi_app_scan === null ? true : Boolean(b.allow_multi_app_scan));
+        setAllowMultiAppScan(b.allow_multi_app_scan === undefined || b.allow_multi_app_scan === null ? false : Boolean(b.allow_multi_app_scan));
         setAllowedModules(Array.isArray(b.allowed_modules) ? b.allowed_modules : null);
       }
       if (resPlans.data?.success) {
