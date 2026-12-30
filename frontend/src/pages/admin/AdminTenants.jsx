@@ -15,6 +15,7 @@ export default function AdminTenants() {
 
   // Create Business & Owner modal
   const [showAddModal, setShowAddModal] = useState(false);
+  const [modalError, setModalError] = useState('');
   const [newBusinessForm, setNewBusinessForm] = useState({
     businessName: '',
     name: '',
@@ -59,11 +60,12 @@ export default function AdminTenants() {
   const handleCreateBusiness = async (e) => {
     e.preventDefault();
     if (!newBusinessForm.businessName.trim() || !newBusinessForm.name.trim() || !newBusinessForm.email.trim() || !newBusinessForm.password.trim()) {
-      setFeedback({ type: 'danger', text: 'Please fill in all required fields.' });
+      setModalError('Please fill in all required fields.');
       return;
     }
 
     setCreating(true);
+    setModalError('');
     setFeedback({ type: '', text: '' });
     try {
       const res = await api.post('/admin/businesses', newBusinessForm);
@@ -73,6 +75,7 @@ export default function AdminTenants() {
           text: `🎉 Business "${newBusinessForm.businessName}" created! Owner: ${newBusinessForm.email}`
         });
         setShowAddModal(false);
+        setModalError('');
         setNewBusinessForm({
           businessName: '',
           name: '',
@@ -83,10 +86,9 @@ export default function AdminTenants() {
         await fetchTenants();
       }
     } catch (err) {
-      setFeedback({
-        type: 'danger',
-        text: err.response?.data?.error?.message || err.response?.data?.message || 'Failed to create business and owner account.'
-      });
+      setModalError(
+        err.response?.data?.error?.message || err.response?.data?.message || 'Failed to create business and owner account.'
+      );
     } finally {
       setCreating(false);
     }
@@ -146,7 +148,7 @@ export default function AdminTenants() {
               </button>
               <button
                 className="btn btn-primary btn-sm d-flex align-items-center gap-2 shadow-xs"
-                onClick={() => setShowAddModal(true)}
+                onClick={() => { setModalError(''); setShowAddModal(true); }}
               >
                 <i className="bi bi-plus-circle-fill"></i>
                 <span>Add Business & Owner</span>
@@ -265,6 +267,15 @@ export default function AdminTenants() {
 
               <form onSubmit={handleCreateBusiness}>
                 <div className="modal-body p-4">
+                  {modalError && (
+                    <div className="alert alert-danger d-flex align-items-center justify-content-between py-2 px-3 mb-3 rounded-3" role="alert">
+                      <div className="small fw-medium">
+                        <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                        {modalError}
+                      </div>
+                      <button type="button" className="btn-close btn-close-sm ms-2" onClick={() => setModalError('')}></button>
+                    </div>
+                  )}
                   <div className="row g-4">
                     {/* Business Details */}
                     <div className="col-12">
