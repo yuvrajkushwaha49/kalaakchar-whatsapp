@@ -19,7 +19,32 @@ export default function TemplateDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshingStatus, setRefreshingStatus] = useState(false);
+  const cooldownKey = `cf_tpl_status_cooldown_${id}`;
+  const [statusCooldownLeft, setStatusCooldownLeft] = useState(() => {
+    const until = Number(localStorage.getItem(`cf_tpl_status_cooldown_${id}`) || 0);
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  });
   const [feedback, setFeedback] = useState({ type: '', text: '' });
+
+  useEffect(() => {
+    const until = Number(localStorage.getItem(cooldownKey) || 0);
+    setStatusCooldownLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+  }, [cooldownKey]);
+
+  useEffect(() => {
+    if (statusCooldownLeft <= 0) return;
+    const timer = setInterval(() => {
+      const until = Number(localStorage.getItem(cooldownKey) || 0);
+      setStatusCooldownLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [statusCooldownLeft, cooldownKey]);
+
+  const formatCooldown = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
   const [copiedKey, setCopiedKey] = useState('');
   const [activeTab, setActiveTab] = useState('components'); // 'components' | 'report' | 'campaigns' | 'test'
   const [compareTemplateId, setCompareTemplateId] = useState('');
@@ -75,12 +100,16 @@ export default function TemplateDetail() {
   };
 
   const handleCheckLiveStatus = async () => {
+    if (refreshingStatus || statusCooldownLeft > 0) return;
     try {
       setRefreshingStatus(true);
       setFeedback({ type: '', text: '' });
       const res = await api.get(`/whatsapp/templates/${id}/status`);
       if (res.data?.success && res.data.data) {
         const updated = res.data.data;
+        const until = Date.now() + 5 * 60 * 1000;
+        localStorage.setItem(cooldownKey, String(until));
+        setStatusCooldownLeft(300);
         setTemplate(prev => ({ ...prev, ...updated }));
         setFeedback({
           type: 'success',
@@ -292,18 +321,25 @@ export default function TemplateDetail() {
               <i className="bi bi-arrow-left"></i>
               <span>Templates Studio</span>
             </Link>
-            <span className="td-status-pill-top">
+            <span className={`td-status-pill-top ${isPending ? 'badge-pending' : ''}`}>
               {template.status}
             </span>
           </div>
 
           <button
             onClick={handleCheckLiveStatus}
-            disabled={refreshingStatus}
+            disabled={refreshingStatus || statusCooldownLeft > 0}
             className="td-btn-check-status-top"
+            title={statusCooldownLeft > 0 ? `Wait ${formatCooldown(statusCooldownLeft)} before checking again` : 'Check Live Status'}
           >
             <i className={`bi bi-arrow-repeat ${refreshingStatus ? 'spin-icon' : ''}`}></i>
-            <span>Check Status</span>
+            <span>
+              {refreshingStatus
+                ? 'Checking...'
+                : statusCooldownLeft > 0
+                ? `Check (${formatCooldown(statusCooldownLeft)})`
+                : 'Check Status'}
+            </span>
           </button>
         </div>
 
@@ -312,8 +348,8 @@ export default function TemplateDetail() {
           {/* Row 1: Badges & Action Buttons */}
           <div className="td-hero-row-top">
             <div className="td-hero-badges">
-              <span className="td-badge-approved">
-                <i className="bi bi-check-lg"></i>
+              <span className={`td-badge-approved ${isPending ? 'badge-pending' : ''}`}>
+                <i className={`bi ${isPending ? 'bi-hourglass-split' : 'bi-check-lg'}`}></i>
                 <span>{template.status}</span>
               </span>
               <span className="td-badge-cat">
@@ -336,11 +372,18 @@ export default function TemplateDetail() {
               <button
                 type="button"
                 onClick={handleCheckLiveStatus}
-                disabled={refreshingStatus}
+                disabled={refreshingStatus || statusCooldownLeft > 0}
                 className="td-btn-check-live"
+                title={statusCooldownLeft > 0 ? `Wait ${formatCooldown(statusCooldownLeft)} before checking again` : 'Check Live Status'}
               >
                 <i className={`bi bi-arrow-repeat ${refreshingStatus ? 'spin-icon' : ''}`}></i>
-                <span>Check Live Status</span>
+                <span>
+                  {refreshingStatus
+                    ? 'Checking...'
+                    : statusCooldownLeft > 0
+                    ? `Check Live Status (${formatCooldown(statusCooldownLeft)})`
+                    : 'Check Live Status'}
+                </span>
               </button>
 
               <button
