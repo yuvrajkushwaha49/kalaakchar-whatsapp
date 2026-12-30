@@ -1584,11 +1584,45 @@ export async function getTemplate(businessId, templateId) {
       throw err;
     }
     const account = store.whatsappAccounts?.find(a => a.id === tpl.whatsapp_account_id) || null;
-    const campaigns = store.campaigns?.filter(c => c.template_id === tpl.id || c.template_name === tpl.name) || [];
+    const allBizCampaigns = store.campaigns?.filter(c => Number(c.business_id) === Number(businessId)) || [];
+    const campaigns = allBizCampaigns.filter(c => c.template_id === tpl.id || c.template_name === tpl.name);
+    const summarize = (list) => {
+      const totalSent = list.reduce((s, c) => s + Number(c.sent_count || 0), 0);
+      const totalDelivered = list.reduce((s, c) => s + Number(c.delivered_count || 0), 0);
+      const totalRead = list.reduce((s, c) => s + Number(c.read_count || 0), 0);
+      const totalFailed = list.reduce((s, c) => s + Number(c.failed_count || 0), 0);
+      const totalAudience = list.reduce((s, c) => s + Number(c.total_recipients || c.audience_count || 0), 0);
+      return {
+        totalCampaigns: list.length,
+        totalAudience,
+        totalSent,
+        totalDelivered,
+        totalRead,
+        totalFailed,
+        deliveryRate: totalSent > 0 ? Math.round((totalDelivered / totalSent) * 1000) / 10 : 0,
+        readRate: totalDelivered > 0 ? Math.round((totalRead / totalDelivered) * 1000) / 10 : 0
+      };
+    };
+    const report = summarize(campaigns);
+    const otherTemplates = (store.templates || [])
+      .filter(t => Number(t.business_id) === Number(businessId) && t.id !== tpl.id)
+      .map(t => {
+        const tCamps = allBizCampaigns.filter(c => c.template_id === t.id || c.template_name === t.name);
+        return {
+          id: t.id,
+          name: t.name,
+          category: t.category,
+          language: t.language,
+          status: t.status,
+          ...summarize(tCamps)
+        };
+      });
     return {
       ...tpl,
       account,
-      campaigns
+      campaigns,
+      report,
+      otherTemplates
     };
   }
 
@@ -1612,14 +1646,80 @@ export async function getTemplate(businessId, templateId) {
   }
 
   const campaigns = await executeQuery(
-    'SELECT id, name, status, total_recipients AS audience_count, sent_count, delivered_count, read_count, created_at FROM campaigns WHERE template_id = ? AND business_id = ? ORDER BY id DESC LIMIT 10',
+    'SELECT id, name, status, total_recipients AS audience_count, sent_count, delivered_count, read_count, failed_count, created_at FROM campaigns WHERE template_id = ? AND business_id = ? ORDER BY id DESC LIMIT 20',
     [tpl.id, businessId]
   ) || [];
+
+  const aggRows = await executeQuery(
+    `SELECT
+       COUNT(*) AS totalCampaigns,
+       COALESCE(SUM(total_recipients), 0) AS totalAudience,
+       COALESCE(SUM(sent_count), 0) AS totalSent,
+       COALESCE(SUM(delivered_count), 0) AS totalDelivered,
+       COALESCE(SUM(read_count), 0) AS totalRead,
+       COALESCE(SUM(failed_count), 0) AS totalFailed
+     FROM campaigns
+     WHERE template_id = ? AND business_id = ?`,
+    [tpl.id, businessId]
+  );
+  const agg = aggRows?.[0] || {};
+  const totalSent = Number(agg.totalSent || 0);
+  const totalDelivered = Number(agg.totalDelivered || 0);
+  const totalRead = Number(agg.totalRead || 0);
+  const report = {
+    totalCampaigns: Number(agg.totalCampaigns || 0),
+    totalAudience: Number(agg.totalAudience || 0),
+    totalSent,
+    totalDelivered,
+    totalRead,
+    totalFailed: Number(agg.totalFailed || 0),
+    deliveryRate: totalSent > 0 ? Math.round((totalDelivered / totalSent) * 1000) / 10 : 0,
+    readRate: totalDelivered > 0 ? Math.round((totalRead / totalDelivered) * 1000) / 10 : 0
+  };
+
+  const otherRaw = await executeQuery(
+    `SELECT
+       t.id, t.name, t.category, t.language, t.status,
+       COUNT(c.id) AS totalCampaigns,
+       COALESCE(SUM(c.sent_count), 0) AS totalSent,
+       COALESCE(SUM(c.delivered_count), 0) AS totalDelivered,
+       COALESCE(SUM(c.read_count), 0) AS totalRead,
+       COALESCE(SUM(c.failed_count), 0) AS totalFailed
+     FROM templates t
+     LEFT JOIN campaigns c ON c.template_id = t.id AND c.business_id = t.business_id
+     WHERE t.business_id = ? AND t.id <> ?
+     GROUP BY t.id
+     ORDER BY totalRead DESC, t.id DESC
+     LIMIT 50`,
+    [businessId, tpl.id]
+  ) || [];
+
+  const otherTemplates = otherRaw.map(o => {
+    const oSent = Number(o.totalSent || 0);
+    const oDeliv = Number(o.totalDelivered || 0);
+    const oRead = Number(o.totalRead || 0);
+    return {
+      id: o.id,
+      name: o.name,
+      category: o.category,
+      language: o.language,
+      status: o.status,
+      totalCampaigns: Number(o.totalCampaigns || 0),
+      totalSent: oSent,
+      totalDelivered: oDeliv,
+      totalRead: oRead,
+      totalFailed: Number(o.totalFailed || 0),
+      deliveryRate: oSent > 0 ? Math.round((oDeliv / oSent) * 1000) / 10 : 0,
+      readRate: oDeliv > 0 ? Math.round((oRead / oDeliv) * 1000) / 10 : 0
+    };
+  });
 
   return {
     ...tpl,
     account,
-    campaigns
+    campaigns,
+    report,
+    otherTemplates
   };
 }
 

@@ -21,7 +21,8 @@ export default function TemplateDetail() {
   const [refreshingStatus, setRefreshingStatus] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [copiedKey, setCopiedKey] = useState('');
-  const [activeTab, setActiveTab] = useState('components'); // 'components' | 'specs' | 'campaigns' | 'test'
+  const [activeTab, setActiveTab] = useState('components'); // 'components' | 'report' | 'campaigns' | 'test'
+  const [compareTemplateId, setCompareTemplateId] = useState('');
 
   // Live Variable Playground State (allows user to test different variables in phone preview)
   const [sampleVariables, setSampleVariables] = useState({});
@@ -576,11 +577,11 @@ export default function TemplateDetail() {
               </button>
               <button
                 type="button"
-                className={`td-tab-btn ${activeTab === 'specs' ? 'active' : ''}`}
-                onClick={() => setActiveTab('specs')}
+                className={`td-tab-btn ${activeTab === 'report' ? 'active' : ''}`}
+                onClick={() => setActiveTab('report')}
               >
-                <i className="bi bi-box"></i>
-                <span>Meta Cloud API Specs</span>
+                <i className="bi bi-bar-chart-line-fill"></i>
+                <span>Read Report & Compare</span>
               </button>
               <button
                 type="button"
@@ -697,48 +698,155 @@ export default function TemplateDetail() {
               </div>
             )}
 
-            {/* Tab 2: Meta Cloud API Specs */}
-            {activeTab === 'specs' && (
-              <div className="td-blueprint-card">
-                <div className="d-flex align-items-center justify-content-between mb-3">
-                  <h6 className="fw-bold text-dark mb-0">Meta Cloud API Specifications</h6>
-                  <span className="badge bg-light text-secondary border small">Cloud API v21.0</span>
+            {/* Tab 2: Read Report & Template Comparison */}
+            {activeTab === 'report' && (() => {
+              const rep = template.report || {
+                totalCampaigns: 0,
+                totalAudience: 0,
+                totalSent: 0,
+                totalDelivered: 0,
+                totalRead: 0,
+                totalFailed: 0,
+                deliveryRate: 0,
+                readRate: 0
+              };
+              const others = template.otherTemplates || [];
+              const compareTpl = others.find(o => String(o.id) === String(compareTemplateId)) || others[0] || null;
+              const readDiff = compareTpl ? Math.round((rep.readRate - compareTpl.readRate) * 10) / 10 : 0;
+
+              return (
+                <div className="td-blueprint-card">
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                      <h6 className="fw-bold text-dark mb-0">Template Read & Performance Report</h6>
+                      <small className="text-muted">Live delivery, read count & engagement across all campaigns</small>
+                    </div>
+                    <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                      {rep.totalCampaigns} Campaign{rep.totalCampaigns === 1 ? '' : 's'}
+                    </span>
+                  </div>
+
+                  {/* KPI Grid */}
+                  <div className="row g-3 mb-4">
+                    <div className="col-6 col-md-3">
+                      <div className="p-3 rounded-3 border bg-success-subtle border-success-subtle h-100">
+                        <div className="text-success small fw-semibold mb-1">
+                          <i className="bi bi-check2-all me-1"></i>Total Read
+                        </div>
+                        <div className="fs-4 fw-bold text-dark">{rep.totalRead}</div>
+                        <div className="text-success fw-semibold" style={{ fontSize: 12 }}>
+                          {rep.readRate}% Read Rate
+                        </div>
+                      </div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div className="p-3 rounded-3 border bg-light h-100">
+                        <div className="text-secondary small fw-semibold mb-1">
+                          <i className="bi bi-check2 me-1"></i>Delivered
+                        </div>
+                        <div className="fs-4 fw-bold text-dark">{rep.totalDelivered}</div>
+                        <div className="text-muted" style={{ fontSize: 12 }}>
+                          {rep.deliveryRate}% Delivery Rate
+                        </div>
+                      </div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div className="p-3 rounded-3 border bg-light h-100">
+                        <div className="text-secondary small fw-semibold mb-1">
+                          <i className="bi bi-send me-1"></i>Total Sent
+                        </div>
+                        <div className="fs-4 fw-bold text-dark">{rep.totalSent}</div>
+                        <div className="text-muted" style={{ fontSize: 12 }}>
+                          {rep.totalAudience} Audience
+                        </div>
+                      </div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div className="p-3 rounded-3 border bg-light h-100">
+                        <div className="text-danger small fw-semibold mb-1">
+                          <i className="bi bi-exclamation-circle me-1"></i>Failed
+                        </div>
+                        <div className="fs-4 fw-bold text-dark">{rep.totalFailed}</div>
+                        <div className="text-muted" style={{ fontSize: 12 }}>Undelivered</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Compare with Other Templates */}
+                  <div className="border-top pt-3">
+                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                      <div>
+                        <h6 className="fw-bold text-dark mb-0">Compare with Other Templates</h6>
+                        <small className="text-muted">Compare Read Rate, Delivery & Engagement side-by-side</small>
+                      </div>
+                      {others.length > 0 && (
+                        <select
+                          className="form-select form-select-sm"
+                          style={{ maxWidth: 260 }}
+                          value={compareTpl?.id || ''}
+                          onChange={(e) => setCompareTemplateId(e.target.value)}
+                        >
+                          {others.map(o => (
+                            <option key={o.id} value={o.id}>
+                              {o.name} ({o.totalRead} reads • {o.readRate}%)
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+
+                    {!compareTpl ? (
+                      <div className="p-3 rounded-3 bg-light border text-center small text-muted">
+                        No other templates found in this workspace to compare with yet.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="table-responsive border rounded-3 mb-3">
+                          <table className="table table-sm align-middle mb-0">
+                            <thead className="table-light">
+                              <tr>
+                                <th>Metric</th>
+                                <th className="text-success">{template.name} (Current)</th>
+                                <th className="text-secondary">{compareTpl.name}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr>
+                                <td className="fw-semibold text-secondary">Campaigns</td>
+                                <td className="fw-bold">{rep.totalCampaigns}</td>
+                                <td>{compareTpl.totalCampaigns}</td>
+                              </tr>
+                              <tr>
+                                <td className="fw-semibold text-secondary">Total Sent</td>
+                                <td className="fw-bold">{rep.totalSent}</td>
+                                <td>{compareTpl.totalSent}</td>
+                              </tr>
+                              <tr>
+                                <td className="fw-semibold text-secondary">Delivered (Rate)</td>
+                                <td className="fw-bold">{rep.totalDelivered} ({rep.deliveryRate}%)</td>
+                                <td>{compareTpl.totalDelivered} ({compareTpl.deliveryRate}%)</td>
+                              </tr>
+                              <tr>
+                                <td className="fw-semibold text-secondary">Read Count (Rate)</td>
+                                <td className="fw-bold text-success">
+                                  {rep.totalRead} ({rep.readRate}%)
+                                  {readDiff !== 0 && (
+                                    <span className={`badge ms-2 ${readDiff > 0 ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'}`}>
+                                      {readDiff > 0 ? `+${readDiff}% higher` : `${readDiff}%`}
+                                    </span>
+                                  )}
+                                </td>
+                                <td>{compareTpl.totalRead} ({compareTpl.readRate}%)</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="table-responsive border rounded-3 mb-3">
-                  <table className="table table-sm table-striped align-middle mb-0">
-                    <tbody>
-                      <tr>
-                        <td className="fw-semibold text-secondary w-25">Meta Template ID</td>
-                        <td><code>{template.meta_template_id}</code></td>
-                      </tr>
-                      <tr>
-                        <td className="fw-semibold text-secondary">Local Database ID</td>
-                        <td><code>#{template.id}</code></td>
-                      </tr>
-                      <tr>
-                        <td className="fw-semibold text-secondary">Template Name</td>
-                        <td><code>{template.name}</code></td>
-                      </tr>
-                      <tr>
-                        <td className="fw-semibold text-secondary">Category</td>
-                        <td>{template.category}</td>
-                      </tr>
-                      <tr>
-                        <td className="fw-semibold text-secondary">Language Code</td>
-                        <td><code>{template.language}</code></td>
-                      </tr>
-                      <tr>
-                        <td className="fw-semibold text-secondary">Target WABA ID</td>
-                        <td><code>{template.account?.waba_id}</code></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <pre className="p-3 bg-dark text-light rounded-3 small mb-0" style={{ maxHeight: '250px', overflowY: 'auto' }}>
-                  {JSON.stringify(template.components, null, 2)}
-                </pre>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Tab 3: Campaigns */}
             {activeTab === 'campaigns' && (
@@ -764,8 +872,9 @@ export default function TemplateDetail() {
                         <tr>
                           <th>Campaign Name</th>
                           <th>Status</th>
-                          <th>Audience</th>
                           <th>Sent</th>
+                          <th>Delivered</th>
+                          <th>Read</th>
                           <th>Created Date</th>
                         </tr>
                       </thead>
@@ -774,8 +883,9 @@ export default function TemplateDetail() {
                           <tr key={c.id}>
                             <td className="fw-semibold text-dark">{c.name}</td>
                             <td><span className="badge bg-success">{c.status}</span></td>
-                            <td>{c.audience_count || 0}</td>
                             <td>{c.sent_count || 0}</td>
+                            <td>{c.delivered_count || 0}</td>
+                            <td className="fw-bold text-success">{c.read_count || 0}</td>
                             <td className="text-muted small">{new Date(c.created_at).toLocaleDateString()}</td>
                           </tr>
                         ))}
