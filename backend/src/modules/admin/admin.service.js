@@ -515,12 +515,14 @@ export async function listAllBusinesses() {
     const store = getMemoryStore();
     return store.businesses.map(b => {
       const userCount = store.users.filter(u => u.business_id === b.id).length;
+      const waCount = (store.whatsapp_accounts || []).filter(w => w.business_id === b.id && w.status === 'connected').length;
       const owner = store.users.find(u => u.business_id === b.id && u.role === 'owner');
       const sub = store.subscriptions.find(s => s.business_id === b.id);
       const plan = sub ? store.subscription_plans.find(p => p.id === sub.plan_id) : null;
       return {
         ...b,
         userCount,
+        wa_count: waCount,
         owner_name: owner?.name || 'N/A',
         owner_email: owner?.email || 'N/A',
         planName: plan?.name || 'Free Trial',
@@ -532,6 +534,7 @@ export async function listAllBusinesses() {
   return executeQuery(`
     SELECT b.*, 
       COUNT(DISTINCT u.id) as userCount,
+      (SELECT COUNT(*) FROM whatsapp_accounts wa WHERE wa.business_id = b.id AND wa.status = 'connected') as wa_count,
       COALESCE(p.name, 'Free Trial') as planName,
       COALESCE(s.status, 'active') as subscriptionStatus,
       (SELECT name FROM users WHERE business_id = b.id AND role = 'owner' LIMIT 1) as owner_name,

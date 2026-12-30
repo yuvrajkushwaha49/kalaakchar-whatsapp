@@ -140,7 +140,7 @@ export default function SwitchClientModal({ isOpen, onClose }) {
 
           {loading ? (
             <div className="switch-client-loading">
-              <div className="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+              <div className="spinner-border spinner-border-sm text-success me-2" role="status"></div>
               <span>Fetching registered clients...</span>
             </div>
           ) : filteredBusinesses.length === 0 ? (
