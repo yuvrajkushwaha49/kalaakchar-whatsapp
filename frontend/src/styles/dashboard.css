@@ -9894,8 +9894,8 @@ h6,
 .mt-hero-banner {
   background: #ffffff;
   background-image:
-    radial-gradient(circle at 95% 30%, rgba(8, 102, 255, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(0, 200, 240, 0.06) 0%, transparent 50%);
+    radial-gradient(circle at 95% 30%, rgba(0, 168, 68, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(0, 217, 36, 0.06) 0%, transparent 50%);
   border: 1px solid #E5EAF2;
   border-radius: 14px;
   padding: 1.25rem 1.75rem;
@@ -9925,7 +9925,7 @@ h6,
   color: #ffffff;
   font-size: 1.5rem;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(8, 102, 255, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 168, 68, 0.22);
 }
 
 .mt-hero-title {
@@ -9965,15 +9965,21 @@ h6,
   transition: all 0.2s ease;
 }
 
-.mt-btn-sync:hover {
-  background: #EDF4FF;
-  border-color: #BFDBFE;
+.mt-btn-sync:hover:not(:disabled) {
+  background: #ECFDF5;
+  border-color: #008A36;
+  color: #008A36;
+}
+
+.mt-btn-sync:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .mt-btn-create {
-  background: #00A844;
+  background: var(--brand-gradient, linear-gradient(135deg, #008A36 0%, #00B248 55%, #00D924 100%));
   color: #ffffff;
-  border: 1px solid #00A844;
+  border: none;
   font-weight: 600;
   border-radius: 10px;
   padding: 0.55rem 1.35rem;
@@ -9983,14 +9989,13 @@ h6,
   gap: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(8, 102, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 168, 68, 0.25);
 }
 
 .mt-btn-create:hover {
-  background: #0756D6;
-  border-color: #0756D6;
+  background: #008A36;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(8, 102, 255, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 168, 68, 0.35);
 }
 
 /* 2. 5 KPI Stat Cards */
@@ -10051,7 +10056,7 @@ h6,
 }
 
 .mt-stat-icon-green-square {
-  background: #EDF4FF;
+  background: #ECFDF5;
   color: #00A844;
   border-radius: 8px;
 }
@@ -10482,7 +10487,7 @@ h6,
 }
 
 .mt-btn-quick-test:hover {
-  background: #0756D6;
+  background: #008A36;
 }
 
 .mt-btn-studio {
