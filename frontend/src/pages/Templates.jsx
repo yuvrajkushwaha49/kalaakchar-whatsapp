@@ -40,7 +40,27 @@ export default function Templates() {
   const [stats, setStats] = useState({ total: 0, approved: 0, pending: 0, rejected: 0, paused_or_disabled: 0 });
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [syncCooldownLeft, setSyncCooldownLeft] = useState(() => {
+    const until = Number(localStorage.getItem('cf_meta_sync_cooldown_until') || 0);
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  });
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
+
+  useEffect(() => {
+    if (syncCooldownLeft <= 0) return;
+    const timer = setInterval(() => {
+      const until = Number(localStorage.getItem('cf_meta_sync_cooldown_until') || 0);
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setSyncCooldownLeft(left);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [syncCooldownLeft]);
+
+  const formatCooldown = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
 
   // Filters
   const [activeFilter, setActiveFilter] = useState('ALL');
@@ -175,6 +195,7 @@ export default function Templates() {
   };
 
   const handleSyncFromMeta = async () => {
+    if (syncing || syncCooldownLeft > 0) return;
     try {
       setSyncing(true);
       setFeedbackMsg(null);
@@ -182,6 +203,9 @@ export default function Templates() {
         accountId: selectedAccountId !== 'ALL' ? selectedAccountId : undefined
       });
       if (res.data?.success) {
+        const until = Date.now() + 5 * 60 * 1000;
+        localStorage.setItem('cf_meta_sync_cooldown_until', String(until));
+        setSyncCooldownLeft(300);
         setFeedbackMsg({
           type: 'success',
           text: res.data.message || 'Templates successfully synchronized with Meta Cloud API.'
@@ -586,12 +610,22 @@ export default function Templates() {
               <button
                 type="button"
                 onClick={handleSyncFromMeta}
-                disabled={syncing}
+                disabled={syncing || syncCooldownLeft > 0}
                 className="mt-btn-sync"
-                title="Sync latest template approval statuses directly from Meta Cloud API"
+                title={
+                  syncCooldownLeft > 0
+                    ? `Please wait ${formatCooldown(syncCooldownLeft)} before syncing again`
+                    : 'Sync latest template approval statuses directly from Meta Cloud API'
+                }
               >
                 <i className={`bi bi-arrow-repeat ${syncing ? 'spin-icon' : ''}`}></i>
-                <span>Sync from Meta</span>
+                <span>
+                  {syncing
+                    ? 'Syncing...'
+                    : syncCooldownLeft > 0
+                    ? `Sync (${formatCooldown(syncCooldownLeft)})`
+                    : 'Sync from Meta'}
+                </span>
               </button>
               <button
                 type="button"
@@ -806,8 +840,17 @@ export default function Templates() {
               )}
               {!isAgent && (
                 <>
-                  <button onClick={handleSyncFromMeta} className="btn btn-outline-success btn-sm">
-                    <i className="bi bi-arrow-repeat me-1"></i> Sync from Meta
+                  <button
+                    onClick={handleSyncFromMeta}
+                    disabled={syncing || syncCooldownLeft > 0}
+                    className="btn btn-outline-success btn-sm"
+                  >
+                    <i className={`bi bi-arrow-repeat me-1 ${syncing ? 'spin-icon' : ''}`}></i>
+                    {syncing
+                      ? 'Syncing...'
+                      : syncCooldownLeft > 0
+                      ? `Sync (${formatCooldown(syncCooldownLeft)})`
+                      : 'Sync from Meta'}
                   </button>
                   <button onClick={handleOpenCreateModal} className="btn btn-success btn-sm">
                     <i className="bi bi-plus-circle me-1"></i> Create New Template
