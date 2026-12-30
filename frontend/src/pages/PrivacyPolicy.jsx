@@ -138,8 +138,8 @@ export default function PrivacyPolicy() {
                 </div>
                 <div className="text-muted small">
                   Email our Data Protection Officer at{' '}
-                  <a href="mailto:support@aiveexa.com" className="text-primary fw-medium text-decoration-none">
-                    support@aiveexa.com
+                  <a href="mailto:support@pragatiai.kalaakchar.in" className="text-primary fw-medium text-decoration-none">
+                    support@pragatiai.kalaakchar.in
                   </a>
                 </div>
               </div>
@@ -157,7 +157,7 @@ export default function PrivacyPolicy() {
                   Introduction & Overview
                 </div>
                 <p className="legal-text">
-                  Welcome to <strong>Pragati AI</strong> (accessible via <code>https://aiveexa.com</code> and related domains). Pragati AI operates an enterprise-grade multi-tenant Software-as-a-Service (SaaS) platform that empowers businesses, e-commerce stores, and organizations to automate customer messaging, run broadcast campaigns, manage customer inquiries via a team inbox, and deploy automated conversational workflows using the official <strong>Meta WhatsApp Business Cloud API</strong>.
+                  Welcome to <strong>Pragati AI</strong> (accessible via <code>https://pragatiai.kalaakchar.in</code> and related domains). Pragati AI operates an enterprise-grade multi-tenant Software-as-a-Service (SaaS) platform that empowers businesses, e-commerce stores, and organizations to automate customer messaging, run broadcast campaigns, manage customer inquiries via a team inbox, and deploy automated conversational workflows using the official <strong>Meta WhatsApp Business Cloud API</strong>.
                 </p>
                 <p className="legal-text">
                   We respect the privacy of our platform customers (business owners, workspace admins, and team agents) and their end-user recipients (consumers and contacts who receive WhatsApp messages from our customers). This policy governs how we collect, store, handle, and protect that data in compliance with international data privacy laws including the General Data Protection Regulation (GDPR), California Consumer Privacy Act (CCPA/CPRA), and the Digital Personal Data Protection Act (DPDP).
@@ -427,7 +427,7 @@ export default function PrivacyPolicy() {
                     Send an email from your registered account address to:
                   </p>
                   <div className="p-2 bg-white rounded border font-monospace text-primary fw-bold small mb-2">
-                    support@aiveexa.com
+                    support@pragatiai.kalaakchar.in
                   </div>
                   <p className="text-secondary small mb-0">
                     Subject Line: <code>User Data Deletion Request - Pragati AI</code>.<br />
@@ -482,14 +482,14 @@ export default function PrivacyPolicy() {
                   <div className="fw-bold text-dark fs-6 mb-2">Pragati AI Legal & Compliance Team</div>
                   <div className="text-secondary small mb-1">
                     <strong>Platform URL:</strong>{' '}
-                    <a href="https://aiveexa.com" target="_blank" rel="noopener noreferrer" className="text-primary text-decoration-none">
-                      https://aiveexa.com
+                    <a href="https://pragatiai.kalaakchar.in" target="_blank" rel="noopener noreferrer" className="text-primary text-decoration-none">
+                      https://pragatiai.kalaakchar.in
                     </a>
                   </div>
                   <div className="text-secondary small mb-1">
                     <strong>Data Protection Officer Email:</strong>{' '}
-                    <a href="mailto:support@aiveexa.com" className="text-primary text-decoration-none fw-medium">
-                      support@aiveexa.com
+                    <a href="mailto:support@pragatiai.kalaakchar.in" className="text-primary text-decoration-none fw-medium">
+                      support@pragatiai.kalaakchar.in
                     </a>
                   </div>
                   <div className="text-secondary small mb-0">
@@ -518,8 +518,8 @@ export default function PrivacyPolicy() {
               Terms of Service
             </Link>
             <span>•</span>
-            <a href="mailto:support@aiveexa.com" className="text-decoration-none text-muted">
-              support@aiveexa.com
+            <a href="mailto:support@pragatiai.kalaakchar.in" className="text-decoration-none text-muted">
+              support@pragatiai.kalaakchar.in
             </a>
           </div>
         </div>

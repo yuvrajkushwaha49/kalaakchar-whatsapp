@@ -42,16 +42,12 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
   'http://127.0.0.1:5174',
   'http://127.0.0.1:5175',
-  'http://whatsapp.kalaakchar.in',
-  'https://whatsapp.kalaakchar.in',
+  'https://app.pragatiai.kalaakchar.in',
+  'https://pragatiai.kalaakchar.in',
   'http://kalaakchar.in',
   'https://kalaakchar.in',
   'http://www.kalaakchar.in',
-  'https://www.kalaakchar.in',
-  'https://aiveexa.com',
-  'https://www.aiveexa.com',
-  'http://aiveexa.com',
-  'http://www.aiveexa.com'
+  'https://www.kalaakchar.in'
 ].filter(Boolean);
 
 export const isCorsOriginAllowed = (origin) => {
@@ -67,12 +63,7 @@ export const isCorsOriginAllowed = (origin) => {
     return true;
   }
 
-  // 3. Allow all subdomains of aiveexa.com
-  if (/^https?:\/\/([a-zA-Z0-9-]+\.)*aiveexa\.com(:\d+)?$/.test(cleanOrigin)) {
-    return true;
-  }
-
-  // 4. Allow local development origins
+  // 3. Allow local development origins
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(cleanOrigin)) {
     return true;
   }

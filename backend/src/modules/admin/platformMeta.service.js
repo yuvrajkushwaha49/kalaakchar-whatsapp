@@ -104,7 +104,7 @@ export async function getPlatformMetaConfig() {
     readinessStatus = 'disabled';
   }
 
-  const backendUrl = process.env.BACKEND_URL || 'http://whatsapp.kalaakchar.in';
+  const backendUrl = process.env.BACKEND_URL || 'https://app.pragatiai.kalaakchar.in';
   const webhookCallbackUrl = `${backendUrl}/api/webhooks/whatsapp`;
 
   return {

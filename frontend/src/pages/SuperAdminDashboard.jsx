@@ -828,14 +828,14 @@ export default function SuperAdminDashboard() {
                 <div className="mb-3">
                   <label className="small text-muted fw-bold">1. App Domains (Settings → Basic)</label>
                   <div className="p-2 bg-light rounded font-monospace small border">
-                    kalaakchar.in, whatsapp.kalaakchar.in
+                    kalaakchar.in, app.pragatiai.kalaakchar.in, pragatiai.kalaakchar.in
                   </div>
                 </div>
 
                 <div className="mb-3">
                   <label className="small text-muted fw-bold">2. Valid OAuth Redirect URIs (Facebook Login → Settings)</label>
                   <div className="p-2 bg-light rounded font-monospace small border">
-                    http://whatsapp.kalaakchar.in/whatsapp/callback
+                    https://app.pragatiai.kalaakchar.in/whatsapp/callback
                   </div>
                 </div>
 

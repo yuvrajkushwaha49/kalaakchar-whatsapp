@@ -176,7 +176,7 @@ export default function Landing() {
                 <span className="mockup-dot bg-danger"></span>
                 <span className="mockup-dot bg-warning"></span>
                 <span className="mockup-dot bg-success"></span>
-                <span className="text-muted small ms-2 d-none d-sm-inline">aiveexa.com/dashboard/campaigns</span>
+                <span className="text-muted small ms-2 d-none d-sm-inline">app.pragatiai.kalaakchar.in/dashboard/campaigns</span>
               </div>
               <div className="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill small">
                 <i className="bi bi-lightning-charge-fill me-1"></i> Live Campaign Monitor
@@ -733,8 +733,8 @@ export default function Landing() {
               <ul className="list-unstyled d-flex flex-column gap-2 small">
                 <li><a href="#pricing">Pricing Plans</a></li>
                 <li><a href="#faqs">Knowledge Base</a></li>
-                <li><a href="mailto:support@aiveexa.com">Technical Support</a></li>
-                <li><a href="mailto:partner@aiveexa.com">Become a Partner</a></li>
+                <li><a href="mailto:support@pragatiai.kalaakchar.in">Technical Support</a></li>
+                <li><a href="mailto:partner@pragatiai.kalaakchar.in">Become a Partner</a></li>
               </ul>
             </div>
 
@@ -761,7 +761,7 @@ export default function Landing() {
               <span>•</span>
               <Link to="/terms" className="text-muted">Terms of Service</Link>
               <span>•</span>
-              <a href="mailto:support@aiveexa.com" className="text-muted">support@aiveexa.com</a>
+              <a href="mailto:support@pragatiai.kalaakchar.in" className="text-muted">support@pragatiai.kalaakchar.in</a>
             </div>
           </div>
         </div>

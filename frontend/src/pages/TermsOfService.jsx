@@ -142,8 +142,8 @@ export default function TermsOfService() {
                 </div>
                 <div className="text-muted small">
                   Contact our Legal Department at{' '}
-                  <a href="mailto:support@aiveexa.com" className="text-primary fw-medium text-decoration-none">
-                    support@aiveexa.com
+                  <a href="mailto:support@pragatiai.kalaakchar.in" className="text-primary fw-medium text-decoration-none">
+                    support@pragatiai.kalaakchar.in
                   </a>
                 </div>
               </div>
@@ -161,7 +161,7 @@ export default function TermsOfService() {
                   Introduction
                 </div>
                 <p className="legal-text">
-                  Welcome to <strong>Pragati AI</strong> ("Pragati AI", "we", "us", or "our"). These Terms of Service ("Terms") constitute a legally binding agreement between you (whether individually or as an authorized representative of a business entity) and Pragati AI, concerning your access to and use of <code>https://aiveexa.com</code>, our software platform, APIs, sub-domains, and associated services (collectively, the "Services").
+                  Welcome to <strong>Pragati AI</strong> ("Pragati AI", "we", "us", or "our"). These Terms of Service ("Terms") constitute a legally binding agreement between you (whether individually or as an authorized representative of a business entity) and Pragati AI, concerning your access to and use of <code>https://pragatiai.kalaakchar.in</code>, our software platform, APIs, sub-domains, and associated services (collectively, the "Services").
                 </p>
                 <p className="legal-text">
                   Pragati AI provides a cloud-based multi-tenant customer communication and marketing automation platform built upon the official <strong>Meta WhatsApp Business Cloud API</strong>.
@@ -221,7 +221,7 @@ export default function TermsOfService() {
                 <ul className="legal-list">
                   <li>Provide accurate, current, and complete registration details and business contact information.</li>
                   <li>Maintain the security and confidentiality of your login passwords and API credentials.</li>
-                  <li>Notify us immediately at <code>support@aiveexa.com</code> if you suspect any unauthorized access or breach of your account.</li>
+                  <li>Notify us immediately at <code>support@pragatiai.kalaakchar.in</code> if you suspect any unauthorized access or breach of your account.</li>
                   <li>Assume full legal responsibility for all broadcasts, messages, and actions dispatched from your workspace or through connected WhatsApp numbers.</li>
                 </ul>
               </section>
@@ -464,14 +464,14 @@ export default function TermsOfService() {
                   <div className="fw-bold text-dark fs-6 mb-2">Pragati AI Legal Department</div>
                   <div className="text-secondary small mb-1">
                     <strong>Official Platform Domain:</strong>{' '}
-                    <a href="https://aiveexa.com" target="_blank" rel="noopener noreferrer" className="text-primary text-decoration-none">
-                      https://aiveexa.com
+                    <a href="https://pragatiai.kalaakchar.in" target="_blank" rel="noopener noreferrer" className="text-primary text-decoration-none">
+                      https://pragatiai.kalaakchar.in
                     </a>
                   </div>
                   <div className="text-secondary small mb-1">
                     <strong>Legal & Support Email:</strong>{' '}
-                    <a href="mailto:support@aiveexa.com" className="text-primary text-decoration-none fw-medium">
-                      support@aiveexa.com
+                    <a href="mailto:support@pragatiai.kalaakchar.in" className="text-primary text-decoration-none fw-medium">
+                      support@pragatiai.kalaakchar.in
                     </a>
                   </div>
                   <div className="text-secondary small mb-0">
@@ -500,8 +500,8 @@ export default function TermsOfService() {
               Terms of Service
             </Link>
             <span>•</span>
-            <a href="mailto:support@aiveexa.com" className="text-decoration-none text-muted">
-              support@aiveexa.com
+            <a href="mailto:support@pragatiai.kalaakchar.in" className="text-decoration-none text-muted">
+              support@pragatiai.kalaakchar.in
             </a>
           </div>
         </div>
