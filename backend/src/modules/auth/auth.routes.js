@@ -21,6 +21,9 @@ router.post('/login', validate(loginSchema), authController.login);
 router.post('/logout', authenticate, authController.logout);
 router.get('/me', authenticate, authController.me);
 router.post('/verify-password', authenticate, authController.verifyPassword);
+router.post('/workspace-profile/send-otp', authenticate, authController.sendWorkspaceProfileOtp);
+router.post('/workspace-profile/verify-otp', authenticate, authController.verifyWorkspaceProfileOtp);
+router.patch('/workspace-profile', authenticate, authController.updateWorkspaceProfile);
 
 // Password Reset via Email OTP
 router.post('/forgot-password', validate(forgotPasswordSchema), authController.forgotPassword);

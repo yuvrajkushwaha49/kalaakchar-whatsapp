@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import AiwavoHeader from '../components/AiwavoHeader';
 import WhatsAppBusinessProfile from '../components/WhatsAppBusinessProfile';
@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 
 export default function Settings() {
-  const { business } = useAuth();
+  const { user, business, subscription, checkAuth } = useAuth();
   const outletContext = useOutletContext();
   const onToggleSidebar = outletContext?.onToggleSidebar;
 
@@ -32,6 +32,91 @@ export default function Settings() {
   // Feedback Toasts
   const [copiedField, setCopiedField] = useState(null);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
+
+  // Workspace Profile (All Business Details + OTP-gated Name & Password edit)
+  const [wpBusinessName, setWpBusinessName] = useState(business?.name || '');
+  const [wpOwnerName, setWpOwnerName] = useState(user?.name || '');
+  const [wpNewPassword, setWpNewPassword] = useState('');
+  const [showWpPassword, setShowWpPassword] = useState(false);
+  const [wpOtpStep, setWpOtpStep] = useState('idle'); // 'idle' | 'otp_sent' | 'verified'
+  const [wpOtpCode, setWpOtpCode] = useState('');
+  const [wpVerificationToken, setWpVerificationToken] = useState('');
+  const [wpBusy, setWpBusy] = useState(false);
+  const [wpError, setWpError] = useState('');
+  const [wpSuccess, setWpSuccess] = useState('');
+
+  useEffect(() => {
+    setWpBusinessName(business?.name || '');
+    setWpOwnerName(user?.name || '');
+  }, [business?.name, user?.name]);
+
+  const handleSendWorkspaceOtp = async () => {
+    setWpError('');
+    setWpSuccess('');
+    setWpBusy(true);
+    try {
+      const res = await api.post('/auth/workspace-profile/send-otp');
+      setWpOtpStep('otp_sent');
+      setWpOtpCode('');
+      setWpSuccess(res.data?.message || `Verification OTP sent to ${user?.email}`);
+    } catch (err) {
+      setWpError(err.response?.data?.error?.message || err.response?.data?.message || 'Failed to send Email OTP.');
+    } finally {
+      setWpBusy(false);
+    }
+  };
+
+  const handleVerifyWorkspaceOtp = async (e) => {
+    e.preventDefault();
+    if (!wpOtpCode.trim()) {
+      setWpError('Please enter the 6-digit OTP sent to your email.');
+      return;
+    }
+    setWpError('');
+    setWpSuccess('');
+    setWpBusy(true);
+    try {
+      const res = await api.post('/auth/workspace-profile/verify-otp', { otp: wpOtpCode.trim() });
+      const token = res.data?.data?.verificationToken;
+      if (!token) throw new Error('Verification token missing');
+      setWpVerificationToken(token);
+      setWpOtpStep('verified');
+      setWpSuccess('Email verified! You can now update Name and Password.');
+    } catch (err) {
+      setWpError(err.response?.data?.error?.message || err.response?.data?.message || 'Invalid or expired OTP.');
+    } finally {
+      setWpBusy(false);
+    }
+  };
+
+  const handleSaveWorkspaceProfile = async (e) => {
+    e.preventDefault();
+    setWpError('');
+    setWpSuccess('');
+    if (!wpBusinessName.trim() || !wpOwnerName.trim()) {
+      setWpError('Business Name and Account Name cannot be empty.');
+      return;
+    }
+    setWpBusy(true);
+    try {
+      await api.patch('/auth/workspace-profile', {
+        verificationToken: wpVerificationToken,
+        businessName: wpBusinessName.trim(),
+        name: wpOwnerName.trim(),
+        newPassword: wpNewPassword.trim() || undefined
+      });
+      await checkAuth();
+      setWpNewPassword('');
+      setWpOtpCode('');
+      setWpVerificationToken('');
+      setWpOtpStep('idle');
+      setWpSuccess('Workspace Name & Password updated successfully!');
+    } catch (err) {
+      setWpError(err.response?.data?.error?.message || err.response?.data?.message || 'Failed to update profile.');
+    } finally {
+      setWpBusy(false);
+    }
+  };
 
   const MASKED_STRING = '••••••••••••••••••••••••••••••••••••••••';
 
@@ -146,41 +231,244 @@ export default function Settings() {
         ) : (
           <div className="row g-4">
             {/* Workspace Profile */}
-            <div className="col-12 col-lg-8">
+            <div className="col-12 col-lg-9">
               <div className="settings-card">
                 <div className="settings-card-header">
-                  <h5 className="settings-card-title">
-                    <i className="bi bi-building text-success"></i>
-                    <span>Workspace Profile</span>
-                  </h5>
+                  <div>
+                    <h5 className="settings-card-title mb-0">
+                      <i className="bi bi-building text-success"></i>
+                      <span>Workspace Profile</span>
+                    </h5>
+                    <small className="text-muted">
+                      Complete business details. Only Name & Password can be edited after Email OTP verification.
+                    </small>
+                  </div>
                   <span className="badge bg-success-subtle text-success fw-bold px-2 py-1">Verified Tenant</span>
                 </div>
+
                 <div className="settings-card-body">
-                  <div className="mb-3">
-                    <label className="settings-label">Workspace Name</label>
-                    <input type="text" className="settings-input" defaultValue={business?.name} readOnly />
-                  </div>
-                  <div className="mb-3">
-                    <label className="settings-label">Tenant Slug Identifier</label>
-                    <input type="text" className="settings-input font-monospace" defaultValue={business?.slug} readOnly />
-                  </div>
-                  <div className="mb-3">
-                    <label className="settings-label">Workspace Timezone</label>
-                    <input
-                      type="text"
-                      className="settings-input"
-                      defaultValue={business?.timezone || 'Asia/Kolkata'}
-                      readOnly
-                    />
-                  </div>
-                  <div className="mb-3">
-                    <label className="settings-label">Tenant Status</label>
-                    <div>
-                      <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-bold">
-                        <i className="bi bi-patch-check-fill me-1"></i> {business?.status || 'Active'}
-                      </span>
+                  {wpError && (
+                    <div className="alert alert-danger py-2 px-3 small mb-3">
+                      <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                      {wpError}
                     </div>
+                  )}
+                  {wpSuccess && (
+                    <div className="alert alert-success py-2 px-3 small mb-3">
+                      <i className="bi bi-check-circle-fill me-2"></i>
+                      {wpSuccess}
+                    </div>
+                  )}
+
+                  {/* Email OTP Verification Gate */}
+                  <div
+                    className="p-3 rounded-3 mb-4 border"
+                    style={{
+                      background: wpOtpStep === 'verified' ? '#ECFDF5' : '#F8FAFC',
+                      borderColor: wpOtpStep === 'verified' ? '#A7F3D0' : '#E2E8F0'
+                    }}
+                  >
+                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                      <div>
+                        <div className="fw-semibold small text-dark">
+                          <i
+                            className={`bi ${
+                              wpOtpStep === 'verified' ? 'bi-patch-check-fill text-success' : 'bi-shield-lock-fill text-success'
+                            } me-1`}
+                          ></i>
+                          {wpOtpStep === 'verified'
+                            ? 'Email OTP Verified — Name & Password Unlocked'
+                            : 'Email OTP Verification Required to Edit Name or Password'}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: 12 }}>
+                          OTP will be sent to your registered email: <strong>{user?.email || 'N/A'}</strong>
+                        </div>
+                      </div>
+
+                      {wpOtpStep === 'idle' && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-success fw-semibold px-3"
+                          onClick={handleSendWorkspaceOtp}
+                          disabled={wpBusy || !user?.email}
+                        >
+                          {wpBusy ? 'Sending OTP...' : 'Send Email OTP to Edit'}
+                        </button>
+                      )}
+                      {wpOtpStep === 'verified' && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-secondary"
+                          onClick={() => {
+                            setWpOtpStep('idle');
+                            setWpVerificationToken('');
+                            setWpNewPassword('');
+                            setWpBusinessName(business?.name || '');
+                            setWpOwnerName(user?.name || '');
+                          }}
+                          disabled={wpBusy}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+
+                    {wpOtpStep === 'otp_sent' && (
+                      <form onSubmit={handleVerifyWorkspaceOtp} className="d-flex flex-wrap align-items-center gap-2 mt-3">
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          style={{ maxWidth: 200 }}
+                          placeholder="Enter 6-digit OTP"
+                          value={wpOtpCode}
+                          onChange={(e) => setWpOtpCode(e.target.value)}
+                          maxLength={10}
+                          autoFocus
+                          disabled={wpBusy}
+                        />
+                        <button type="submit" className="btn btn-sm btn-success fw-semibold" disabled={wpBusy}>
+                          {wpBusy ? 'Verifying...' : 'Verify OTP'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-secondary"
+                          onClick={handleSendWorkspaceOtp}
+                          disabled={wpBusy}
+                        >
+                          Resend OTP
+                        </button>
+                      </form>
+                    )}
                   </div>
+
+                  <form onSubmit={handleSaveWorkspaceProfile}>
+                    <div className="row g-3">
+                      <div className="col-md-6">
+                        <label className="settings-label">
+                          Workspace / Business Name{' '}
+                          <span className="badge bg-light text-secondary border ms-1" style={{ fontSize: 10 }}>
+                            {wpOtpStep === 'verified' ? 'Editable' : 'OTP Locked'}
+                          </span>
+                        </label>
+                        <input
+                          type="text"
+                          className="settings-input"
+                          value={wpBusinessName}
+                          onChange={(e) => setWpBusinessName(e.target.value)}
+                          readOnly={wpOtpStep !== 'verified'}
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="settings-label">
+                          Owner / Account Name{' '}
+                          <span className="badge bg-light text-secondary border ms-1" style={{ fontSize: 10 }}>
+                            {wpOtpStep === 'verified' ? 'Editable' : 'OTP Locked'}
+                          </span>
+                        </label>
+                        <input
+                          type="text"
+                          className="settings-input"
+                          value={wpOwnerName}
+                          onChange={(e) => setWpOwnerName(e.target.value)}
+                          readOnly={wpOtpStep !== 'verified'}
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="settings-label">Registered Email (Read-only)</label>
+                        <input type="text" className="settings-input" value={user?.email || 'N/A'} readOnly />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="settings-label">Contact Number (Read-only)</label>
+                        <input type="text" className="settings-input" value={user?.phone || 'Not provided'} readOnly />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="settings-label">Tenant Slug Identifier (Read-only)</label>
+                        <input
+                          type="text"
+                          className="settings-input font-monospace"
+                          value={business?.slug || 'N/A'}
+                          readOnly
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="settings-label">Workspace Timezone (Read-only)</label>
+                        <input
+                          type="text"
+                          className="settings-input"
+                          value={business?.timezone || 'Asia/Kolkata'}
+                          readOnly
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="settings-label">Subscription Plan (Read-only)</label>
+                        <input
+                          type="text"
+                          className="settings-input"
+                          value={`${subscription?.plan_name || 'Free Trial'} (${subscription?.status || 'active'})`}
+                          readOnly
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="settings-label">Account Role & Status (Read-only)</label>
+                        <div className="d-flex align-items-center gap-2 mt-1">
+                          <span className="badge bg-light text-dark border px-3 py-2 text-uppercase">
+                            {user?.role || 'owner'}
+                          </span>
+                          <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-bold">
+                            <i className="bi bi-patch-check-fill me-1"></i> {business?.status || 'Active'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="col-12">
+                        <label className="settings-label">
+                          New Login Password{' '}
+                          <span className="badge bg-light text-secondary border ms-1" style={{ fontSize: 10 }}>
+                            {wpOtpStep === 'verified' ? 'Editable (Optional)' : 'OTP Locked'}
+                          </span>
+                        </label>
+                        <div className="input-group">
+                          <input
+                            type={showWpPassword ? 'text' : 'password'}
+                            className="form-control"
+                            placeholder={
+                              wpOtpStep === 'verified'
+                                ? 'Enter new password (leave blank to keep current password)'
+                                : 'Verify Email OTP above to set a new password'
+                            }
+                            value={wpNewPassword}
+                            onChange={(e) => setWpNewPassword(e.target.value)}
+                            readOnly={wpOtpStep !== 'verified'}
+                            disabled={wpOtpStep !== 'verified'}
+                          />
+                          {wpOtpStep === 'verified' && (
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary"
+                              onClick={() => setShowWpPassword((p) => !p)}
+                            >
+                              <i className={`bi ${showWpPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {wpOtpStep === 'verified' && (
+                      <div className="d-flex justify-content-end mt-4 pt-3 border-top">
+                        <button type="submit" className="btn btn-success fw-semibold px-4" disabled={wpBusy}>
+                          {wpBusy ? 'Saving...' : 'Save Name & Password'}
+                        </button>
+                      </div>
+                    )}
+                  </form>
                 </div>
               </div>
             </div>

@@ -142,6 +142,33 @@ export async function resetPassword(req, res, next) {
   }
 }
 
+export async function sendWorkspaceProfileOtp(req, res, next) {
+  try {
+    const result = await authService.sendWorkspaceProfileOtp(req.user.id);
+    res.json({ success: true, message: result.message || 'OTP sent to your registered email', data: result });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyWorkspaceProfileOtp(req, res, next) {
+  try {
+    const result = await authService.verifyWorkspaceProfileOtp(req.user.id, req.body?.otp);
+    res.json({ success: true, message: 'Email verified successfully', data: result });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateWorkspaceProfile(req, res, next) {
+  try {
+    const result = await authService.updateWorkspaceProfile(req.user.id, req.body || {});
+    res.json({ success: true, message: 'Workspace profile updated successfully', data: result });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export default {
   register,
   login,
@@ -150,5 +177,8 @@ export default {
   verifyPassword,
   forgotPassword,
   verifyOtp,
-  resetPassword
+  resetPassword,
+  sendWorkspaceProfileOtp,
+  verifyWorkspaceProfileOtp,
+  updateWorkspaceProfile
 };

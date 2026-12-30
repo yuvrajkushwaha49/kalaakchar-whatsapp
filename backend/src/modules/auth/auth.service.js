@@ -310,7 +310,7 @@ export async function login({ email, password }) {
 
 export async function getCurrentUser(userId) {
   const users = await executeQuery(
-    'SELECT id, business_id, name, email, role, is_email_verified, status, created_at FROM users WHERE id = ? LIMIT 1',
+    'SELECT id, business_id, name, email, phone, role, is_email_verified, status, created_at FROM users WHERE id = ? LIMIT 1',
     [userId]
   );
   if (!users || users.length === 0) {
@@ -551,6 +551,93 @@ export async function resetPasswordWithToken({ email, resetToken, newPassword })
   return { success: true, message: 'Password has been reset successfully' };
 }
 
+export async function sendWorkspaceProfileOtp(userId) {
+  const users = await executeQuery('SELECT id, name, email FROM users WHERE id = ? LIMIT 1', [userId]);
+  if (!users || users.length === 0) {
+    const err = new Error('User not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  const u = users[0];
+  return requestRegisterEmailOtp({ email: u.email, name: u.name });
+}
+
+export async function verifyWorkspaceProfileOtp(userId, otp) {
+  const users = await executeQuery('SELECT id, email FROM users WHERE id = ? LIMIT 1', [userId]);
+  if (!users || users.length === 0) {
+    const err = new Error('User not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  return verifyRegisterEmailOtp({ email: users[0].email, otp });
+}
+
+export async function updateWorkspaceProfile(userId, { verificationToken, businessName, name, newPassword }) {
+  await ensureEmailVerificationsTable();
+  const users = await executeQuery('SELECT * FROM users WHERE id = ? LIMIT 1', [userId]);
+  if (!users || users.length === 0) {
+    const err = new Error('User not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  const user = users[0];
+  const cleanEmail = user.email.trim().toLowerCase();
+
+  let verifRecord = null;
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    verifRecord = (store.email_verifications || []).find(
+      r => r.email.toLowerCase() === cleanEmail && r.verification_token === verificationToken && r.is_verified && new Date(r.expires_at) > new Date()
+    );
+  } else {
+    const vRows = await executeQuery(
+      'SELECT * FROM email_verifications WHERE LOWER(email) = ? AND verification_token = ? AND is_verified = 1 AND expires_at > NOW() ORDER BY id DESC LIMIT 1',
+      [cleanEmail, verificationToken || '']
+    );
+    verifRecord = vRows[0] || null;
+  }
+
+  if (!verifRecord) {
+    const error = new Error('Email OTP verification expired or invalid. Please verify your email with OTP first.');
+    error.statusCode = 400;
+    error.code = 'EMAIL_NOT_VERIFIED';
+    throw error;
+  }
+
+  const nextUserName = typeof name === 'string' && name.trim() ? name.trim() : user.name;
+  const nextBusinessName = typeof businessName === 'string' && businessName.trim() ? businessName.trim() : null;
+
+  if (newPassword && newPassword.trim()) {
+    assertPasswordAllowed({ password: newPassword.trim(), name: nextUserName, email: cleanEmail });
+    const passwordHash = await bcrypt.hash(newPassword.trim(), 10);
+    await executeQuery('UPDATE users SET name = ?, password_hash = ?, updated_at = NOW() WHERE id = ?', [
+      nextUserName,
+      passwordHash,
+      user.id
+    ]);
+  } else if (nextUserName !== user.name) {
+    await executeQuery('UPDATE users SET name = ?, updated_at = NOW() WHERE id = ?', [nextUserName, user.id]);
+  }
+
+  if (nextBusinessName && user.business_id && ['owner', 'admin', 'superadmin'].includes(user.role)) {
+    await executeQuery('UPDATE businesses SET name = ?, updated_at = NOW() WHERE id = ?', [
+      nextBusinessName,
+      user.business_id
+    ]);
+  }
+
+  if (isUsingFallback()) {
+    verifRecord.verification_token = null;
+    verifRecord.expires_at = new Date();
+  } else {
+    await executeQuery('UPDATE email_verifications SET expires_at = NOW(), verification_token = NULL WHERE id = ?', [
+      verifRecord.id
+    ]);
+  }
+
+  return getCurrentUser(user.id);
+}
+
 export default {
   register,
   requestRegisterEmailOtp,
@@ -560,5 +647,8 @@ export default {
   verifyUserPassword,
   requestPasswordResetOtp,
   verifyPasswordResetOtp,
-  resetPasswordWithToken
+  resetPasswordWithToken,
+  sendWorkspaceProfileOtp,
+  verifyWorkspaceProfileOtp,
+  updateWorkspaceProfile
 };
