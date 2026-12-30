@@ -386,16 +386,6 @@ export default function Settings() {
                       </div>
 
                       <div className="col-md-6">
-                        <label className="settings-label">Tenant Slug Identifier (Read-only)</label>
-                        <input
-                          type="text"
-                          className="settings-input font-monospace"
-                          value={business?.slug || 'N/A'}
-                          readOnly
-                        />
-                      </div>
-
-                      <div className="col-md-6">
                         <label className="settings-label">Workspace Timezone (Read-only)</label>
                         <input
                           type="text"
