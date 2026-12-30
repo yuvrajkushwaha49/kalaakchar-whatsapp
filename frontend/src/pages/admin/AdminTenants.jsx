@@ -85,7 +85,7 @@ export default function AdminTenants() {
     } catch (err) {
       setFeedback({
         type: 'danger',
-        text: err.response?.data?.message || 'Failed to create business and owner account.'
+        text: err.response?.data?.error?.message || err.response?.data?.message || 'Failed to create business and owner account.'
       });
     } finally {
       setCreating(false);

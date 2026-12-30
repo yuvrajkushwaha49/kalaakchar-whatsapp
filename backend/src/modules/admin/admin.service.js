@@ -1239,7 +1239,8 @@ export async function createBusinessWithOwner({ businessName, name, email, passw
     name,
     email,
     password,
-    timezone
+    timezone,
+    skipEmailVerification: true
   });
 
   return {

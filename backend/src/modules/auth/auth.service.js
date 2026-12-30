@@ -141,32 +141,34 @@ export async function verifyRegisterEmailOtp({ email, otp }) {
   };
 }
 
-export async function register({ businessName, name, email, phone = null, emailVerificationToken, password, timezone = 'UTC' }) {
+export async function register({ businessName, name, email, phone = null, emailVerificationToken, password, timezone = 'UTC', skipEmailVerification = false }) {
   assertPasswordAllowed({ password, name, email });
-  await ensureEmailVerificationsTable();
-
   const cleanEmail = email.trim().toLowerCase();
 
-  // Enforce verified email token
-  let verifRecord = null;
-  if (isUsingFallback()) {
-    const store = getMemoryStore();
-    verifRecord = (store.email_verifications || []).find(
-      r => r.email.toLowerCase() === cleanEmail && r.verification_token === emailVerificationToken && r.is_verified && new Date(r.expires_at) > new Date()
-    );
-  } else {
-    const vRows = await executeQuery(
-      'SELECT * FROM email_verifications WHERE LOWER(email) = ? AND verification_token = ? AND is_verified = 1 AND expires_at > NOW() ORDER BY id DESC LIMIT 1',
-      [cleanEmail, emailVerificationToken || '']
-    );
-    verifRecord = vRows[0] || null;
-  }
+  if (!skipEmailVerification) {
+    await ensureEmailVerificationsTable();
 
-  if (!verifRecord) {
-    const error = new Error('Please verify your email address with OTP before creating an account.');
-    error.statusCode = 400;
-    error.code = 'EMAIL_NOT_VERIFIED';
-    throw error;
+    // Enforce verified email token
+    let verifRecord = null;
+    if (isUsingFallback()) {
+      const store = getMemoryStore();
+      verifRecord = (store.email_verifications || []).find(
+        r => r.email.toLowerCase() === cleanEmail && r.verification_token === emailVerificationToken && r.is_verified && new Date(r.expires_at) > new Date()
+      );
+    } else {
+      const vRows = await executeQuery(
+        'SELECT * FROM email_verifications WHERE LOWER(email) = ? AND verification_token = ? AND is_verified = 1 AND expires_at > NOW() ORDER BY id DESC LIMIT 1',
+        [cleanEmail, emailVerificationToken || '']
+      );
+      verifRecord = vRows[0] || null;
+    }
+
+    if (!verifRecord) {
+      const error = new Error('Please verify your email address with OTP before creating an account.');
+      error.statusCode = 400;
+      error.code = 'EMAIL_NOT_VERIFIED';
+      throw error;
+    }
   }
 
   // Check if email already exists
