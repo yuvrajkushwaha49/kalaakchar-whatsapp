@@ -96,7 +96,8 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
       items: [
         { to: '/whatsapp', icon: 'bi-telephone', name: 'Connected Numbers', shortName: 'Numbers', moduleKey: 'whatsapp', roles: ['owner', 'admin', 'marketer'] },
         { to: '/settings', icon: 'bi-person-vcard', name: 'Business Profile', shortName: 'Profile', moduleKey: 'whatsapp', roles: ['owner', 'admin'] },
-        { to: '/templates', icon: 'bi-file-earmark-text', name: 'Templates', shortName: 'Templates', moduleKey: 'templates', roles: ['owner', 'admin', 'marketer'] }
+        { to: '/templates', icon: 'bi-file-earmark-text', name: 'Templates', shortName: 'Templates', moduleKey: 'templates', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/media-library', icon: 'bi-images', name: 'Media Library', shortName: 'Media', moduleKey: 'templates', roles: ['owner', 'admin', 'marketer'] }
       ]
     },
     {

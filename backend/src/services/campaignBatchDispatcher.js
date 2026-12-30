@@ -206,6 +206,19 @@ export async function processCampaignBatch(campaign) {
 
       // Build components parameters
       const components = [];
+      const headerMediaUrl = rawMappings?.__header_media_url;
+      const headerMediaType = String(rawMappings?.__header_media_type || '').toUpperCase();
+      if (headerMediaUrl && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerMediaType)) {
+        const lowerType = headerMediaType.toLowerCase();
+        const mediaObj = { link: headerMediaUrl };
+        if (lowerType === 'document' && rawMappings?.__header_media_filename) {
+          mediaObj.filename = rawMappings.__header_media_filename;
+        }
+        components.push({
+          type: 'header',
+          parameters: [{ type: lowerType, [lowerType]: mediaObj }]
+        });
+      }
       if (uniquePlaceholders.length > 0) {
         const bodyParams = [];
         uniquePlaceholders.forEach((ph, pIdx) => {

@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api';
 import { encodeId } from '../utils/idHash';
 import AiwavoHeader from '../components/AiwavoHeader';
+import HeaderMediaPicker from '../components/HeaderMediaPicker';
 import { useAuth } from '../hooks/useAuth';
 
 const LANGUAGES = [
@@ -63,6 +64,9 @@ export default function Templates() {
   const [quickTestTemplate, setQuickTestTemplate] = useState(null);
   const [quickTestPhone, setQuickTestPhone] = useState('');
   const [quickTestVars, setQuickTestVars] = useState({});
+  const [quickTestHeaderType, setQuickTestHeaderType] = useState('');
+  const [quickTestHeaderMediaUrl, setQuickTestHeaderMediaUrl] = useState('');
+  const [quickTestHeaderMediaFilename, setQuickTestHeaderMediaFilename] = useState('');
   const [quickTestSending, setQuickTestSending] = useState(false);
   const [quickTestResult, setQuickTestResult] = useState(null);
 
@@ -248,10 +252,16 @@ export default function Templates() {
     setQuickTestResult(null);
     setQuickTestPhone('');
 
-    // Parse components to extract variables
+    // Parse components to extract variables & media header
     const comps = Array.isArray(tpl.components)
       ? tpl.components
       : (typeof tpl.components === 'string' ? JSON.parse(tpl.components || '[]') : []);
+    const headerComp = comps.find(c => (c.type || '').toUpperCase() === 'HEADER');
+    const hFormat = String(headerComp?.format || '').toUpperCase();
+    setQuickTestHeaderType(['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hFormat) ? hFormat : '');
+    setQuickTestHeaderMediaUrl('');
+    setQuickTestHeaderMediaFilename('');
+
     const bodyComp = comps.find(c => c.type === 'BODY' || c.type === 'body');
     const matches = (bodyComp?.text || '').match(/\{\{([a-zA-Z0-9_]+)\}\}/g) || [];
     const vars = Array.from(new Set(matches.map(m => m.replace(/[{}]/g, ''))));
@@ -269,6 +279,10 @@ export default function Templates() {
       setQuickTestResult({ success: false, message: 'Please enter a valid recipient WhatsApp number.' });
       return;
     }
+    if (quickTestHeaderType && !quickTestHeaderMediaUrl) {
+      setQuickTestResult({ success: false, message: `Please select or upload a ${quickTestHeaderType} header file from Server.` });
+      return;
+    }
 
     try {
       setQuickTestSending(true);
@@ -284,6 +298,9 @@ export default function Templates() {
         templateName: quickTestTemplate.name,
         language: quickTestTemplate.language || 'en',
         parameters: parameters.length > 0 ? parameters : undefined,
+        headerMediaType: quickTestHeaderType || undefined,
+        headerMediaUrl: quickTestHeaderMediaUrl || undefined,
+        headerMediaFilename: quickTestHeaderMediaFilename || undefined,
         accountId: quickTestTemplate.whatsapp_account_id || undefined
       };
 
@@ -1667,6 +1684,18 @@ export default function Templates() {
                         Include country code without "+" or spaces (e.g., 919876543210 for India).
                       </div>
                     </div>
+
+                    {/* Header Media Picker (Server vs Local PC -> Upload to Server) */}
+                    {quickTestHeaderType && (
+                      <HeaderMediaPicker
+                        mediaType={quickTestHeaderType}
+                        value={quickTestHeaderMediaUrl}
+                        onChange={(url, fname) => {
+                          setQuickTestHeaderMediaUrl(url);
+                          setQuickTestHeaderMediaFilename(fname || '');
+                        }}
+                      />
+                    )}
 
                     {/* Dynamic Variables Inputs */}
                     {Object.keys(quickTestVars).length > 0 && (

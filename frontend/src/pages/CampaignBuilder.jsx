@@ -4,6 +4,7 @@ import api from '../services/api';
 import { encodeId } from '../utils/idHash';
 import { formatMessagingTier } from '../utils/whatsappFormat';
 import AiwavoHeader from '../components/AiwavoHeader';
+import HeaderMediaPicker from '../components/HeaderMediaPicker';
 
 export default function CampaignBuilder() {
   const navigate = useNavigate();
@@ -2276,6 +2277,29 @@ export default function CampaignBuilder() {
                       </div>
                     </div>
                   )}
+
+                  {(() => {
+                    const tplComps = Array.isArray(selectedTemplateObj?.components)
+                      ? selectedTemplateObj.components
+                      : (typeof selectedTemplateObj?.components === 'string' ? JSON.parse(selectedTemplateObj?.components || '[]') : []);
+                    const headerComp = tplComps.find(c => (c.type || '').toUpperCase() === 'HEADER');
+                    const headerFormat = String(headerComp?.format || '').toUpperCase();
+                    if (!['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerFormat)) return null;
+                    return (
+                      <HeaderMediaPicker
+                        mediaType={headerFormat}
+                        value={variableMappings.__header_media_url || ''}
+                        onChange={(url, fname) => {
+                          setVariableMappings((prev) => ({
+                            ...prev,
+                            __header_media_type: headerFormat,
+                            __header_media_url: url,
+                            __header_media_filename: fname || ''
+                          }));
+                        }}
+                      />
+                    );
+                  })()}
 
                   {(() => {
                     const tplComps = Array.isArray(selectedTemplateObj?.components)

@@ -666,6 +666,18 @@ export async function sendTestMessage(businessId, accountId, payload = {}) {
       targetLang = 'en_US';
     }
 
+    if (payload.headerMediaUrl && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(String(payload.headerMediaType || '').toUpperCase())) {
+      const hType = String(payload.headerMediaType).toLowerCase();
+      const mediaObj = { link: payload.headerMediaUrl };
+      if (hType === 'document' && payload.headerMediaFilename) {
+        mediaObj.filename = payload.headerMediaFilename;
+      }
+      targetComponents.unshift({
+        type: 'header',
+        parameters: [{ type: hType, [hType]: mediaObj }]
+      });
+    }
+
     try {
       response = await client.sendTemplateMessage({
         recipientPhone: cleanRecipient,
