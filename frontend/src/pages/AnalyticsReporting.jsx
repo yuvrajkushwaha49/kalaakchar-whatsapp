@@ -603,7 +603,19 @@ export default function AnalyticsReporting() {
                       filteredCampaigns.map((c) => (
                         <tr key={c.id}>
                           <td className="ps-4 py-3 fw-semibold text-dark">{c.name}</td>
-                          <td className="py-3"><span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill text-capitalize">{c.status}</span></td>
+                          <td className="py-3">
+                            <span
+                              className={`badge rounded-pill text-capitalize ${
+                                String(c.status || '').toLowerCase() === 'pending'
+                                  ? 'badge-pending'
+                                  : String(c.status || '').toLowerCase() === 'failed'
+                                  ? 'bg-danger-subtle text-danger border border-danger-subtle'
+                                  : 'bg-success-subtle text-success border border-success-subtle'
+                              }`}
+                            >
+                              {c.status}
+                            </span>
+                          </td>
                           <td className="py-3 text-center fw-semibold">{c.sent_count}</td>
                           <td className="py-3 text-center text-success fw-semibold">{c.delivered_count}</td>
                           <td className="py-3 text-center text-primary fw-semibold">{c.read_count}</td>

@@ -882,7 +882,19 @@ export default function TemplateDetail() {
                         {template.campaigns.map(c => (
                           <tr key={c.id}>
                             <td className="fw-semibold text-dark">{c.name}</td>
-                            <td><span className="badge bg-success">{c.status}</span></td>
+                            <td>
+                              <span
+                                className={`badge ${
+                                  String(c.status || '').toLowerCase() === 'pending'
+                                    ? 'badge-pending'
+                                    : String(c.status || '').toLowerCase() === 'failed'
+                                    ? 'bg-danger'
+                                    : 'bg-success'
+                                }`}
+                              >
+                                {c.status}
+                              </span>
+                            </td>
                             <td>{c.sent_count || 0}</td>
                             <td>{c.delivered_count || 0}</td>
                             <td className="fw-bold text-success">{c.read_count || 0}</td>

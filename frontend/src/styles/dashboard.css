@@ -664,8 +664,9 @@ h6,
 }
 
 .badge-pending {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: #FEF9C3 !important;
+  color: #CA8A04 !important;
+  border: 1px solid #FDE047 !important;
 }
 
 .badge-rejected {
@@ -9061,13 +9062,13 @@ h6,
 }
 
 .badge-pending {
-  background-color: #fffbeb;
-  color: #92400e;
-  border: 1px solid #fde68a;
+  background-color: #FEF9C3 !important;
+  color: #CA8A04 !important;
+  border: 1px solid #FDE047 !important;
 }
 
 .badge-pending .status-dot {
-  background-color: #f59e0b;
+  background-color: #EAB308;
   animation: pulse-dot 1.6s infinite ease-in-out;
 }
 
@@ -10289,9 +10290,11 @@ h6,
   color: #00a859;
 }
 
-.mt-status-badge.pending {
-  background: #fef3c7;
-  color: #d97706;
+.mt-status-badge.pending,
+.mt-status-badge.in_review {
+  background: #FEF9C3;
+  color: #CA8A04;
+  border: 1px solid #FDE047;
 }
 
 .mt-status-badge.rejected {

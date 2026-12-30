@@ -104,7 +104,15 @@ export default function AdminAccounts() {
                         </span>
                       </td>
                       <td>
-                        <span className={`badge ${acc.admin_status === 'DEACTIVE' ? 'bg-danger' : 'bg-success'}`}>
+                        <span
+                          className={`badge ${
+                            acc.admin_status === 'DEACTIVE'
+                              ? 'bg-danger'
+                              : acc.admin_status === 'PENDING'
+                              ? 'badge-pending'
+                              : 'bg-success'
+                          }`}
+                        >
                           {acc.admin_status || 'ACTIVE'}
                         </span>
                       </td>
