@@ -4,6 +4,7 @@ import inboxApi from '../services/inbox.service';
 import api from '../services/api';
 import { initSocket, getSocket } from '../services/socket';
 import { useAuth } from '../hooks/useAuth';
+import HeaderMediaPicker from '../components/HeaderMediaPicker';
 
 export default function Inbox() {
   const { user, isSuperAdmin } = useAuth();
@@ -2070,6 +2071,30 @@ export default function Inbox() {
                             </div>
                           </div>
                         </div>
+
+                        {/* Header Media Picker for IMAGE / VIDEO / DOCUMENT Templates */}
+                        {(() => {
+                          const comps = Array.isArray(selectedTemplate.components)
+                            ? selectedTemplate.components
+                            : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
+                          const headerComp = comps.find(c => (c.type || '').toUpperCase() === 'HEADER');
+                          const hFormat = String(headerComp?.format || '').toUpperCase();
+                          if (!['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hFormat)) return null;
+                          return (
+                            <HeaderMediaPicker
+                              mediaType={hFormat}
+                              value={templateVariables.__header_media_url || ''}
+                              onChange={(url, fname) => {
+                                setTemplateVariables(prev => ({
+                                  ...prev,
+                                  __header_media_type: hFormat,
+                                  __header_media_url: url,
+                                  __header_media_filename: fname || ''
+                                }));
+                              }}
+                            />
+                          );
+                        })()}
 
                         {/* Dynamic Variable Inputs */}
                         {(() => {

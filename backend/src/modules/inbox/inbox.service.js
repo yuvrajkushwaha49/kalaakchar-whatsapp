@@ -732,6 +732,19 @@ export async function sendTemplateMessage(businessId, user, conversationId, temp
 
   // Build Meta Components payload from variable mappings
   const metaComponents = [];
+  const hMediaUrl = variableMappings?.__header_media_url;
+  const hMediaType = String(variableMappings?.__header_media_type || '').toUpperCase();
+  if (hMediaUrl && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hMediaType)) {
+    const hLower = hMediaType.toLowerCase();
+    const mediaObj = { link: hMediaUrl };
+    if (hLower === 'document' && variableMappings?.__header_media_filename) {
+      mediaObj.filename = variableMappings.__header_media_filename;
+    }
+    metaComponents.push({
+      type: 'header',
+      parameters: [{ type: hLower, [hLower]: mediaObj }]
+    });
+  }
   if (components && components.length > 0) {
     metaComponents.push(...components);
   } else if (placeholders.length > 0) {
@@ -770,8 +783,10 @@ export async function sendTemplateMessage(businessId, user, conversationId, temp
         }
       ]
     });
-  } else if (variableMappings && Object.keys(variableMappings).length > 0) {
-    const parameters = Object.keys(variableMappings).map(key => {
+  } else if (variableMappings && Object.keys(variableMappings).some(k => !k.startsWith('__'))) {
+    const parameters = Object.keys(variableMappings)
+      .filter(k => !k.startsWith('__'))
+      .map(key => {
       const p = {
         type: 'text',
         text: String(variableMappings[key] || '')
