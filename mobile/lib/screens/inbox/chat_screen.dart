@@ -1,0 +1,431 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/api.dart';
+import '../../core/format.dart';
+import '../../core/json.dart';
+import '../../core/push.dart';
+import '../../core/realtime.dart';
+import '../../core/session.dart';
+import '../../core/theme.dart';
+import '../../widgets/common.dart';
+import '../contacts/contact_detail_screen.dart';
+import 'chat_sheets.dart';
+import 'template_picker.dart';
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key, required this.id});
+
+  final int id;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> with DataLoader<ChatScreen, Json> {
+  static const _page = 30;
+
+  final _text = TextEditingController();
+  final _messages = <int, Json>{};
+  late final Push _push;
+  Timer? _windowTimer;
+  bool _sending = false;
+  bool _loadingOlder = false;
+  bool _hasOlder = false;
+
+  String get _path => '/whatsapp/conversations/${widget.id}';
+
+  @override
+  Future<Json> load() async {
+    final api = context.api;
+    final chat = (await api.get(_path)).obj('data');
+    // Fetching messages also marks the chat as read on the server.
+    final latest = (await api.get('$_path/messages', {'limit': _page})).list('data');
+    if (_messages.isEmpty) _hasOlder = latest.length == _page;
+    _merge(latest);
+    _watchWindow(chat);
+    return chat;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _push = context.read<Push>()..chatOpened(widget.id);
+  }
+
+  /// Loading also marks the chat as read, so it waits while the app is in the background.
+  @override
+  bool reloadsOn(RealtimeEvent event) =>
+      event.name == RealtimeEvent.refresh ||
+      (event.isInbox &&
+          event.conversationId == widget.id &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused);
+
+  @override
+  void dispose() {
+    _push.chatClosed(widget.id);
+    _windowTimer?.cancel();
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _merge(List<Json> items) {
+    for (final m in items) {
+      _messages[m.integer('id')] = m;
+    }
+  }
+
+  /// Switches the message box off when WhatsApp's 24 hours run out.
+  void _watchWindow(Json chat) {
+    _windowTimer?.cancel();
+    final left = chat.integer('window_remaining_ms');
+    if (left > 0) _windowTimer = Timer(Duration(milliseconds: left + 1000), () => reload(quiet: true));
+  }
+
+  Future<void> _loadOlder() async {
+    if (_loadingOlder || !_hasOlder || _messages.isEmpty) return;
+    _loadingOlder = true;
+    try {
+      final oldest = _sorted().last.str('created_at');
+      final older = (await context.api.get('$_path/messages', {'limit': _page, 'before': oldest})).list('data');
+      if (!mounted) return;
+      setState(() {
+        _hasOlder = older.length == _page;
+        _merge(older);
+      });
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(e));
+    } finally {
+      _loadingOlder = false;
+    }
+  }
+
+  /// Newest first, because the list is drawn from the bottom.
+  List<Json> _sorted() => _messages.values.toList()
+    ..sort((a, b) {
+      final byTime = b.str('created_at').compareTo(a.str('created_at'));
+      return byTime != 0 ? byTime : b.integer('id').compareTo(a.integer('id'));
+    });
+
+  Future<void> _send() async {
+    final text = _text.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await context.api.post('$_path/messages', {'message': text});
+      if (!mounted) return;
+      // Keep anything typed while the message was on its way.
+      if (_text.text.trim() == text) _text.clear();
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(e));
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+        reload(quiet: true);
+      }
+    }
+  }
+
+  Future<void> _sendTemplate(Json chat) async {
+    final sent = await context.open<bool>(
+      TemplatePicker(
+        accountId: chat.integer('whatsapp_account_id'),
+        customerName: chat.obj('contact').str('name'),
+        send: (payload) => context.api.post('$_path/template', payload),
+      ),
+    );
+    if (sent == true && mounted) reload(quiet: true);
+  }
+
+  Future<void> _act(Future<void> Function(Api api) action, String done) async {
+    final api = context.api;
+    if (await runAction(context, () => action(api), done: done) && mounted) reload(quiet: true);
+  }
+
+  Future<void> _delete(String name) async {
+    final sure = await confirm(
+      context,
+      title: 'Delete this chat?',
+      text: 'The whole chat with $name is removed for your team. This can\'t be undone.',
+      action: 'Delete chat',
+      danger: true,
+    );
+    if (!sure || !mounted) return;
+    if (await runAction(context, () => context.api.delete(_path)) && mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = context.watch<Session>();
+    final chat = data ?? {};
+    final contact = chat.obj('contact');
+    final name = contact.str('name', chat.str('customer_phone'));
+    final closed = chat.str('status') == 'closed';
+    final owner = chat.obj('assigned_user');
+    final phone = chat.str('customer_phone');
+    final contactId = contact.integer('id');
+
+    return Scaffold(
+      backgroundColor: AppColors.chat,
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (data != null)
+              Text(
+                [if (name != phone) phone, owner.str('name', 'No owner')].join(', '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.muted),
+              ),
+          ],
+        ),
+        actions: [
+          if (data != null)
+            PopupMenuButton<VoidCallback>(
+              tooltip: 'Chat options',
+              onSelected: (run) => run(),
+              itemBuilder: (_) => [
+                if (contactId != 0)
+                  PopupMenuItem(
+                    value: () => context.open<void>(ContactDetailScreen(id: contactId, fromChat: true)),
+                    child: const Text('View contact'),
+                  ),
+                PopupMenuItem(
+                  value: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+                  child: const Text('Call'),
+                ),
+                PopupMenuItem(
+                  value: () => showFormSheet<void>(context, 'Notes', (_) => ChatNotes(id: widget.id)),
+                  child: const Text('Notes'),
+                ),
+                if (session.isAdmin)
+                  PopupMenuItem(
+                    value: () async {
+                      final id = await showFormSheet<int>(
+                        context,
+                        'Choose an owner',
+                        (_) => TeamPicker(selected: owner.integer('id')),
+                      );
+                      if (id == null || !mounted) return;
+                      _act(
+                        (api) => api.post('$_path/assign', {'userId': id == 0 ? null : id}),
+                        id == 0 ? 'Owner removed.' : 'Owner changed.',
+                      );
+                    },
+                    child: const Text('Change owner'),
+                  ),
+                PopupMenuItem(
+                  value: () async {
+                    final api = context.api;
+                    if (await runAction(context, () => api.post('$_path/unread')) && context.mounted) {
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: const Text('Mark as unread'),
+                ),
+                PopupMenuItem(
+                  value: () => _act(
+                    (api) => api.post('$_path/${closed ? 'reopen' : 'close'}'),
+                    closed ? 'Chat reopened.' : 'Chat closed.',
+                  ),
+                  child: Text(closed ? 'Reopen chat' : 'Close chat'),
+                ),
+                if (session.isAdmin) PopupMenuItem(value: () => _delete(name), child: const Text('Delete chat')),
+              ],
+            ),
+        ],
+      ),
+      body: whenLoaded(
+        (chat) => SafeArea(
+          child: Column(
+            children: [
+              Expanded(child: _history()),
+              if (chat.flag('is_window_open')) _composer() else _windowClosed(chat),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _history() {
+    final items = _sorted();
+    if (items.isEmpty) {
+      return const EmptyView(icon: Icons.chat_outlined, text: 'No messages yet.');
+    }
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: (n) {
+        if (n.metrics.extentAfter < 300) _loadOlder();
+        return false;
+      },
+      child: ListView.builder(
+        reverse: true,
+        padding: const EdgeInsets.all(12),
+        itemCount: items.length,
+        itemBuilder: (context, i) {
+          final message = items[i];
+          final date = message.date('created_at');
+          final before = i + 1 < items.length ? items[i + 1].date('created_at') : null;
+          final newDay = date != null && (before == null || !DateUtils.isSameDay(date, before));
+          return Column(
+            key: ValueKey(message.integer('id')),
+            children: [
+              if (newDay)
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                  child: Text(formatDay(date), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                ),
+              MessageBubble(message),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _composer() => Container(
+    color: Colors.white,
+    padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        IconButton(
+          tooltip: 'Send a template',
+          icon: const Icon(Icons.description_outlined),
+          onPressed: () => _sendTemplate(data!),
+        ),
+        Expanded(
+          child: TextField(
+            controller: _text,
+            minLines: 1,
+            maxLines: 5,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(isDense: true, hintText: 'Message'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.filled(
+          tooltip: 'Send message',
+          onPressed: _sending ? null : _send,
+          icon: _sending
+              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.send),
+        ),
+      ],
+    ),
+  );
+
+  Widget _windowClosed(Json chat) => Container(
+    color: Colors.white,
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'It\'s been over 24 hours since this customer\'s last message. WhatsApp only allows an approved template now.',
+          style: TextStyle(color: AppColors.muted, height: 1.4),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: () => _sendTemplate(chat), child: const Text('Choose a template')),
+      ],
+    ),
+  );
+}
+
+class MessageBubble extends StatelessWidget {
+  const MessageBubble(this.message, {super.key});
+
+  final Json message;
+
+  @override
+  Widget build(BuildContext context) {
+    final incoming = message.str('direction').toUpperCase() == 'INBOUND';
+    final type = message.str('message_type', 'text');
+    final url = Uri.tryParse(message.str('media_url'));
+    final hasMedia = url != null && url.isScheme('https');
+    final failed = message.str('message_status') == 'failed';
+    final sender = message.str('sender_name');
+
+    return Align(
+      alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+        constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width * 0.8).clamp(0, 480)),
+        decoration: BoxDecoration(
+          color: incoming ? Colors.white : AppColors.outgoing,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!incoming && (sender.isNotEmpty || type == 'template'))
+              Text(
+                [if (sender.isNotEmpty) sender, if (type == 'template') 'Template'].join(', '),
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+            if (hasMedia && type == 'image')
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: GestureDetector(
+                  onTap: () => launchUrl(url, mode: LaunchMode.externalApplication),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      '$url',
+                      semanticLabel: 'Photo. Tap to open.',
+                      errorBuilder: (_, _, _) => const Text('This photo can\'t be shown.'),
+                    ),
+                  ),
+                ),
+              )
+            else if (hasMedia)
+              TextButton.icon(
+                icon: const Icon(Icons.attach_file),
+                label: Text('Open $type'),
+                onPressed: () => launchUrl(url, mode: LaunchMode.externalApplication),
+              ),
+            SelectableText(message.str('message_body', '[$type]')),
+            if (failed)
+              Text(
+                'Not sent. ${message.str('failure_reason')}',
+                style: const TextStyle(fontSize: 13, color: AppColors.danger),
+              ),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  formatTime(message.date('created_at')),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+                if (!incoming) ...[const SizedBox(width: 4), _tick(message.str('message_status'))],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tick(String status) {
+    final (icon, color, label) = switch (status) {
+      'read' => (Icons.done_all, AppColors.info, 'Read'),
+      'delivered' => (Icons.done_all, AppColors.muted, 'Delivered'),
+      'failed' => (Icons.error_outline, AppColors.danger, 'Not sent'),
+      'pending' || 'queued' => (Icons.schedule, AppColors.muted, 'Sending'),
+      _ => (Icons.done, AppColors.muted, 'Sent'),
+    };
+    return Icon(icon, size: 16, color: color, semanticLabel: label);
+  }
+}
