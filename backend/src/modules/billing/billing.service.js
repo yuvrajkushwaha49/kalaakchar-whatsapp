@@ -208,14 +208,32 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
     try {
       const wabaRes = await axios.get(`https://graph.facebook.com/${apiVer}/${wabaId}`, {
         params: {
-          fields: 'id,name,currency,account_review_status,owner_business_info,primary_funding_id',
+          fields: 'id,name,currency,account_review_status,owner_business_info',
           access_token: authAccount.decryptedToken
         },
         timeout: 8000
       });
       wabaInfo = wabaRes.data || null;
     } catch (err) {
-      metaError = err.response?.data?.error?.message || err.message || 'Unable to fetch Meta WABA details';
+      const errCode = err.response?.data?.error?.code;
+      const errMsg = err.response?.data?.error?.message || err.message || '';
+      const isBspOnly = /Business Solution Provider/i.test(errMsg) || err.response?.status === 403;
+      if (isBspOnly) {
+        try {
+          const basicRes = await axios.get(`https://graph.facebook.com/${apiVer}/${wabaId}`, {
+            params: {
+              fields: 'id,name,currency,account_review_status',
+              access_token: authAccount.decryptedToken
+            },
+            timeout: 8000
+          });
+          wabaInfo = basicRes.data || null;
+        } catch {
+          // Ignore non-fatal metadata error
+        }
+      } else if (err.response?.status === 401 || errCode === 190) {
+        metaError = errMsg || 'Meta Access Token expired or invalid';
+      }
     }
 
     try {
@@ -230,7 +248,7 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
         creditLines = crRes.data.data;
       }
     } catch {
-      // Prepaid / direct card WABAs do not use extendedcredits; safe to ignore
+      // Prepaid / non-BSP WABAs do not expose extendedcredits; safe to ignore
     }
   }
 
