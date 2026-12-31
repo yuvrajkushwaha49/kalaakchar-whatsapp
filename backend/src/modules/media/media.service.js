@@ -41,10 +41,11 @@ export function detectMediaType(mimeType = '', ext = '') {
 function formatRecord(row, baseUrl = '') {
   if (!row) return null;
   const cleanBase = String(baseUrl || '').replace(/\/+$/, '');
+  const servedPath = row.filename ? `/api/media/file/${encodeURIComponent(row.filename)}` : row.url_path;
   return {
     ...row,
     size_bytes: Number(row.size_bytes || 0),
-    url: `${cleanBase}${row.url_path}`
+    url: `${cleanBase}${servedPath}`
   };
 }
 
@@ -92,7 +93,7 @@ export async function createMediaRecord(businessId, { title, file, baseUrl = '' 
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mediaType = detectMediaType(file.mimetype, ext);
   const cleanTitle = String(title || file.originalname || 'Untitled Media').trim().slice(0, 200);
-  const urlPath = `/uploads/media/${file.filename}`;
+  const urlPath = `/api/media/file/${file.filename}`;
 
   if (isUsingFallback()) {
     const store = getMemoryStore();

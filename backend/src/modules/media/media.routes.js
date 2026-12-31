@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
@@ -7,6 +8,19 @@ import { requireTenant, requireRole } from '../../middleware/tenant.js';
 import * as mediaService from './media.service.js';
 
 const router = Router();
+
+// Public file serving route (so <img>, <video>, and Meta Cloud API servers can fetch uploaded media without JWT)
+router.get('/file/:filename', (req, res) => {
+  const safeName = path.basename(req.params.filename || '');
+  if (!safeName) return res.status(400).send('Invalid filename');
+  const fullPath = path.join(mediaService.MEDIA_UPLOAD_DIR, safeName);
+  if (!fs.existsSync(fullPath)) {
+    return res.status(404).json({ success: false, message: 'Media file not found' });
+  }
+  res.setHeader('Cache-Control', 'public, max-age=31536000');
+  return res.sendFile(fullPath);
+});
+
 router.use(authenticate, requireTenant);
 
 const storage = multer.diskStorage({
@@ -33,7 +47,10 @@ const upload = multer({
 });
 
 function resolveBaseUrl(req) {
-  return (process.env.BACKEND_URL || process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const envUrl = (process.env.BACKEND_URL || process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const reqBase = req.get('host') ? `${proto}://${req.get('host')}` : '';
+  return envUrl && !envUrl.includes('localhost') ? envUrl : (reqBase || envUrl);
 }
 
 router.get('/', async (req, res, next) => {
