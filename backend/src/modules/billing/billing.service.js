@@ -303,7 +303,7 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
   const maxBalance = primaryCredit?.max_balance?.amount ?? null;
 
   const addBalanceUrl = metaBusinessId
-    ? `https://business.facebook.com/billing_hub/payment_settings?asset_id=${encodeURIComponent(wabaId || '')}&business_id=${encodeURIComponent(metaBusinessId)}`
+    ? `https://business.facebook.com/latest/billing_hub/accounts/?asset_id=${encodeURIComponent(wabaId || '')}&business_id=${encodeURIComponent(metaBusinessId)}`
     : defaultBillingUrl;
 
   return {

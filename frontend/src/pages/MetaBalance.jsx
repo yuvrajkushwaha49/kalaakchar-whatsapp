@@ -135,7 +135,9 @@ export default function MetaBalance() {
               <div className="card border-0 shadow-sm rounded-4 h-100">
                 <div className="card-body p-4">
                   <div className="d-flex align-items-center justify-content-between mb-2">
-                    <span className="text-muted small fw-semibold">Meta Available Balance</span>
+                    <span className="text-muted small fw-semibold">
+                      {metaBalance.hasCreditLine ? 'Meta Available Balance' : '30-Day Meta Spend'}
+                    </span>
                     <span className="badge bg-success-subtle text-success border border-success-subtle">
                       {metaBalance.billingMode}
                     </span>
@@ -146,7 +148,7 @@ export default function MetaBalance() {
                       : metaBalance.metaError
                       ? 'Reconnect Token'
                       : metaBalance.recentSpend !== null && metaBalance.recentSpend !== undefined
-                      ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.recentSpend).toLocaleString()} (30d Spend)`
+                      ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.recentSpend).toLocaleString()}`
                       : 'Managed in Meta Hub'}
                   </div>
                   <div className="text-muted small mt-2">
@@ -154,7 +156,7 @@ export default function MetaBalance() {
                       ? `Credit Limit: ${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.maxBalance || 0).toLocaleString()}`
                       : metaBalance.metaError
                       ? metaBalance.metaError
-                      : 'Meta API does not expose prepaid wallet rupee balance for non-BSP accounts. Click "Add Balance" to view & top up in Meta Billing Hub.'}
+                      : 'Meta API restricts Prepaid "Available funds" (e.g. ₹40.00) to BSP partners only. Click "Add Balance" to view exact wallet funds & top up in Meta Billing Hub.'}
                   </div>
                 </div>
               </div>
