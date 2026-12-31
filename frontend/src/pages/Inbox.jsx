@@ -792,6 +792,19 @@ export default function Inbox() {
   const handleSendTemplate = async () => {
     if (!selectedTemplate || !selectedConversation || sendingTemplate) return;
 
+    const tplComps = Array.isArray(selectedTemplate.components)
+      ? selectedTemplate.components
+      : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
+    const headerComp = tplComps.find(c => (c.type || '').toUpperCase() === 'HEADER');
+    const hFormat = String(headerComp?.format || '').toUpperCase();
+    if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hFormat) && !templateVariables.__header_media_url) {
+      setAlertMsg({
+        type: 'danger',
+        text: `Please select or upload a ${hFormat} header file from Server before sending.`
+      });
+      return;
+    }
+
     setSendingTemplate(true);
     setAlertMsg(null);
 
@@ -2060,9 +2073,13 @@ export default function Inbox() {
                             </div>
                             <div className="small text-dark font-monospace" style={{ whiteSpace: 'pre-wrap', fontSize: '0.86rem' }}>
                               {(() => {
-                                let rendered = selectedTemplate.body_text || selectedTemplate.components_json || 'Template content';
+                                const comps = Array.isArray(selectedTemplate.components)
+                                  ? selectedTemplate.components
+                                  : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
+                                const bodyComp = comps.find(c => (c.type || '').toUpperCase() === 'BODY');
+                                let rendered = selectedTemplate.body_text || bodyComp?.text || selectedTemplate.components_json || 'Template content';
                                 Object.entries(templateVariables).forEach(([key, val]) => {
-                                  if (val) {
+                                  if (val && !key.startsWith('__')) {
                                     rendered = rendered.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), val);
                                   }
                                 });
