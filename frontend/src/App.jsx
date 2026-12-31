@@ -37,6 +37,7 @@ import LeadDetails from './pages/LeadDetails';
 import LeadSettings from './pages/LeadSettings';
 import TeamManagement from './pages/TeamManagement';
 import Billing from './pages/Billing';
+import MetaBalance from './pages/MetaBalance';
 import AnalyticsReporting from './pages/AnalyticsReporting';
 import ActivityLogs from './pages/ActivityLogs';
 import Settings from './pages/Settings';
@@ -291,6 +292,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['owner', 'admin']}>
               <Billing />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/meta-balance"
+          element={
+            <ProtectedRoute allowedRoles={['owner', 'admin']}>
+              <MetaBalance />
             </ProtectedRoute>
           }
         />

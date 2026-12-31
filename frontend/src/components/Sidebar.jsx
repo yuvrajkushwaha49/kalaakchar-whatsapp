@@ -155,7 +155,8 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
       heading: 'TEAM & BILLING',
       items: [
         { to: '/team', icon: 'bi-person-badge', name: 'Team & Users', shortName: 'Team', moduleKey: 'team', roles: ['owner', 'admin'] },
-        { to: '/billing', icon: 'bi-credit-card', name: 'Billing & Plans', shortName: 'Billing', moduleKey: 'team', roles: ['owner', 'admin'] }
+        { to: '/billing', icon: 'bi-credit-card', name: 'Billing & Plans', shortName: 'Billing', moduleKey: 'team', roles: ['owner', 'admin'] },
+        { to: '/meta-balance', icon: 'bi-wallet2', name: 'Meta Balance', shortName: 'Meta Bal', moduleKey: 'team', roles: ['owner', 'admin'] }
       ]
     }
   ];

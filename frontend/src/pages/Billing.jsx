@@ -13,9 +13,6 @@ export default function Billing() {
   const [subscription, setSubscription] = useState(null);
   const [usage, setUsage] = useState(null);
   const [transactions, setTransactions] = useState([]);
-  const [metaBalance, setMetaBalance] = useState(null);
-  const [metaBalanceLoading, setMetaBalanceLoading] = useState(false);
-  const [selectedMetaAccountId, setSelectedMetaAccountId] = useState('');
   const [loading, setLoading] = useState(true);
   const [upgradingId, setUpgradingId] = useState(null);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
@@ -25,33 +22,14 @@ export default function Billing() {
     fetchBillingData();
   }, []);
 
-  const fetchMetaBalance = async (accId = '') => {
-    try {
-      setMetaBalanceLoading(true);
-      const q = accId ? `?accountId=${encodeURIComponent(accId)}` : '';
-      const res = await api.get(`/billing/meta-balance${q}`);
-      if (res.data?.success) {
-        setMetaBalance(res.data.data);
-        if (!accId && res.data.data?.selectedAccount?.id) {
-          setSelectedMetaAccountId(String(res.data.data.selectedAccount.id));
-        }
-      }
-    } catch {
-      // Non-blocking
-    } finally {
-      setMetaBalanceLoading(false);
-    }
-  };
-
   const fetchBillingData = async () => {
     try {
       setLoading(true);
-      const [plansRes, subRes, usageRes, txRes, metaRes] = await Promise.all([
+      const [plansRes, subRes, usageRes, txRes] = await Promise.all([
         api.get('/billing/plans').catch(() => ({ data: { success: false } })),
         api.get('/billing/subscription').catch(() => ({ data: { success: false } })),
         api.get('/billing/usage').catch(() => ({ data: { success: false } })),
-        api.get('/billing/transactions').catch(() => ({ data: { success: false, data: [] } })),
-        api.get('/billing/meta-balance').catch(() => ({ data: { success: false } }))
+        api.get('/billing/transactions').catch(() => ({ data: { success: false, data: [] } }))
       ]);
 
       if (plansRes.data?.success && Array.isArray(plansRes.data.data)) {
@@ -65,12 +43,6 @@ export default function Billing() {
       }
       if (txRes.data?.success && Array.isArray(txRes.data.data)) {
         setTransactions(txRes.data.data);
-      }
-      if (metaRes.data?.success && metaRes.data.data) {
-        setMetaBalance(metaRes.data.data);
-        if (metaRes.data.data?.selectedAccount?.id) {
-          setSelectedMetaAccountId(String(metaRes.data.data.selectedAccount.id));
-        }
       }
     } catch (err) {
       console.error('Failed to load billing details', err);
@@ -361,131 +333,6 @@ export default function Billing() {
               </div>
               <div className="billing-metric-sub">{campaignsPercent}% of campaign quota</div>
             </div>
-          </div>
-        </div>
-
-        {/* 2.5 Meta WhatsApp Account Balance & Add Balance Card */}
-        <div className="card border-0 shadow-sm rounded-4 mb-4">
-          <div className="card-body p-4">
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
-              <div className="d-flex align-items-center gap-3">
-                <div
-                  className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
-                  style={{ width: 48, height: 48, background: '#ECFDF5', color: '#00A844', fontSize: 22 }}
-                >
-                  <i className="bi bi-wallet2"></i>
-                </div>
-                <div>
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <h5 className="fw-bold mb-0 text-dark">Meta WhatsApp Balance</h5>
-                    {metaBalance?.connected && (
-                      <span className="badge bg-success-subtle text-success border border-success-subtle">
-                        {metaBalance.billingMode}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-muted small mt-1">
-                    {metaBalance?.connected ? (
-                      <>
-                        WABA: <strong>{metaBalance.wabaName}</strong> ({metaBalance.selectedAccount?.phone_number}) • Currency:{' '}
-                        <strong>{metaBalance.currency || 'INR'}</strong>
-                      </>
-                    ) : (
-                      'Connect a WhatsApp Business Account to view Meta billing & add balance directly.'
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                {metaBalance?.accounts?.length > 1 && (
-                  <select
-                    className="form-select form-select-sm"
-                    style={{ width: 'auto' }}
-                    value={selectedMetaAccountId}
-                    onChange={(e) => {
-                      setSelectedMetaAccountId(e.target.value);
-                      fetchMetaBalance(e.target.value);
-                    }}
-                  >
-                    {metaBalance.accounts.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.display_name} ({acc.phone_number})
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-secondary"
-                  onClick={() => fetchMetaBalance(selectedMetaAccountId)}
-                  disabled={metaBalanceLoading}
-                >
-                  <i className={`bi bi-arrow-repeat me-1 ${metaBalanceLoading ? 'spin-icon' : ''}`}></i>
-                  Refresh
-                </button>
-
-                <a
-                  href={metaBalance?.addBalanceUrl || 'https://business.facebook.com/billing_hub/accounts'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-sm btn-success fw-semibold px-3 d-inline-flex align-items-center gap-1"
-                >
-                  <i className="bi bi-plus-circle-fill"></i>
-                  <span>Add Balance on Meta</span>
-                  <i className="bi bi-box-arrow-up-right" style={{ fontSize: 11 }}></i>
-                </a>
-              </div>
-            </div>
-
-            {metaBalance?.connected && (
-              <div className="row g-3 mt-3 pt-3 border-top">
-                <div className="col-12 col-md-4">
-                  <div className="p-3 rounded-3 bg-light border h-100">
-                    <div className="text-muted small fw-semibold">Meta Available Balance</div>
-                    <div className="fs-4 fw-bold text-success mt-1">
-                      {metaBalance.hasCreditLine && metaBalance.availableBalance !== null
-                        ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.availableBalance).toLocaleString()}`
-                        : metaBalance.metaError
-                        ? 'Token Reconnect Needed'
-                        : 'Managed in Meta Hub'}
-                    </div>
-                    <div className="text-muted" style={{ fontSize: 11.5 }}>
-                      {metaBalance.hasCreditLine
-                        ? `Credit Limit: ${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.maxBalance || 0).toLocaleString()}`
-                        : metaBalance.metaError
-                        ? metaBalance.metaError
-                        : 'Prepaid / Card wallet balance is managed directly on Meta Billing Hub.'}
-                    </div>
-                  </div>
-                </div>
-                <div className="col-6 col-md-4">
-                  <div className="p-3 rounded-3 bg-light border h-100">
-                    <div className="text-muted small fw-semibold">Meta Business ID</div>
-                    <div className="fw-bold text-dark mt-1 font-monospace">
-                      {metaBalance.metaBusinessId || metaBalance.selectedAccount?.waba_id || 'N/A'}
-                    </div>
-                    <div className="text-muted" style={{ fontSize: 11.5 }}>
-                      {metaBalance.metaBusinessName || 'Verified Meta Portfolio'}
-                    </div>
-                  </div>
-                </div>
-                <div className="col-6 col-md-4">
-                  <div className="p-3 rounded-3 bg-light border h-100">
-                    <div className="text-muted small fw-semibold">Account Review Status</div>
-                    <div className="mt-1">
-                      <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fw-bold">
-                        {metaBalance.accountReviewStatus || 'APPROVED'}
-                      </span>
-                    </div>
-                    <div className="text-muted mt-1" style={{ fontSize: 11.5 }}>
-                      Click &ldquo;Add Balance on Meta&rdquo; to top up funds directly.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
