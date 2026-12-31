@@ -159,6 +159,8 @@ export async function changePlan(businessId, planId) {
   return { success: true, planId };
 }
 
+// Meta has no API for reading a prepaid balance, so this returns only the
+// connected account and the Billing Hub link where the balance is shown.
 export async function getMetaAccountBalance(businessId, requestedAccountId = null) {
   const numBiz = Number(businessId);
   const defaultBillingUrl = 'https://business.facebook.com/billing_hub/accounts';
@@ -201,7 +203,6 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
   const wabaId = targetAcc.waba_id;
   const apiVer = process.env.WHATSAPP_API_VERSION || 'v21.0';
   let wabaInfo = null;
-  let creditLines = [];
   let metaError = null;
 
   if (authAccount?.decryptedToken && wabaId) {
@@ -235,72 +236,11 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
         metaError = errMsg || 'Meta Access Token expired or invalid';
       }
     }
-
-    try {
-      const crRes = await axios.get(`https://graph.facebook.com/${apiVer}/${wabaId}/extendedcredits`, {
-        params: {
-          fields: 'id,legal_entity_name,max_balance,credit_available,balance',
-          access_token: authAccount.decryptedToken
-        },
-        timeout: 8000
-      });
-      if (Array.isArray(crRes.data?.data)) {
-        creditLines = crRes.data.data;
-      }
-    } catch {
-      // Prepaid / non-BSP WABAs do not expose extendedcredits; safe to ignore
-    }
   }
 
   const metaBusinessId = wabaInfo?.owner_business_info?.id || null;
   const metaBusinessName = wabaInfo?.owner_business_info?.name || null;
   const currency = wabaInfo?.currency || 'INR';
-
-  if (authAccount?.decryptedToken && metaBusinessId && creditLines.length === 0) {
-    try {
-      const bizCrRes = await axios.get(`https://graph.facebook.com/${apiVer}/${metaBusinessId}/extendedcredits`, {
-        params: {
-          fields: 'id,legal_entity_name,max_balance,credit_available,balance',
-          access_token: authAccount.decryptedToken
-        },
-        timeout: 8000
-      });
-      if (Array.isArray(bizCrRes.data?.data)) {
-        creditLines = bizCrRes.data.data;
-      }
-    } catch {
-      // Ignore if not a credit-line account
-    }
-  }
-
-  let recentSpend = null;
-  if (authAccount?.decryptedToken && wabaId) {
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const startSec = nowSec - 30 * 86400;
-      const caRes = await axios.get(`https://graph.facebook.com/${apiVer}/${wabaId}`, {
-        params: {
-          fields: `conversation_analytics.start(${startSec}).end(${nowSec}).granularity(MONTHLY)`,
-          access_token: authAccount.decryptedToken
-        },
-        timeout: 8000
-      });
-      const pts = caRes.data?.conversation_analytics?.data_points || [];
-      if (Array.isArray(pts) && pts.length > 0) {
-        recentSpend = Math.round(pts.reduce((sum, p) => sum + Number(p.cost || 0), 0) * 100) / 100;
-      } else {
-        recentSpend = 0;
-      }
-    } catch {
-      // Ignore if analytics permission not enabled
-    }
-  }
-
-  const primaryCredit = creditLines[0] || null;
-  const hasCreditLine = Boolean(primaryCredit);
-
-  const availableBalance = primaryCredit?.credit_available?.amount ?? primaryCredit?.balance?.amount ?? null;
-  const maxBalance = primaryCredit?.max_balance?.amount ?? null;
 
   const addBalanceUrl = metaBusinessId
     ? `https://business.facebook.com/latest/billing_hub/accounts/?asset_id=${encodeURIComponent(wabaId || '')}&business_id=${encodeURIComponent(metaBusinessId)}`
@@ -325,11 +265,6 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
     metaBusinessName,
     currency,
     accountReviewStatus: wabaInfo?.account_review_status || 'APPROVED',
-    hasCreditLine,
-    availableBalance,
-    maxBalance,
-    recentSpend,
-    billingMode: hasCreditLine ? 'Meta Credit Line' : 'Prepaid / Direct Meta Billing',
     addBalanceUrl,
     metaError
   };

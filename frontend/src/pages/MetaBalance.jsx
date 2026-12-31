@@ -23,7 +23,7 @@ export default function MetaBalance() {
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Failed to fetch Meta balance.');
+      setError(err.response?.data?.error?.message || 'Failed to load your WhatsApp account.');
     } finally {
       setLoading(false);
     }
@@ -33,11 +33,13 @@ export default function MetaBalance() {
     fetchMetaBalance();
   }, []);
 
+  const billingUrl = metaBalance?.addBalanceUrl || 'https://business.facebook.com/billing_hub/accounts';
+
   return (
     <div>
       <AiwavoHeader
         title="Meta Balance"
-        subtitle="Check your connected WhatsApp Business Account Meta balance & add funds directly"
+        subtitle="Check your WhatsApp balance and add funds on Meta"
         onToggleSidebar={onToggleSidebar}
       />
 
@@ -51,7 +53,7 @@ export default function MetaBalance() {
             <div>
               <h1 className="mt-hero-title">Meta WhatsApp Balance</h1>
               <p className="mt-hero-subtitle">
-                View your Meta WABA available balance, billing mode, and add funds directly in Meta Billing Hub.
+                Your balance is kept by Meta. Check it or add funds in Meta Billing Hub.
               </p>
             </div>
           </div>
@@ -75,18 +77,19 @@ export default function MetaBalance() {
               </select>
             )}
 
-            <button
-              type="button"
-              onClick={() => fetchMetaBalance(selectedAccountId)}
-              disabled={loading}
-              className="mt-btn-sync"
+            <a
+              href={billingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-btn-sync text-decoration-none"
             >
-              <i className={`bi bi-arrow-repeat ${loading ? 'spin-icon' : ''}`}></i>
-              <span>Refresh</span>
-            </button>
+              <i className="bi bi-wallet2"></i>
+              <span>Check Balance</span>
+              <i className="bi bi-box-arrow-up-right" style={{ fontSize: 11 }}></i>
+            </a>
 
             <a
-              href={metaBalance?.addBalanceUrl || 'https://business.facebook.com/billing_hub/accounts'}
+              href={billingUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-btn-create text-decoration-none"
@@ -108,7 +111,7 @@ export default function MetaBalance() {
         {loading && !metaBalance ? (
           <div className="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
             <div className="spinner-border text-success mx-auto mb-2" role="status"></div>
-            <div>Fetching Meta account balance...</div>
+            <div>Loading your WhatsApp account...</div>
           </div>
         ) : !metaBalance?.connected ? (
           <div className="card border-0 shadow-sm rounded-4 p-5 text-center">
@@ -120,7 +123,7 @@ export default function MetaBalance() {
             </div>
             <h5 className="fw-bold text-dark mb-1">No Connected WhatsApp Account</h5>
             <p className="text-muted small mb-3">
-              Connect your WhatsApp Business Account first to view Meta billing & add funds.
+              Connect your WhatsApp Business Account first to check your balance and add funds.
             </p>
             <div>
               <Link to="/whatsapp" className="btn btn-success px-4 fw-semibold">
@@ -130,36 +133,8 @@ export default function MetaBalance() {
           </div>
         ) : (
           <div className="row g-4">
-            {/* Available Balance Card */}
-            <div className="col-12 col-md-4">
-              <div className="card border-0 shadow-sm rounded-4 h-100">
-                <div className="card-body p-4">
-                  <div className="d-flex align-items-center justify-content-between mb-2">
-                    <span className="text-muted small fw-semibold">Meta Available Balance</span>
-                    <span className="badge bg-success-subtle text-success border border-success-subtle">
-                      {metaBalance.billingMode}
-                    </span>
-                  </div>
-                  <div className="fs-4 fw-bold text-success mt-2">
-                    {metaBalance.hasCreditLine && metaBalance.availableBalance !== null
-                      ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.availableBalance).toLocaleString()}`
-                      : metaBalance.metaError
-                      ? 'Reconnect Token'
-                      : `Prepaid Wallet (${metaBalance.currency || 'INR'})`}
-                  </div>
-                  <div className="text-muted small mt-2">
-                    {metaBalance.hasCreditLine
-                      ? `Credit Limit: ${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.maxBalance || 0).toLocaleString()}`
-                      : metaBalance.metaError
-                      ? metaBalance.metaError
-                      : `Exact prepaid funds are managed in Meta Billing Hub (30d Spend: ${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.recentSpend || 0).toLocaleString()}).`}
-                  </div>
-                </div>
-              </div>
-            </div>
-
             {/* WABA Details Card */}
-            <div className="col-12 col-md-4">
+            <div className="col-12 col-md-6">
               <div className="card border-0 shadow-sm rounded-4 h-100">
                 <div className="card-body p-4">
                   <div className="text-muted small fw-semibold mb-2">Connected WABA & Number</div>
@@ -175,8 +150,8 @@ export default function MetaBalance() {
               </div>
             </div>
 
-            {/* Meta Business Portfolio & Add Balance Card */}
-            <div className="col-12 col-md-4">
+            {/* Meta Business Portfolio Card */}
+            <div className="col-12 col-md-6">
               <div className="card border-0 shadow-sm rounded-4 h-100">
                 <div className="card-body p-4 d-flex flex-column justify-content-between">
                   <div>
@@ -192,18 +167,6 @@ export default function MetaBalance() {
                     <div className="text-muted small mt-1">
                       {metaBalance.metaBusinessName || 'Verified Meta Business Account'}
                     </div>
-                  </div>
-                  <div className="mt-3 pt-2 border-top">
-                    <a
-                      href={metaBalance.addBalanceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-success btn-sm w-100 fw-semibold d-flex align-items-center justify-content-center gap-2"
-                    >
-                      <i className="bi bi-plus-circle-fill"></i>
-                      <span>Add Balance in Meta Account</span>
-                      <i className="bi bi-box-arrow-up-right" style={{ fontSize: 11 }}></i>
-                    </a>
                   </div>
                 </div>
               </div>
