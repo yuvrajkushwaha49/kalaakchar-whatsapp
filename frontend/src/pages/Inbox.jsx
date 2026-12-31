@@ -1960,7 +1960,7 @@ export default function Inbox() {
                       } : null);
 
                     return (
-                      <div className="col-md-5">
+                      <div className="col-md-7">
                         <div className="d-flex align-items-center justify-content-between mb-2">
                           <label className="form-label fw-semibold small text-dark mb-0">Choose Template</label>
                           <span className="badge bg-light text-secondary border small">
@@ -2015,7 +2015,7 @@ export default function Inbox() {
                           </div>
                         </div>
 
-                        <div className="list-group rounded-3 border" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                        <div className="list-group rounded-3 border mb-3" style={{ maxHeight: '200px', overflowY: 'auto' }}>
                           {filteredTemplates.length === 0 ? (
                             <div className="p-4 text-center text-muted small">
                               <i className="bi bi-card-text fs-3 d-block mb-1 text-secondary opacity-50"></i>
@@ -2052,18 +2052,90 @@ export default function Inbox() {
                             ))
                           )}
                         </div>
+
+                        {selectedTemplate && (
+                          <>
+                            {/* Header Media Picker for IMAGE / VIDEO / DOCUMENT Templates */}
+                            {(() => {
+                              const comps = Array.isArray(selectedTemplate.components)
+                                ? selectedTemplate.components
+                                : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
+                              const headerComp = comps.find(c => (c.type || '').toUpperCase() === 'HEADER');
+                              const hFormat = String(headerComp?.format || '').toUpperCase();
+                              if (!['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hFormat)) return null;
+                              return (
+                                <HeaderMediaPicker
+                                  mediaType={hFormat}
+                                  value={templateVariables.__header_media_url || ''}
+                                  onChange={(url, fname) => {
+                                    setTemplateVariables(prev => ({
+                                      ...prev,
+                                      __header_media_type: hFormat,
+                                      __header_media_url: url,
+                                      __header_media_filename: fname || ''
+                                    }));
+                                  }}
+                                />
+                              );
+                            })()}
+
+                            {/* Dynamic Variable Inputs */}
+                            {(() => {
+                              const comps = Array.isArray(selectedTemplate.components)
+                                ? selectedTemplate.components
+                                : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
+                              const bodyComp = comps.find(c => (c.type || '').toUpperCase() === 'BODY');
+                              const text = selectedTemplate.body_text || bodyComp?.text || '';
+                              const placeholders = Array.from(new Set((text.match(/\{\{([a-zA-Z0-9_]+)\}\}/g) || []).map(p => p.replace(/[{}]/g, ''))));
+
+                              if (placeholders.length === 0 && selectedTemplate.name === 'welcome_msg') {
+                                placeholders.push('customer_name');
+                              }
+
+                              if (placeholders.length === 0) {
+                                return (
+                                  <div className="bg-light p-2 rounded border small text-muted">
+                                    <i className="bi bi-info-circle me-1"></i> No dynamic variables required for this template.
+                                  </div>
+                                );
+                              }
+
+                              return (
+                                <div className="bg-light p-3 rounded-3 border">
+                                  <div className="small fw-bold text-dark mb-2">Dynamic Template Variables:</div>
+                                  <div className="row g-2">
+                                    {placeholders.map((ph) => (
+                                      <div key={ph} className="col-12 col-md-6">
+                                        <label className="form-label mb-1 small text-muted" style={{ fontSize: '0.74rem' }}>
+                                          <code>{`{{${ph}}}`}</code>
+                                        </label>
+                                        <input
+                                          type="text"
+                                          className="form-control form-control-sm"
+                                          placeholder={ph === 'customer_name' ? (selectedConversation?.contact?.first_name || 'Customer Name') : `Value for ${ph}`}
+                                          value={templateVariables[ph] !== undefined ? templateVariables[ph] : ''}
+                                          onChange={(e) => setTemplateVariables({ ...templateVariables, [ph]: e.target.value })}
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </>
+                        )}
                       </div>
                     );
                   })()}
 
-                  {/* Template Live Preview & Dynamic Variables */}
-                  <div className="col-md-7">
+                  {/* Right Side: WhatsApp Message Preview Only */}
+                  <div className="col-md-5">
                     {selectedTemplate ? (
-                      <div>
-                        <label className="form-label fw-semibold small text-dark mb-1">WhatsApp Message Preview</label>
-                        <div className="template-modal-preview mb-3">
+                      <div className="sticky-top" style={{ top: 0 }}>
+                        <label className="form-label fw-semibold small text-dark mb-2">WhatsApp Message Preview</label>
+                        <div className="template-modal-preview">
                           <div className="template-smartphone-card">
-                            <div className="d-flex align-items-center justify-content-between mb-1">
+                            <div className="d-flex align-items-center justify-content-between mb-2">
                               <span className="badge bg-success text-white small" style={{ fontSize: '0.65rem' }}>
                                 <i className="bi bi-whatsapp me-1"></i>Official Template
                               </span>
@@ -2071,95 +2143,67 @@ export default function Inbox() {
                                 {selectedTemplate.language}
                               </span>
                             </div>
-                            <div className="small text-dark font-monospace" style={{ whiteSpace: 'pre-wrap', fontSize: '0.86rem' }}>
-                              {(() => {
-                                const comps = Array.isArray(selectedTemplate.components)
-                                  ? selectedTemplate.components
-                                  : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
-                                const bodyComp = comps.find(c => (c.type || '').toUpperCase() === 'BODY');
-                                let rendered = selectedTemplate.body_text || bodyComp?.text || selectedTemplate.components_json || 'Template content';
-                                Object.entries(templateVariables).forEach(([key, val]) => {
-                                  if (val && !key.startsWith('__')) {
-                                    rendered = rendered.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), val);
-                                  }
-                                });
-                                return rendered;
-                              })()}
-                            </div>
+                            {(() => {
+                              const comps = Array.isArray(selectedTemplate.components)
+                                ? selectedTemplate.components
+                                : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
+                              const headerComp = comps.find(c => (c.type || '').toUpperCase() === 'HEADER');
+                              const bodyComp = comps.find(c => (c.type || '').toUpperCase() === 'BODY');
+                              const footerComp = comps.find(c => (c.type || '').toUpperCase() === 'FOOTER');
+                              const buttonsComp = comps.find(c => (c.type || '').toUpperCase() === 'BUTTONS');
+                              const hFormat = String(headerComp?.format || '').toUpperCase();
+                              const mediaUrl = templateVariables.__header_media_url;
+
+                              let rendered = selectedTemplate.body_text || bodyComp?.text || selectedTemplate.components_json || 'Template content';
+                              Object.entries(templateVariables).forEach(([key, val]) => {
+                                if (val && !key.startsWith('__')) {
+                                  rendered = rendered.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), val);
+                                }
+                              });
+
+                              return (
+                                <>
+                                  {hFormat === 'TEXT' && headerComp?.text && (
+                                    <div className="fw-bold small text-dark mb-1">{headerComp.text}</div>
+                                  )}
+                                  {['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hFormat) && (
+                                    <div className="mb-2 rounded overflow-hidden border bg-light text-center">
+                                      {hFormat === 'IMAGE' && mediaUrl ? (
+                                        <img src={mediaUrl} alt="Header" className="img-fluid" style={{ maxHeight: 150, width: '100%', objectFit: 'cover' }} />
+                                      ) : hFormat === 'VIDEO' && mediaUrl ? (
+                                        <video src={mediaUrl} controls style={{ maxHeight: 150, width: '100%' }} />
+                                      ) : (
+                                        <div className="p-3 text-muted small">
+                                          <i className={`bi ${hFormat === 'IMAGE' ? 'bi-image' : hFormat === 'VIDEO' ? 'bi-camera-video' : 'bi-file-earmark-pdf'} fs-4 d-block mb-1`}></i>
+                                          {mediaUrl ? (templateVariables.__header_media_filename || `${hFormat} Attached`) : `WhatsApp ${hFormat} Header`}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                  <div className="small text-dark" style={{ whiteSpace: 'pre-wrap', fontSize: '0.84rem', lineHeight: 1.45 }}>
+                                    {rendered}
+                                  </div>
+                                  {footerComp?.text && (
+                                    <div className="text-muted mt-2" style={{ fontSize: '0.72rem' }}>{footerComp.text}</div>
+                                  )}
+                                  {Array.isArray(buttonsComp?.buttons) && buttonsComp.buttons.length > 0 && (
+                                    <div className="d-flex flex-column gap-1 mt-2 pt-2 border-top">
+                                      {buttonsComp.buttons.map((b, bi) => (
+                                        <div key={bi} className="text-center text-success fw-semibold small py-1 rounded bg-white border">
+                                          {b.text}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
-
-                        {/* Header Media Picker for IMAGE / VIDEO / DOCUMENT Templates */}
-                        {(() => {
-                          const comps = Array.isArray(selectedTemplate.components)
-                            ? selectedTemplate.components
-                            : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
-                          const headerComp = comps.find(c => (c.type || '').toUpperCase() === 'HEADER');
-                          const hFormat = String(headerComp?.format || '').toUpperCase();
-                          if (!['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hFormat)) return null;
-                          return (
-                            <HeaderMediaPicker
-                              mediaType={hFormat}
-                              value={templateVariables.__header_media_url || ''}
-                              onChange={(url, fname) => {
-                                setTemplateVariables(prev => ({
-                                  ...prev,
-                                  __header_media_type: hFormat,
-                                  __header_media_url: url,
-                                  __header_media_filename: fname || ''
-                                }));
-                              }}
-                            />
-                          );
-                        })()}
-
-                        {/* Dynamic Variable Inputs */}
-                        {(() => {
-                          const comps = Array.isArray(selectedTemplate.components)
-                            ? selectedTemplate.components
-                            : (typeof selectedTemplate.components === 'string' ? JSON.parse(selectedTemplate.components || '[]') : []);
-                          const bodyComp = comps.find(c => (c.type || '').toUpperCase() === 'BODY');
-                          const text = selectedTemplate.body_text || bodyComp?.text || '';
-                          const placeholders = Array.from(new Set((text.match(/\{\{([a-zA-Z0-9_]+)\}\}/g) || []).map(p => p.replace(/[{}]/g, ''))));
-
-                          if (placeholders.length === 0 && selectedTemplate.name === 'welcome_msg') {
-                            placeholders.push('customer_name');
-                          }
-
-                          if (placeholders.length === 0) {
-                            return (
-                              <div className="bg-light p-2 rounded border small text-muted">
-                                <i className="bi bi-info-circle me-1"></i> No dynamic variables required for this template.
-                              </div>
-                            );
-                          }
-
-                          return (
-                            <div className="bg-light p-3 rounded-3 border">
-                              <div className="small fw-bold text-dark mb-2">Dynamic Template Variables:</div>
-                              <div className="row g-2">
-                                {placeholders.map((ph) => (
-                                  <div key={ph} className="col-12 col-md-6">
-                                    <label className="form-label mb-1 small text-muted" style={{ fontSize: '0.74rem' }}>
-                                      <code>{`{{${ph}}}`}</code>
-                                    </label>
-                                    <input
-                                      type="text"
-                                      className="form-control form-control-sm"
-                                      placeholder={ph === 'customer_name' ? (selectedConversation?.contact?.first_name || 'Customer Name') : `Value for ${ph}`}
-                                      value={templateVariables[ph] !== undefined ? templateVariables[ph] : ''}
-                                      onChange={(e) => setTemplateVariables({ ...templateVariables, [ph]: e.target.value })}
-                                    />
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })()}
                       </div>
                     ) : (
                       <div className="text-center py-5 text-muted small">
-                        Select a template on the left to customize variables.
+                        Select a template on the left to preview it here.
                       </div>
                     )}
                   </div>
