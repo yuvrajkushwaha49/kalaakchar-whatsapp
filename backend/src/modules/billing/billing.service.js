@@ -1,4 +1,6 @@
+import axios from 'axios';
 import { executeQuery, isUsingFallback, getMemoryStore } from '../../database/db.js';
+import { getAccountWithCredentials } from '../whatsapp/whatsapp.service.js';
 
 export async function listPlans() {
   if (isUsingFallback()) {
@@ -157,10 +159,127 @@ export async function changePlan(businessId, planId) {
   return { success: true, planId };
 }
 
+export async function getMetaAccountBalance(businessId, requestedAccountId = null) {
+  const numBiz = Number(businessId);
+  const defaultBillingUrl = 'https://business.facebook.com/billing_hub/accounts';
+
+  if (isUsingFallback()) {
+    return {
+      connected: false,
+      accounts: [],
+      addBalanceUrl: defaultBillingUrl
+    };
+  }
+
+  const accounts = await executeQuery(
+    `SELECT id, display_name, phone_number, waba_id, status, is_primary
+     FROM whatsapp_accounts
+     WHERE business_id = ? AND status = 'connected'
+     ORDER BY is_primary DESC, id ASC`,
+    [numBiz]
+  );
+
+  if (!accounts || accounts.length === 0) {
+    return {
+      connected: false,
+      accounts: [],
+      addBalanceUrl: defaultBillingUrl
+    };
+  }
+
+  const targetAcc = requestedAccountId
+    ? accounts.find((a) => Number(a.id) === Number(requestedAccountId)) || accounts[0]
+    : accounts[0];
+
+  let authAccount = null;
+  try {
+    authAccount = await getAccountWithCredentials(numBiz, targetAcc.id);
+  } catch {
+    authAccount = null;
+  }
+
+  const wabaId = targetAcc.waba_id;
+  const apiVer = process.env.WHATSAPP_API_VERSION || 'v21.0';
+  let wabaInfo = null;
+  let creditLines = [];
+  let metaError = null;
+
+  if (authAccount?.decryptedToken && wabaId) {
+    try {
+      const wabaRes = await axios.get(`https://graph.facebook.com/${apiVer}/${wabaId}`, {
+        params: {
+          fields: 'id,name,currency,account_review_status,owner_business_info,primary_funding_id',
+          access_token: authAccount.decryptedToken
+        },
+        timeout: 8000
+      });
+      wabaInfo = wabaRes.data || null;
+    } catch (err) {
+      metaError = err.response?.data?.error?.message || err.message || 'Unable to fetch Meta WABA details';
+    }
+
+    try {
+      const crRes = await axios.get(`https://graph.facebook.com/${apiVer}/${wabaId}/extendedcredits`, {
+        params: {
+          fields: 'id,legal_entity_name,max_balance,credit_available,balance',
+          access_token: authAccount.decryptedToken
+        },
+        timeout: 8000
+      });
+      if (Array.isArray(crRes.data?.data)) {
+        creditLines = crRes.data.data;
+      }
+    } catch {
+      // Prepaid / direct card WABAs do not use extendedcredits; safe to ignore
+    }
+  }
+
+  const metaBusinessId = wabaInfo?.owner_business_info?.id || null;
+  const metaBusinessName = wabaInfo?.owner_business_info?.name || null;
+  const currency = wabaInfo?.currency || 'INR';
+  const primaryCredit = creditLines[0] || null;
+  const hasCreditLine = Boolean(primaryCredit);
+
+  const availableBalance = primaryCredit?.credit_available?.amount ?? primaryCredit?.balance?.amount ?? null;
+  const maxBalance = primaryCredit?.max_balance?.amount ?? null;
+
+  const addBalanceUrl = metaBusinessId
+    ? `https://business.facebook.com/billing_hub/payment_settings?asset_id=${encodeURIComponent(wabaId || '')}&business_id=${encodeURIComponent(metaBusinessId)}`
+    : defaultBillingUrl;
+
+  return {
+    connected: true,
+    accounts: accounts.map((a) => ({
+      id: a.id,
+      display_name: a.display_name,
+      phone_number: a.phone_number,
+      waba_id: a.waba_id
+    })),
+    selectedAccount: {
+      id: targetAcc.id,
+      display_name: targetAcc.display_name,
+      phone_number: targetAcc.phone_number,
+      waba_id: wabaId
+    },
+    wabaName: wabaInfo?.name || targetAcc.display_name || 'WhatsApp Business Account',
+    metaBusinessId,
+    metaBusinessName,
+    currency,
+    accountReviewStatus: wabaInfo?.account_review_status || 'APPROVED',
+    hasCreditLine,
+    availableBalance,
+    maxBalance,
+    billingMode: hasCreditLine ? 'Meta Credit Line' : 'Prepaid / Direct Meta Billing',
+    addBalanceUrl,
+    metaError
+  };
+}
+
 export default {
   listPlans,
   getSubscription,
   getTenantPlanFeatures,
   getUsage,
-  changePlan
+  changePlan,
+  getMetaAccountBalance
 };

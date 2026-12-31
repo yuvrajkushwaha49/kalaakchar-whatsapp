@@ -44,6 +44,15 @@ router.get('/usage', async (req, res, next) => {
   }
 });
 
+router.get('/meta-balance', async (req, res, next) => {
+  try {
+    const data = await billingService.getMetaAccountBalance(req.businessId, req.query.accountId || null);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Razorpay: Get client config (Key ID & Currency)
 router.get('/razorpay-config', (req, res) => {
   res.json({ success: true, data: razorpayService.getRazorpayConfig() });
