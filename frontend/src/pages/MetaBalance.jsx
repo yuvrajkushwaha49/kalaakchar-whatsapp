@@ -145,6 +145,8 @@ export default function MetaBalance() {
                       ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.availableBalance).toLocaleString()}`
                       : metaBalance.metaError
                       ? 'Reconnect Token'
+                      : metaBalance.recentSpend !== null && metaBalance.recentSpend !== undefined
+                      ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.recentSpend).toLocaleString()} (30d Spend)`
                       : 'Managed in Meta Hub'}
                   </div>
                   <div className="text-muted small mt-2">
@@ -152,7 +154,7 @@ export default function MetaBalance() {
                       ? `Credit Limit: ${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.maxBalance || 0).toLocaleString()}`
                       : metaBalance.metaError
                       ? metaBalance.metaError
-                      : 'Prepaid / Card wallet balance is managed directly inside Meta Billing Hub.'}
+                      : 'Meta API does not expose prepaid wallet rupee balance for non-BSP accounts. Click "Add Balance" to view & top up in Meta Billing Hub.'}
                   </div>
                 </div>
               </div>

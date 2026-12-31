@@ -255,6 +255,47 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
   const metaBusinessId = wabaInfo?.owner_business_info?.id || null;
   const metaBusinessName = wabaInfo?.owner_business_info?.name || null;
   const currency = wabaInfo?.currency || 'INR';
+
+  if (authAccount?.decryptedToken && metaBusinessId && creditLines.length === 0) {
+    try {
+      const bizCrRes = await axios.get(`https://graph.facebook.com/${apiVer}/${metaBusinessId}/extendedcredits`, {
+        params: {
+          fields: 'id,legal_entity_name,max_balance,credit_available,balance',
+          access_token: authAccount.decryptedToken
+        },
+        timeout: 8000
+      });
+      if (Array.isArray(bizCrRes.data?.data)) {
+        creditLines = bizCrRes.data.data;
+      }
+    } catch {
+      // Ignore if not a credit-line account
+    }
+  }
+
+  let recentSpend = null;
+  if (authAccount?.decryptedToken && wabaId) {
+    try {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const startSec = nowSec - 30 * 86400;
+      const caRes = await axios.get(`https://graph.facebook.com/${apiVer}/${wabaId}`, {
+        params: {
+          fields: `conversation_analytics.start(${startSec}).end(${nowSec}).granularity(MONTHLY)`,
+          access_token: authAccount.decryptedToken
+        },
+        timeout: 8000
+      });
+      const pts = caRes.data?.conversation_analytics?.data_points || [];
+      if (Array.isArray(pts) && pts.length > 0) {
+        recentSpend = Math.round(pts.reduce((sum, p) => sum + Number(p.cost || 0), 0) * 100) / 100;
+      } else {
+        recentSpend = 0;
+      }
+    } catch {
+      // Ignore if analytics permission not enabled
+    }
+  }
+
   const primaryCredit = creditLines[0] || null;
   const hasCreditLine = Boolean(primaryCredit);
 
@@ -287,6 +328,7 @@ export async function getMetaAccountBalance(businessId, requestedAccountId = nul
     hasCreditLine,
     availableBalance,
     maxBalance,
+    recentSpend,
     billingMode: hasCreditLine ? 'Meta Credit Line' : 'Prepaid / Direct Meta Billing',
     addBalanceUrl,
     metaError
