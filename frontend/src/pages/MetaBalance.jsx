@@ -135,28 +135,24 @@ export default function MetaBalance() {
               <div className="card border-0 shadow-sm rounded-4 h-100">
                 <div className="card-body p-4">
                   <div className="d-flex align-items-center justify-content-between mb-2">
-                    <span className="text-muted small fw-semibold">
-                      {metaBalance.hasCreditLine ? 'Meta Available Balance' : '30-Day Meta Spend'}
-                    </span>
+                    <span className="text-muted small fw-semibold">Meta Available Balance</span>
                     <span className="badge bg-success-subtle text-success border border-success-subtle">
                       {metaBalance.billingMode}
                     </span>
                   </div>
-                  <div className="fs-2 fw-bold text-success mt-2">
+                  <div className="fs-4 fw-bold text-success mt-2">
                     {metaBalance.hasCreditLine && metaBalance.availableBalance !== null
                       ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.availableBalance).toLocaleString()}`
                       : metaBalance.metaError
                       ? 'Reconnect Token'
-                      : metaBalance.recentSpend !== null && metaBalance.recentSpend !== undefined
-                      ? `${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.recentSpend).toLocaleString()}`
-                      : 'Managed in Meta Hub'}
+                      : `Prepaid Wallet (${metaBalance.currency || 'INR'})`}
                   </div>
                   <div className="text-muted small mt-2">
                     {metaBalance.hasCreditLine
                       ? `Credit Limit: ${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.maxBalance || 0).toLocaleString()}`
                       : metaBalance.metaError
                       ? metaBalance.metaError
-                      : 'Meta API restricts Prepaid "Available funds" (e.g. ₹40.00) to BSP partners only. Click "Add Balance" to view exact wallet funds & top up in Meta Billing Hub.'}
+                      : `Exact prepaid funds are managed in Meta Billing Hub (30d Spend: ${metaBalance.currency === 'INR' ? '₹' : `${metaBalance.currency} `}${Number(metaBalance.recentSpend || 0).toLocaleString()}).`}
                   </div>
                 </div>
               </div>
