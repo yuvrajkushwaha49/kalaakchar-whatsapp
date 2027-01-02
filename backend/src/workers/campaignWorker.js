@@ -1,9 +1,14 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
 import campaignQueue from '../queues/campaignQueue.js';
 import { processCampaignBatch } from '../services/campaignBatchDispatcher.js';
 import logger from '../utils/logger.js';
-import dotenv from 'dotenv';
-
-dotenv.config();
 
 const WORKER_ID = process.env.CAMPAIGN_WORKER_ID || `camp-worker-${process.pid}`;
 const CONCURRENCY = parseInt(process.env.CAMPAIGN_WORKER_CONCURRENCY || '1', 10);
