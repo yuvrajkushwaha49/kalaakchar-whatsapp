@@ -136,8 +136,7 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
     {
       heading: 'ENGAGEMENT',
       items: [
-        { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'], exact: true },
-        { to: '/campaigns/create', icon: 'bi-megaphone', name: 'Broadcast', shortName: 'Broadcast', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'] }
+        { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'], exact: true }
       ]
     },
     {

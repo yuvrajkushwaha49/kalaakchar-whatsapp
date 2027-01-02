@@ -376,17 +376,6 @@ export default function CampaignList() {
                             >
                               <i className="bi bi-copy"></i>
                             </button>
-
-                            {canDelete && (
-                              <button
-                                type="button"
-                                onClick={() => handleCancel(camp.id)}
-                                className="mc-action-btn-red"
-                                title="Cancel / Delete"
-                              >
-                                <i className="bi bi-trash3"></i>
-                              </button>
-                            )}
                           </div>
                         </td>
                       </tr>
