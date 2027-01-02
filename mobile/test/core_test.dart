@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pragati_ai/core/api.dart';
+import 'package:pragati_ai/core/config.dart';
 import 'package:pragati_ai/core/format.dart';
 import 'package:pragati_ai/core/json.dart';
 import 'package:pragati_ai/core/password_policy.dart';
 import 'package:pragati_ai/core/realtime.dart';
+import 'package:pragati_ai/screens/inbox/chat_screen.dart';
 import 'package:pragati_ai/screens/inbox/template_picker.dart';
 
 void main() {
@@ -46,6 +48,36 @@ void main() {
     expect(row.str('blank', 'x'), 'x');
     expect(row.obj('nothing'), isEmpty);
     expect(row.list('nothing'), isEmpty);
+  });
+
+  test('files in messages are found however the backend stores them', () {
+    String? media(Json m) => switch (messageMedia(m)) {
+      null => null,
+      final f => '${f.kind} ${f.url}',
+    };
+    expect(
+      media({'message_type': 'image', 'media_url': '/api/media/file/a.jpg'}),
+      'image $serverUrl/api/media/file/a.jpg',
+    );
+    expect(media({'message_type': 'audio', 'media_url': 'https://x.in/a.ogg'}), 'audio https://x.in/a.ogg');
+    expect(media({'message_type': 'template', 'media_url': 'https://x.in/a.png'}), 'image https://x.in/a.png');
+    final Object parts = [
+      {
+        'type': 'header',
+        'parameters': [
+          {
+            'type': 'image',
+            'image': {'link': 'https://x.in/b.jpg'},
+          },
+        ],
+      },
+      {'type': 'body', 'parameters': <Object>[]},
+    ];
+    for (final stored in [parts, jsonEncode(parts)]) {
+      expect(media({'message_type': 'template', 'template_components_json': stored}), 'image https://x.in/b.jpg');
+    }
+    expect(media({'message_type': 'image', 'media_url': null}), isNull);
+    expect(media({'message_type': 'text', 'message_body': 'Hi'}), isNull);
   });
 
   test('live events find the conversation wherever the backend puts it', () {

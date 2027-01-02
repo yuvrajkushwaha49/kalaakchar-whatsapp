@@ -107,7 +107,18 @@ class TrendChart extends StatelessWidget {
                 for (final s in series)
                   LineChartBarData(
                     color: s.color,
-                    barWidth: 2,
+                    barWidth: 2.5,
+                    isCurved: true,
+                    preventCurveOverShooting: true,
+                    isStrokeCapRound: true,
+                    belowBarData: BarAreaData(
+                      show: true,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [s.color.withValues(alpha: 0.16), s.color.withValues(alpha: 0)],
+                      ),
+                    ),
                     dotData: FlDotData(show: labels.length == 1),
                     spots: [for (final (i, v) in s.values.indexed) FlSpot(i.toDouble(), v.toDouble())],
                   ),

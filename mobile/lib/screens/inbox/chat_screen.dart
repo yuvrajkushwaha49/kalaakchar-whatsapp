@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api.dart';
+import '../../core/config.dart';
 import '../../core/format.dart';
 import '../../core/json.dart';
 import '../../core/push.dart';
@@ -12,6 +13,7 @@ import '../../core/realtime.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/header_media.dart';
 import '../contacts/contact_detail_screen.dart';
 import 'chat_sheets.dart';
 import 'template_picker.dart';
@@ -341,6 +343,31 @@ class _ChatScreenState extends State<ChatScreen> with DataLoader<ChatScreen, Jso
   );
 }
 
+/// The file in a message and its kind (image, video, audio or document), or null.
+({Uri url, String kind})? messageMedia(Json message) {
+  var kind = message.str('message_type');
+  var address = message.str('media_url');
+  if (address.isEmpty) {
+    // A template sent from a chat keeps its file only in the parts that went to WhatsApp.
+    for (final part in asList(decoded(message, 'template_components_json'))) {
+      final file = part.str('type').toLowerCase() == 'header' ? part.list('parameters').firstOrNull : null;
+      if (file != null) address = file.obj(file.str('type')).str('link');
+    }
+  }
+  final parsed = Uri.tryParse(address);
+  if (address.isEmpty || parsed == null) return null;
+  // Files that customers send come without the server's address.
+  final url = parsed.hasScheme ? parsed : Uri.parse('$serverUrl/').resolveUri(parsed);
+  if (!url.isScheme('https') && !url.isScheme('http')) return null;
+
+  if (kind == 'sticker') kind = 'image';
+  if (!['image', 'video', 'audio', 'document'].contains(kind)) {
+    kind = HeaderFormat.values.where((f) => f.accepts(url.path)).firstOrNull?.name ?? 'document';
+    if (url.path.toLowerCase().endsWith('.webp')) kind = 'image';
+  }
+  return (url: url, kind: kind);
+}
+
 class MessageBubble extends StatelessWidget {
   const MessageBubble(this.message, {super.key});
 
@@ -350,8 +377,8 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final incoming = message.str('direction').toUpperCase() == 'INBOUND';
     final type = message.str('message_type', 'text');
-    final url = Uri.tryParse(message.str('media_url'));
-    final hasMedia = url != null && url.isScheme('https');
+    final media = messageMedia(message);
+    final body = message.str('message_body', '[$type]');
     final failed = message.str('message_status') == 'failed';
     final sender = message.str('sender_name');
 
@@ -374,28 +401,33 @@ class MessageBubble extends StatelessWidget {
                 [if (sender.isNotEmpty) sender, if (type == 'template') 'Template'].join(', '),
                 style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
-            if (hasMedia && type == 'image')
+            if (media != null && media.kind == 'image')
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: GestureDetector(
-                  onTap: () => launchUrl(url, mode: LaunchMode.externalApplication),
+                  onTap: () => launchUrl(media.url, mode: LaunchMode.externalApplication),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
-                      '$url',
+                      '${media.url}',
+                      // Space is kept while it loads, so the chat doesn't jump.
+                      loadingBuilder: (_, child, progress) => progress == null
+                          ? child
+                          : const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
                       semanticLabel: 'Photo. Tap to open.',
                       errorBuilder: (_, _, _) => const Text('This photo can\'t be shown.'),
                     ),
                   ),
                 ),
               )
-            else if (hasMedia)
+            else if (media != null)
               TextButton.icon(
                 icon: const Icon(Icons.attach_file),
-                label: Text('Open $type'),
-                onPressed: () => launchUrl(url, mode: LaunchMode.externalApplication),
+                label: Text('Open ${media.kind}'),
+                onPressed: () => launchUrl(media.url, mode: LaunchMode.externalApplication),
               ),
-            SelectableText(message.str('message_body', '[$type]')),
+            // The server's stand-in for a photo without a caption.
+            if (media?.kind != 'image' || body != '📷 Photo') SelectableText(body),
             if (failed)
               Text(
                 'Not sent. ${message.str('failure_reason')}',

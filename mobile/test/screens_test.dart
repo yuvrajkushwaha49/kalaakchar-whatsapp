@@ -16,6 +16,8 @@ import 'package:pragati_ai/screens/auth/login_screen.dart';
 import 'package:pragati_ai/screens/auth/register_screen.dart';
 import 'package:pragati_ai/screens/campaigns/campaign_detail_screen.dart';
 import 'package:pragati_ai/screens/campaigns/new_campaign_screen.dart';
+import 'package:pragati_ai/screens/dashboard_screen.dart';
+import 'package:pragati_ai/screens/inbox/chat_screen.dart';
 import 'package:pragati_ai/screens/inbox/template_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -94,6 +96,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Verify your email address before you create the account.'), findsOneWidget);
     expect(sent, isEmpty);
+  });
+
+  testWidgets('a customer photo is shown instead of the word Photo', (tester) async {
+    const photo = {'direction': 'INBOUND', 'message_type': 'image', 'message_body': '📷 Photo'};
+    await show(tester, const Scaffold(body: MessageBubble({...photo, 'media_url': '/api/media/file/a.jpg'})));
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('📷 Photo'), findsNothing);
+    // The server could not fetch this one from WhatsApp.
+    await show(tester, const Scaffold(body: MessageBubble({...photo, 'media_url': null})));
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('📷 Photo'), findsOneWidget);
+  });
+
+  testWidgets('home sums up the week and only offers what the role may do', (tester) async {
+    const replies = <String, Object>{
+      'GET /analytics/dashboard': {
+        'allMessagesTrend': [
+          {'date': 'Jan 01', 'sent': 1500, 'delivered': '1100', 'received': 7, 'failed': 4},
+          {'date': 'Jan 02', 'sent': 500, 'delivered': '500', 'received': 2, 'failed': 1},
+        ],
+        'recentCampaigns': [
+          {'id': 1, 'name': 'Diwali', 'sent': 10, 'delivered': 4},
+        ],
+      },
+      'GET /whatsapp/inbox/stats': {'unread': 2, 'open': 6, 'unassigned': 1},
+      'GET /notifications': {'unreadCount': 0},
+    };
+    final home = DashboardScreen(onOpenInbox: () {});
+    await show(tester, home, replies, {'role': 'owner', 'name': 'Asha Rao'});
+    expect(find.text('2,000'), findsOneWidget);
+    expect(find.text('80%'), findsOneWidget);
+    expect(find.text('2 unread chats'), findsOneWidget);
+    expect(find.text('4 of 10 delivered'), findsOneWidget);
+    expect(find.text('New campaign'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, home, replies, {'role': 'agent', 'name': 'Ravi'});
+    expect(find.text('New campaign'), findsNothing);
+    expect(find.text('Campaigns this week'), findsNothing);
   });
 
   group('new campaign', () {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   static const brand = Color(0xFF008A36);
   static const brandTint = Color(0xFFECFDF5);
+  static const brandDark = Color(0xFF03301B);
   static const page = Color(0xFFF7F9FC);
   static const border = Color(0xFFE5EAF2);
   static const text = Color(0xFF172033);
