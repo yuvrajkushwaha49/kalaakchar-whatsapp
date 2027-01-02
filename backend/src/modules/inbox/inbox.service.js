@@ -861,7 +861,7 @@ export async function sendTemplateMessage(businessId, user, conversationId, temp
     throw err;
   }
 
-  const metaMessageId = metaResult.meta_message_id || `wamid.out_tpl_${Date.now()}`;
+  const metaMessageId = metaResult?.meta_message_id || metaResult?.messages?.[0]?.id || `wamid.out_tpl_${Date.now()}`;
 
   // Build full rendered template text for Inbox chat & conversation preview
   const headerComp = comps.find(c => (c.type || '').toUpperCase() === 'HEADER');
@@ -1026,7 +1026,7 @@ export async function sendMediaMessage(businessId, user, conversationId, mediaPa
     throw err;
   }
 
-  const metaMessageId = metaResult.meta_message_id || `wamid.out_media_${Date.now()}`;
+  const metaMessageId = metaResult?.meta_message_id || metaResult?.messages?.[0]?.id || `wamid.out_media_${Date.now()}`;
   const displayBody = caption || `[${mediaType} attached]`;
 
   let createdMessage;

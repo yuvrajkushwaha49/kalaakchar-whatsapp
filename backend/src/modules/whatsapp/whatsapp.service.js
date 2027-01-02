@@ -289,6 +289,7 @@ export async function completeEmbeddedSignup(businessId, payload = {}) {
   }
 
   client = new MetaCloudApiClient(accessToken, targetPhoneId, targetWabaId);
+  await client.assertTokenAccepted();
 
   // Fetch phone details and WABA details
   if (!phoneDetails) {
@@ -1298,6 +1299,8 @@ function sanitizeAccount(acc) {
 }
 
 export async function connectAccount(businessId, { wabaId, phoneNumberId, phoneNumber, displayName, accessToken }) {
+  await new MetaCloudApiClient(accessToken, phoneNumberId, wabaId).assertTokenAccepted();
+
   const encryptedToken = encryptToken(accessToken);
 
   if (isUsingFallback()) {
@@ -2381,6 +2384,7 @@ export async function autoConnectMetaAccount(businessId, payload = {}) {
 
   logger.info(`⚡ [AutoConnectMeta] Connecting Meta WhatsApp account for Business #${numBusinessId}...`);
   const client = new MetaCloudApiClient(token, targetPhoneId, targetWabaId);
+  await client.assertTokenAccepted();
 
   // Fetch verified phone details and WABA details from Meta
   let phoneDetails = null;

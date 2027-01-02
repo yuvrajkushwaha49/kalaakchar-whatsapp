@@ -136,8 +136,6 @@ export class MetaCloudApiClient {
         template: templateObj
       };
 
-      const LIVE_FALLBACK_TOKEN = 'EAAQjnGtRDZCgBS1tjbT3HB636ZArmfxy00RUrQLYzujvPZBN1sU0yDZClKaiBAQAhxiiECwnCp1k2YDlL9s6Ff3ZAZBGA4DvySmfnWutocges1MV3eIjW9bciSoNHfojmwcRcVizsWZCwMzDolQBQJfK9yXp6VsOFuabsnVn92TnosYP6AZBXGoRJob5J9STih1qfgZDZD';
-
       let response;
       try {
         response = await axios.post(`${META_BASE_URL}/${this.phoneNumberId}/messages`, payload, {
@@ -149,9 +147,9 @@ export class MetaCloudApiClient {
       } catch (postErr) {
         const errResp = postErr.response?.data?.error;
         if (postErr.response?.status === 401 || errResp?.code === 190 || errResp?.type === 'OAuthException') {
-          const fallbackToken = process.env.META_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN || LIVE_FALLBACK_TOKEN;
-          if (this.accessToken !== fallbackToken) {
-            logger.warn(`[MetaClient] Primary Meta token returned 401 (Authentication Error code 190). Retrying automatically with live working Meta token...`);
+          const fallbackToken = process.env.META_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
+          if (fallbackToken && this.accessToken !== fallbackToken) {
+            logger.warn(`[MetaClient] Primary Meta token returned 401 (Authentication Error code 190). Retrying with the Meta token from .env. Reconnect this WhatsApp account with a valid token.`);
             this.accessToken = fallbackToken;
             response = await axios.post(`${META_BASE_URL}/${this.phoneNumberId}/messages`, payload, {
               headers: {
@@ -159,7 +157,7 @@ export class MetaCloudApiClient {
                 'Content-Type': 'application/json'
               }
             });
-            logger.info(`[MetaClient] Automatic retry with live Meta token succeeded!`);
+            logger.info(`[MetaClient] Automatic retry with the .env Meta token succeeded!`);
           } else {
             throw postErr;
           }
@@ -202,8 +200,6 @@ export class MetaCloudApiClient {
         }
       };
 
-      const LIVE_FALLBACK_TOKEN = 'EAAQjnGtRDZCgBS1tjbT3HB636ZArmfxy00RUrQLYzujvPZBN1sU0yDZClKaiBAQAhxiiECwnCp1k2YDlL9s6Ff3ZAZBGA4DvySmfnWutocges1MV3eIjW9bciSoNHfojmwcRcVizsWZCwMzDolQBQJfK9yXp6VsOFuabsnVn92TnosYP6AZBXGoRJob5J9STih1qfgZDZD';
-
       let response;
       try {
         response = await axios.post(`${META_BASE_URL}/${this.phoneNumberId}/messages`, payload, {
@@ -215,9 +211,9 @@ export class MetaCloudApiClient {
       } catch (postErr) {
         const errResp = postErr.response?.data?.error;
         if (postErr.response?.status === 401 || errResp?.code === 190 || errResp?.type === 'OAuthException') {
-          const fallbackToken = process.env.META_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN || LIVE_FALLBACK_TOKEN;
-          if (this.accessToken !== fallbackToken) {
-            logger.warn(`[MetaClient] Primary Meta token returned 401 for text message. Retrying automatically with live working Meta token...`);
+          const fallbackToken = process.env.META_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
+          if (fallbackToken && this.accessToken !== fallbackToken) {
+            logger.warn(`[MetaClient] Primary Meta token returned 401 for text message. Retrying with the Meta token from .env. Reconnect this WhatsApp account with a valid token.`);
             this.accessToken = fallbackToken;
             response = await axios.post(`${META_BASE_URL}/${this.phoneNumberId}/messages`, payload, {
               headers: {
@@ -225,7 +221,7 @@ export class MetaCloudApiClient {
                 'Content-Type': 'application/json'
               }
             });
-            logger.info(`[MetaClient] Automatic text retry with live Meta token succeeded!`);
+            logger.info(`[MetaClient] Automatic text retry with the .env Meta token succeeded!`);
           } else {
             throw postErr;
           }
@@ -645,6 +641,33 @@ export class MetaCloudApiClient {
   }
 
   /**
+   * Throw if Meta refuses this token for the phone number. Network errors,
+   * rate limits and Meta outages do not count as a refusal.
+   */
+  async assertTokenAccepted(phoneNumberId) {
+    if (this.isMock) return;
+    try {
+      await axios.get(`${META_BASE_URL}/${phoneNumberId || this.phoneNumberId}`, {
+        params: { fields: 'id' },
+        headers: { Authorization: `Bearer ${this.accessToken}` },
+        timeout: 10000
+      });
+    } catch (error) {
+      const status = error.response?.status;
+      const metaErr = error.response?.data?.error;
+      const isRefusal = status >= 400 && status < 500 && status !== 429 && ![4, 17, 32, 613, 80007].includes(metaErr?.code);
+      if (!isRefusal) {
+        logger.warn(`[MetaClient] Could not check the Meta token: ${error.message}`);
+        return;
+      }
+      const err = new Error(`Meta rejected this access token: ${metaErr?.message || error.message}. Use a valid token that has access to this WhatsApp number.`);
+      err.statusCode = 400;
+      err.code = 'META_TOKEN_REJECTED';
+      throw err;
+    }
+  }
+
+  /**
    * Fetch WhatsApp phone number details
    * GET /{PHONE_NUMBER_ID}?fields=id,display_phone_number,verified_name,quality_rating,code_verification_status,messaging_limit_tier
    */
@@ -800,6 +823,7 @@ export class MetaCloudApiClient {
     }
 
     try {
+      await this.assertTokenAccepted(targetPhoneId);
       const phoneDetails = await this.getPhoneNumberDetails(targetPhoneId);
       const wabaDetails = await this.getWabaDetails(targetWabaId);
 
