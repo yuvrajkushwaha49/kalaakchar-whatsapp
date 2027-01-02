@@ -9,6 +9,7 @@ import '../auth/auth_parts.dart';
 import '../inbox/template_picker.dart';
 import '../leads/lead_detail_screen.dart' show DateTimeField;
 import 'audience_picker.dart';
+import 'header_media.dart';
 
 /// Creates a campaign and sends or schedules it. Closes with the campaign id.
 class NewCampaignScreen extends StatefulWidget {
@@ -40,6 +41,8 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> with DataLoader<N
   final _name = TextEditingController();
   int? _account;
   Json? _template;
+  HeaderFormat? _headerFormat;
+  HeaderMedia? _header;
   Map<String, _Variable> _variables = {};
   Audience _audience = Audience.groups;
   final _chosen = {for (final a in Audience.values) a: <int>{}};
@@ -78,6 +81,8 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> with DataLoader<N
   void _setTemplate(Json? template) => setState(() {
     _clearVariables();
     _template = template;
+    _headerFormat = template == null ? null : HeaderFormat.of(template);
+    _header = null;
     if (template == null) return;
     _variables = {
       for (final (i, name) in templateVariables(templateBody(template)).indexed)
@@ -89,6 +94,9 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> with DataLoader<N
   String? get _missing {
     if (_account == null) return 'Choose the number to send from.';
     if (_template == null) return 'Choose a template.';
+    if (_headerFormat case final format? when _header == null) {
+      return 'Choose ${format.article} ${format.label} for this template.';
+    }
     if (_variables.values.any((v) => v.value.isEmpty)) return 'Fill in every value in the template.';
     // An empty choice would go to every contact on the server, so it must never be sent.
     if (_chosen[_audience]!.isEmpty) return 'Choose who gets this campaign.';
@@ -118,6 +126,11 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> with DataLoader<N
       _audience.field: _chosen[_audience]!.toList(),
       'variableMappings': {
         for (final (i, e) in _variables.entries.indexed) ...{e.key: e.value.value, 'var_${i + 1}': e.value.value},
+        if (_header case final file?) ...{
+          '__header_media_type': _headerFormat!.name.toUpperCase(),
+          '__header_media_url': file.url,
+          '__header_media_filename': file.name,
+        },
       },
       'scheduledAt': _later ? _when!.toUtc().toIso8601String() : null,
     };
@@ -276,6 +289,13 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> with DataLoader<N
   );
 
   List<Widget> _message() => [
+    if (_headerFormat case final format?)
+      HeaderMediaField(
+        key: ValueKey(_template!.integer('id')),
+        format: format,
+        value: _header,
+        onChanged: (file) => setState(() => _header = file),
+      ),
     Container(
       padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.only(bottom: 16),

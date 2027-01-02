@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +9,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../inbox/template_picker.dart';
+import 'header_media.dart';
 
 class CampaignDetailScreen extends StatefulWidget {
   const CampaignDetailScreen({super.key, required this.id});
@@ -72,17 +71,29 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> with DataLo
     if (sure) await _act((api) => api.post('$_path/cancel'), 'Campaign cancelled.');
   }
 
-  Future<void> _resendFailed(int failed) async {
-    final sure = await confirm(
-      context,
-      title: 'Send again to failed contacts?',
-      text: 'A new campaign goes out to ${formatNumber(failed)} contacts straight away.',
-      action: 'Send now',
-    );
-    if (!sure || !mounted) return;
+  Future<void> _resendFailed(Json campaign, int failed) async {
+    const title = 'Send again to failed contacts?';
+    final text = 'A new campaign goes out to ${formatNumber(failed)} contacts straight away.';
+    final format = HeaderFormat.of(_template(campaign));
+    HeaderMedia? header;
+    if (format == null) {
+      if (!await confirm(context, title: title, text: text, action: 'Send now')) return;
+    } else {
+      // A full screen, because messages from the upload would be hidden behind a sheet.
+      header = await context.open<HeaderMedia>(
+        _ResendScreen(text: text, format: format, saved: HeaderMedia.of(campaign)),
+      );
+      if (header == null) return;
+    }
+    if (!mounted) return;
     int? id;
     await runAction(context, () async {
-      final res = await context.api.post('$_path/resend', {'target': 'failed', 'mode': 'new'});
+      final res = await context.api.post('$_path/resend', {
+        'target': 'failed',
+        'mode': 'new',
+        if (header != null)
+          'headerMedia': {'url': header.url, 'filename': header.name, 'type': format!.name.toUpperCase()},
+      });
       id = res.obj('data').integer('campaignId');
     });
     if (id != null && mounted) {
@@ -116,7 +127,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> with DataLo
                 onPressed: () => _act((api) => api.post('$_path/pause'), 'Campaign paused.'),
               ),
             if (status == 'completed' && failed > 0)
-              SubmitButton(label: 'Send again to failed contacts', onPressed: () => _resendFailed(failed)),
+              SubmitButton(label: 'Send again to failed contacts', onPressed: () => _resendFailed(c, failed)),
           ],
           if (session.isAdmin && (active || status == 'paused' || status == 'scheduled'))
             SubmitButton(label: 'Cancel campaign', outlined: true, onPressed: _cancel),
@@ -162,7 +173,8 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> with DataLo
                   ],
                 ),
               ),
-              if (_body(c).isNotEmpty) Section(title: 'Message', child: Text(_body(c))),
+              if (templateBody(_template(c)) case final body when body.isNotEmpty)
+                Section(title: 'Message', child: Text(body)),
               Section(
                 title: total > recipients.length ? 'Contacts (first ${recipients.length})' : 'Contacts',
                 padded: false,
@@ -190,16 +202,38 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> with DataLo
     );
   }
 
-  /// MySQL can return the template parts as JSON text.
-  static String _body(Json campaign) {
-    var parts = campaign['template_components'];
-    if (parts is String) {
-      try {
-        parts = jsonDecode(parts);
-      } on FormatException {
-        return '';
-      }
-    }
-    return templateBody({'components': parts});
-  }
+  static Json _template(Json campaign) => {'components': decoded(campaign, 'template_components')};
+}
+
+/// Asks for the template's file before sending again. Closes with the file to use.
+class _ResendScreen extends StatefulWidget {
+  const _ResendScreen({required this.text, required this.format, required this.saved});
+
+  final String text;
+  final HeaderFormat format;
+  final HeaderMedia? saved;
+
+  @override
+  State<_ResendScreen> createState() => _ResendScreenState();
+}
+
+class _ResendScreenState extends State<_ResendScreen> {
+  late HeaderMedia? _file = widget.saved;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Send again')),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(widget.text),
+        const SizedBox(height: 16),
+        HeaderMediaField(format: widget.format, value: _file, onChanged: (file) => setState(() => _file = file)),
+        FilledButton(
+          onPressed: _file == null ? null : () => Navigator.pop(context, _file),
+          child: const Text('Send now'),
+        ),
+      ],
+    ),
+  );
 }

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'config.dart';
 import 'json.dart';
@@ -36,19 +38,46 @@ class Api {
   Future<Json> patch(String path, [Json body = const {}]) => _send('PATCH', path, body: body);
   Future<Json> delete(String path) => _send('DELETE', path);
 
-  Future<Json> _send(String method, String path, {Map<String, Object?> query = const {}, Json? body}) async {
+  /// Sends one file, as the field the server calls "file".
+  Future<Json> upload(String path, String name, Uint8List bytes) => _send(
+    'POST',
+    path,
+    file: http.MultipartFile.fromBytes('file', bytes, filename: name, contentType: _fileType(name)),
+  );
+
+  static MediaType? _fileType(String name) => switch (name.split('.').last.toLowerCase()) {
+    'jpg' || 'jpeg' => MediaType('image', 'jpeg'),
+    'png' => MediaType('image', 'png'),
+    'mp4' => MediaType('video', 'mp4'),
+    '3gp' => MediaType('video', '3gpp'),
+    _ => null,
+  };
+
+  Future<Json> _send(
+    String method,
+    String path, {
+    Map<String, Object?> query = const {},
+    Json? body,
+    http.MultipartFile? file,
+  }) async {
     final params = {
       for (final e in query.entries)
         if (e.value != null && '${e.value}'.isNotEmpty) e.key: '${e.value}',
     };
     final uri = Uri.parse('$_base$path').replace(queryParameters: params.isEmpty ? null : params);
     final sentToken = token;
-    final request = http.Request(method, uri)..headers['Accept'] = 'application/json';
-    if (sentToken != null) request.headers['Authorization'] = 'Bearer $sentToken';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
+    final http.BaseRequest request;
+    if (file != null) {
+      request = http.MultipartRequest(method, uri)..files.add(file);
+    } else {
+      final plain = request = http.Request(method, uri);
+      if (body != null) {
+        plain.headers['Content-Type'] = 'application/json';
+        plain.body = jsonEncode(body);
+      }
     }
+    request.headers['Accept'] = 'application/json';
+    if (sentToken != null) request.headers['Authorization'] = 'Bearer $sentToken';
 
     final http.Response response;
     try {
