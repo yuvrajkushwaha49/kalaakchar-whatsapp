@@ -4,6 +4,7 @@ import '../../core/format.dart';
 import '../../core/json.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/header_media.dart';
 
 /// The text of a template's body.
 String templateBody(Json template) {
@@ -42,10 +43,8 @@ class _TemplatePickerState extends State<TemplatePicker> with DataLoader<Templat
   Future<List<Json>> load() => loadApprovedTemplates(context, widget.accountId);
 
   Future<void> _choose(Json template) async {
-    final sent = await showFormSheet<bool>(
-      context,
-      template.str('name'),
-      (_) => _TemplateForm(template: template, customerName: widget.customerName, send: widget.send),
+    final sent = await context.open<bool>(
+      _TemplateForm(template: template, customerName: widget.customerName, send: widget.send),
     );
     if (sent == true && mounted) Navigator.pop(context, true);
   }
@@ -86,6 +85,8 @@ class _TemplateForm extends StatefulWidget {
 class _TemplateFormState extends State<_TemplateForm> {
   final _form = GlobalKey<FormState>();
   late final _body = templateBody(widget.template);
+  late final _headerFormat = HeaderFormat.of(widget.template);
+  HeaderMedia? _header;
   late final _fields = {
     for (final (i, name) in templateVariables(_body).indexed)
       name: TextEditingController(text: i == 0 ? widget.customerName : ''),
@@ -103,35 +104,47 @@ class _TemplateFormState extends State<_TemplateForm> {
 
   Future<void> _send() async {
     if (!_form.currentState!.validate()) return;
+    if (_headerFormat case final format? when _header == null) {
+      showMessage(context, 'Choose ${format.article} ${format.label} for this template.');
+      return;
+    }
     final ok = await runAction(
       context,
-      () => widget.send({'templateId': widget.template.integer('id'), 'variableMappings': _values}),
+      () => widget.send({
+        'templateId': widget.template.integer('id'),
+        'variableMappings': {..._values, ...?_header?.variables(_headerFormat!)},
+      }),
       done: 'Template sent.',
     );
     if (ok && mounted) Navigator.pop(context, true);
   }
 
   @override
-  Widget build(BuildContext context) => Form(
-    key: _form,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: AppColors.outgoing, borderRadius: BorderRadius.circular(12)),
-          child: Text(fillTemplate(_body, _values)),
-        ),
-        const SizedBox(height: 16),
-        for (final e in _fields.entries)
-          AppTextField(
-            label: int.tryParse(e.key) == null ? sentenceCase(e.key) : 'Value ${e.key}',
-            controller: e.value,
-            validator: (text) => text.isEmpty ? 'Fill this in.' : null,
-            onChanged: (_) => setState(() {}),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.template.str('name'))),
+    body: Form(
+      key: _form,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (_headerFormat case final format?)
+            HeaderMediaField(format: format, value: _header, onChanged: (file) => setState(() => _header = file)),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: AppColors.outgoing, borderRadius: BorderRadius.circular(12)),
+            child: Text(fillTemplate(_body, _values)),
           ),
-        SubmitButton(label: 'Send template', onPressed: _send),
-      ],
+          const SizedBox(height: 16),
+          for (final e in _fields.entries)
+            AppTextField(
+              label: int.tryParse(e.key) == null ? sentenceCase(e.key) : 'Value ${e.key}',
+              controller: e.value,
+              validator: (text) => text.isEmpty ? 'Fill this in.' : null,
+              onChanged: (_) => setState(() {}),
+            ),
+          SubmitButton(label: 'Send template', onPressed: _send),
+        ],
+      ),
     ),
   );
 }

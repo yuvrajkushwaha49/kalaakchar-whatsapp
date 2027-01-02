@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
-import '../../core/api.dart';
-import '../../core/json.dart';
-import '../../core/theme.dart';
-import '../../widgets/common.dart';
+import '../core/api.dart';
+import '../core/json.dart';
+import '../core/session.dart';
+import '../core/theme.dart';
+import 'common.dart';
 
 /// The kind of file a template can have above its text.
 enum HeaderFormat {
@@ -42,6 +44,13 @@ class HeaderMedia {
 
   final String url;
   final String name;
+
+  /// How the server wants the file next to the template's variables.
+  Json variables(HeaderFormat format) => {
+    '__header_media_type': format.name.toUpperCase(),
+    '__header_media_url': url,
+    '__header_media_filename': name,
+  };
 
   /// The file a campaign was made with, or null.
   static HeaderMedia? of(Json campaign) {
@@ -79,6 +88,9 @@ class HeaderMediaField extends StatefulWidget {
 class _HeaderMediaFieldState extends State<HeaderMediaField> {
   HeaderFormat get _format => widget.format;
 
+  // The phone's gallery has no documents, and the server lets agents use files but not add them.
+  late final _canUpload = _format != HeaderFormat.document && context.read<Session>().canManage;
+
   Future<void> _upload() async {
     final api = context.api;
     await runAction(context, () async {
@@ -110,7 +122,7 @@ class _HeaderMediaFieldState extends State<HeaderMediaField> {
   }
 
   Future<void> _chooseUploaded() async {
-    final picked = await context.open<HeaderMedia>(_UploadedFiles(_format));
+    final picked = await context.open<HeaderMedia>(_UploadedFiles(_format, canUpload: _canUpload));
     if (picked != null && mounted) widget.onChanged(picked);
   }
 
@@ -140,8 +152,7 @@ class _HeaderMediaFieldState extends State<HeaderMediaField> {
               Text(value.name.isEmpty ? 'File chosen' : value.name),
             const SizedBox(height: 8),
           ],
-          // The phone's gallery has no documents, so those come from the media library.
-          if (_format != HeaderFormat.document) ...[
+          if (_canUpload) ...[
             SubmitButton(
               label: '${value == null ? 'Choose' : 'Change'} ${_format.label} from phone',
               outlined: true,
@@ -158,9 +169,10 @@ class _HeaderMediaFieldState extends State<HeaderMediaField> {
 
 /// Files already in the business's media library. Closes with the chosen one.
 class _UploadedFiles extends StatefulWidget {
-  const _UploadedFiles(this.format);
+  const _UploadedFiles(this.format, {required this.canUpload});
 
   final HeaderFormat format;
+  final bool canUpload;
 
   @override
   State<_UploadedFiles> createState() => _UploadedFilesState();
@@ -181,9 +193,9 @@ class _UploadedFilesState extends State<_UploadedFiles> with DataLoader<_Uploade
         itemCount: files.length,
         empty: EmptyView(
           icon: Icons.perm_media_outlined,
-          text: widget.format == HeaderFormat.document
-              ? 'No documents yet. Upload one in the Media Library on the website.'
-              : 'No ${widget.format.label}s uploaded yet. Go back and choose one from your phone.',
+          text: widget.canUpload
+              ? 'No ${widget.format.label}s uploaded yet. Go back and choose one from your phone.'
+              : 'No ${widget.format.label}s yet. An owner, admin or marketer can add one in the Media Library on the website.',
         ),
         itemBuilder: (context, i) {
           final file = files[i];

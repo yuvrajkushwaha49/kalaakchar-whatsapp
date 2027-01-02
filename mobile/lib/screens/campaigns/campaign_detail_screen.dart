@@ -8,8 +8,8 @@ import '../../core/realtime.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/header_media.dart';
 import '../inbox/template_picker.dart';
-import 'header_media.dart';
 
 class CampaignDetailScreen extends StatefulWidget {
   const CampaignDetailScreen({super.key, required this.id});

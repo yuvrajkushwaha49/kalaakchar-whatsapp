@@ -5,11 +5,11 @@ import '../../core/format.dart';
 import '../../core/json.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/header_media.dart';
 import '../auth/auth_parts.dart';
 import '../inbox/template_picker.dart';
 import '../leads/lead_detail_screen.dart' show DateTimeField;
 import 'audience_picker.dart';
-import 'header_media.dart';
 
 /// Creates a campaign and sends or schedules it. Closes with the campaign id.
 class NewCampaignScreen extends StatefulWidget {
@@ -126,11 +126,7 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> with DataLoader<N
       _audience.field: _chosen[_audience]!.toList(),
       'variableMappings': {
         for (final (i, e) in _variables.entries.indexed) ...{e.key: e.value.value, 'var_${i + 1}': e.value.value},
-        if (_header case final file?) ...{
-          '__header_media_type': _headerFormat!.name.toUpperCase(),
-          '__header_media_url': file.url,
-          '__header_media_filename': file.name,
-        },
+        ...?_header?.variables(_headerFormat!),
       },
       'scheduledAt': _later ? _when!.toUtc().toIso8601String() : null,
     };

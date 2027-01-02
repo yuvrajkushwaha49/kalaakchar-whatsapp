@@ -16,6 +16,7 @@ import 'package:pragati_ai/screens/auth/login_screen.dart';
 import 'package:pragati_ai/screens/auth/register_screen.dart';
 import 'package:pragati_ai/screens/campaigns/campaign_detail_screen.dart';
 import 'package:pragati_ai/screens/campaigns/new_campaign_screen.dart';
+import 'package:pragati_ai/screens/inbox/template_picker.dart';
 import 'package:provider/provider.dart';
 
 /// A gallery where the person always picks [file].
@@ -218,7 +219,7 @@ void main() {
     }
 
     Future<void> openForm(WidgetTester tester) async {
-      await show(tester, const NewCampaignScreen(), replies);
+      await show(tester, const NewCampaignScreen(), replies, {'role': 'owner'});
       await tester.enterText(find.byType(TextFormField).first, 'Diwali');
       await tester.tap(find.byType(DropdownButtonFormField<int>).last);
       await tester.pumpAndSettle();
@@ -274,6 +275,41 @@ void main() {
       expect(find.text('Not for WhatsApp'), findsNothing);
       await tap(tester, 'Old');
       expect(find.text('Change image from phone'), findsOneWidget);
+    });
+
+    Future<List<Json>> openInbox(WidgetTester tester, String role) async {
+      final messages = <Json>[];
+      final picker = TemplatePicker(accountId: 1, customerName: 'Asha', send: (m) async => messages.add(m));
+      await show(tester, picker, replies, {'role': role});
+      await tap(tester, 'offer');
+      return messages;
+    }
+
+    testWidgets('in a chat, goes out only with the image', (tester) async {
+      gallery('offer.png');
+      final messages = await openInbox(tester, 'owner');
+      await tap(tester, 'Send template');
+      expect(find.text('Choose an image for this template.'), findsOneWidget);
+      expect(messages, isEmpty);
+      await tap(tester, 'Choose image from phone');
+      await tap(tester, 'Send template');
+      expect(messages.single, {
+        'templateId': 5,
+        'variableMappings': {
+          '__header_media_type': 'IMAGE',
+          '__header_media_url': uploaded['url'],
+          '__header_media_filename': 'offer.png',
+        },
+      });
+    });
+
+    testWidgets('agents, who may not upload, use the media library in a chat', (tester) async {
+      final messages = await openInbox(tester, 'agent');
+      expect(find.text('Choose image from phone'), findsNothing);
+      await tap(tester, 'Choose from media library');
+      await tap(tester, 'Old');
+      await tap(tester, 'Send template');
+      expect(messages.single.obj('variableMappings')['__header_media_url'], 'https://x.in/old.jpg');
     });
 
     Map<String, Object> campaign(Object mappings) => {
