@@ -38,6 +38,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with DataLoad
       actions: [
         if (data?.any((n) => !n.flag('is_read')) ?? false)
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
             onPressed: () async {
               if (await runAction(context, () => context.api.post('/notifications/read-all'))) reload(quiet: true);
             },
@@ -47,6 +48,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with DataLoad
     ),
     body: whenLoaded(
       (items) => RefreshList(
+        cards: true,
         onRefresh: reload,
         itemCount: items.length,
         empty: const EmptyView(icon: Icons.notifications_none, text: 'No notifications.'),
@@ -54,6 +56,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with DataLoad
           final n = items[i];
           final unread = !n.flag('is_read');
           return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            leading: IconTile(
+              n.str('link').startsWith('/campaigns') ? Icons.campaign_outlined : Icons.notifications_outlined,
+              size: 42,
+            ),
             tileColor: unread ? AppColors.brandTint : Colors.white,
             title: Text(n.str('title'), style: TextStyle(fontWeight: unread ? FontWeight.w600 : FontWeight.w400)),
             subtitle: Text('${n.str('message')}\n${formatDateTime(n.date('created_at'))}'),

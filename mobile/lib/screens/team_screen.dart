@@ -75,15 +75,15 @@ class _TeamScreenState extends State<TeamScreen> with DataLoader<TeamScreen, Lis
       ),
       body: whenLoaded(
         (people) => RefreshList(
+          cards: true,
           onRefresh: reload,
           itemCount: people.length,
           empty: const EmptyView(icon: Icons.group_outlined, text: 'No team members yet.'),
           itemBuilder: (context, i) {
             final p = people[i];
             return ListTile(
-              tileColor: Colors.white,
               leading: InitialAvatar(p.str('name')),
-              title: Text(p.str('name')),
+              title: Text(p.str('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('${p.str('email')}\n${sentenceCase(p.str('role'))}'),
               isThreeLine: true,
               // Only the owner may change people, and nobody may change the owner.

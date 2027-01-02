@@ -174,17 +174,24 @@ class _ChatScreenState extends State<ChatScreen> with DataLoader<ChatScreen, Jso
       backgroundColor: AppColors.chat,
       appBar: AppBar(
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (data != null)
-              Text(
-                [if (name != phone) phone, owner.str('name', 'No owner')].join(', '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.muted),
+            if (data != null) ...[InitialAvatar(name, radius: 19), const SizedBox(width: 10)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: const TextStyle(fontSize: 17), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (data != null)
+                    Text(
+                      [if (name != phone) phone, owner.str('name', 'No owner')].join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.onDark),
+                    ),
+                ],
               ),
+            ),
           ],
         ),
         actions: [
@@ -293,6 +300,11 @@ class _ChatScreenState extends State<ChatScreen> with DataLoader<ChatScreen, Jso
     );
   }
 
+  static OutlineInputBorder _pill(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(24),
+    borderSide: BorderSide(color: color),
+  );
+
   Widget _composer() => Container(
     color: Colors.white,
     padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
@@ -311,7 +323,14 @@ class _ChatScreenState extends State<ChatScreen> with DataLoader<ChatScreen, Jso
             maxLines: 5,
             keyboardType: TextInputType.multiline,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(isDense: true, hintText: 'Message'),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Message',
+              fillColor: AppColors.page,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              enabledBorder: _pill(const Color(0xFFCBD3DE)),
+              focusedBorder: _pill(AppColors.brand),
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -390,7 +409,11 @@ class MessageBubble extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width * 0.8).clamp(0, 480)),
         decoration: BoxDecoration(
           color: incoming ? Colors.white : AppColors.outgoing,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16).copyWith(
+            bottomLeft: incoming ? const Radius.circular(4) : null,
+            bottomRight: incoming ? null : const Radius.circular(4),
+          ),
+          boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 2, offset: Offset(0, 1))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

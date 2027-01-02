@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
@@ -13,32 +14,65 @@ class AuthPage extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Image.asset('assets/logo.webp', height: 40, semanticLabel: 'Pragati AI'),
-                  ),
-                  const SizedBox(height: 28),
-                  Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 20),
-                  if (notice.isNotEmpty) _Banner(notice, AppColors.brand),
-                  if (error.isNotEmpty) _Banner(error, AppColors.danger),
-                  ...children,
-                ],
+  Widget build(BuildContext context) => AnnotatedRegion(
+    value: SystemUiOverlayStyle.light,
+    child: Scaffold(
+      backgroundColor: AppColors.brandDark,
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 36, 24, 32),
+                child: Column(
+                  children: [
+                    // The logo has dark letters, so it needs a light background.
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                      child: Image.asset('assets/logo.webp', height: 32, semanticLabel: 'Pragati AI'),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Chats, leads and campaigns in one place',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 15, color: AppColors.onDark),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.paddingOf(context).bottom),
+                alignment: Alignment.topCenter,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AutofillGroup(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 20),
+                        if (notice.isNotEmpty) _Banner(notice, AppColors.brand),
+                        if (error.isNotEmpty) _Banner(error, AppColors.danger),
+                        ...children,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     ),

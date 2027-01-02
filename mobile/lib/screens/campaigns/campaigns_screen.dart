@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/format.dart';
 import '../../core/json.dart';
 import '../../core/realtime.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'campaign_detail_screen.dart';
 import 'new_campaign_screen.dart';
@@ -40,6 +41,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> with DataLoader<Campa
     ),
     body: whenLoaded(
       (items) => RefreshList(
+        cards: true,
         onRefresh: reload,
         itemCount: items.length,
         empty: const EmptyView(
@@ -49,19 +51,55 @@ class _CampaignsScreenState extends State<CampaignsScreen> with DataLoader<Campa
         itemBuilder: (context, i) {
           final c = items[i];
           final scheduled = c.str('status') == 'scheduled';
-          return ListTile(
-            tileColor: Colors.white,
-            title: Text(c.str('name'), maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              scheduled
-                  ? 'Sends ${formatDateTime(c.date('scheduled_at'))}\n${formatNumber(c.number('total_recipients'))} contacts'
-                  : '${formatDate(c.date('created_at'))}\n'
-                        '${formatNumber(c.number('sent_count'))} of ${formatNumber(c.number('total_recipients'))} sent, '
-                        '${formatNumber(c.number('read_count'))} read',
-            ),
-            isThreeLine: true,
-            trailing: StatusLabel.of(c.str('status')),
+          final sent = c.number('sent_count');
+          final total = c.number('total_recipients');
+          return InkWell(
             onTap: () => _open(c.integer('id')),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          c.str('name'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      StatusLabel.of(c.str('status')),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    scheduled ? 'Sends ${formatDateTime(c.date('scheduled_at'))}' : formatDate(c.date('created_at')),
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!scheduled) ...[
+                    ExcludeSemantics(
+                      child: LinearProgressIndicator(
+                        value: shareOf(sent, total),
+                        minHeight: 6,
+                        borderRadius: BorderRadius.circular(3),
+                        backgroundColor: AppColors.border,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Text(
+                    scheduled
+                        ? '${formatNumber(total)} contacts'
+                        : '${formatNumber(sent)} of ${formatNumber(total)} sent, '
+                              '${formatNumber(c.number('read_count'))} read',
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

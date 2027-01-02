@@ -76,22 +76,17 @@ class _LeadsScreenState extends State<LeadsScreen> with DataLoader<LeadsScreen, 
     ),
     body: Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: SearchField(
-            label: 'Search name, number or company',
-            onSearch: (text) => _change(search: text),
-          ),
-        ),
-        FilterRow(
+        ListHeader(
+          searchLabel: 'Search name, number or company',
+          onSearch: (text) => _change(search: text),
           selected: _status,
           options: {'': 'All', for (final s in _config.list('statuses')) s.str('name'): s.str('name')},
           onSelected: (value) => _change(status: value),
         ),
-        const Divider(),
         Expanded(
           child: whenLoaded(
             (d) => RefreshList(
+              cards: true,
               onRefresh: reload,
               itemCount: d.leads.length,
               empty: EmptyView(
@@ -115,7 +110,7 @@ class _LeadsScreenState extends State<LeadsScreen> with DataLoader<LeadsScreen, 
     final followup = lead.date('next_followup_at');
     final overdue = followup != null && followup.isBefore(DateTime.now()) && !_finished.contains(lead.str('status'));
     return ListTile(
-      tileColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       title: Row(
         children: [
           Expanded(
@@ -123,7 +118,7 @@ class _LeadsScreenState extends State<LeadsScreen> with DataLoader<LeadsScreen, 
               lead.str('name'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w500),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(width: 8),

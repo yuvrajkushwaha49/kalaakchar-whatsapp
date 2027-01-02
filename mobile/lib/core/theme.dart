@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Same colours as the website (frontend/src/styles/dashboard.css).
 abstract final class AppColors {
   static const brand = Color(0xFF008A36);
   static const brandTint = Color(0xFFECFDF5);
   static const brandDark = Color(0xFF03301B);
+
+  /// Quieter text on [brandDark].
+  static const onDark = Color(0xFFB9DCC8);
   static const page = Color(0xFFF7F9FC);
   static const border = Color(0xFFE5EAF2);
   static const text = Color(0xFF172033);
@@ -25,15 +29,18 @@ ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.brand,
     primary: AppColors.brand,
+    secondaryContainer: const Color(0xFFD5F2E1),
+    onSecondaryContainer: const Color(0xFF006B2A),
     surface: Colors.white,
     onSurface: AppColors.text,
     onSurfaceVariant: AppColors.muted,
     outlineVariant: AppColors.border,
     error: AppColors.danger,
   );
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  const buttonText = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
   OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(10),
+    borderRadius: BorderRadius.circular(12),
     borderSide: BorderSide(color: color, width: width),
   );
 
@@ -41,11 +48,12 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.page,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.white,
-      foregroundColor: AppColors.text,
+      backgroundColor: AppColors.brandDark,
+      foregroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      shape: Border(bottom: BorderSide(color: AppColors.border)),
-      titleTextStyle: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: AppColors.text),
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Colors.white),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -53,7 +61,7 @@ ThemeData buildTheme() {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: AppColors.border),
       ),
     ),
@@ -68,13 +76,20 @@ ThemeData buildTheme() {
       focusedErrorBorder: border(AppColors.danger, 2),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size(64, 48), shape: shape),
+      style: FilledButton.styleFrom(minimumSize: const Size(64, 50), shape: shape, textStyle: buttonText),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 48),
+        minimumSize: const Size(64, 50),
         shape: shape,
+        textStyle: buttonText,
         side: const BorderSide(color: Color(0xFFB9C3D1)),
+      ),
+    ),
+    segmentedButtonTheme: const SegmentedButtonThemeData(
+      style: ButtonStyle(
+        side: WidgetStatePropertyAll(BorderSide(color: Color(0xFFB9C3D1))),
+        minimumSize: WidgetStatePropertyAll(Size(0, 46)),
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -84,14 +99,20 @@ ThemeData buildTheme() {
     navigationBarTheme: const NavigationBarThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: AppColors.brandTint,
+      indicatorColor: Color(0xFFD5F2E1),
       // Keeps "Campaigns" on one line on narrow phones.
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(fontSize: 11.5, letterSpacing: 0, fontWeight: FontWeight.w500, color: AppColors.text),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Colors.white, showDragHandle: true),
-    chipTheme: const ChipThemeData(showCheckmark: false, side: BorderSide(color: Color(0xFFB9C3D1))),
+    chipTheme: const ChipThemeData(
+      showCheckmark: false,
+      backgroundColor: Colors.white,
+      selectedColor: AppColors.brand,
+      side: BorderSide(color: Color(0xFFCBD3DE)),
+      shape: StadiumBorder(),
+    ),
     dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );

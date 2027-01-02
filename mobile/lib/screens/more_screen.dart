@@ -32,31 +32,18 @@ class MoreScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: HeroPage(
+        hero: ProfileHero(
+          name: session.user.str('name'),
+          lines: [session.user.str('email'), '${sentenceCase(session.role)}, ${session.business.str('name')}'],
+        ),
         children: [
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(16),
-              leading: InitialAvatar(session.user.str('name')),
-              title: Text(session.user.str('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(
-                '${session.user.str('email')}\n${sentenceCase(session.role)}, ${session.business.str('name')}',
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
           if (links.isNotEmpty) ...[
             Card(
               child: RowList(
                 children: [
                   for (final (icon, label, screen) in links)
-                    ListTile(
-                      leading: Icon(icon),
-                      title: Text(label),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.open<void>(screen),
-                    ),
+                    LinkRow(icon: icon, title: label, onTap: () => context.open<void>(screen)),
                 ],
               ),
             ),
@@ -66,7 +53,10 @@ class MoreScreen extends StatelessWidget {
           Card(
             child: ListTile(
               leading: const Icon(Icons.logout, color: AppColors.danger),
-              title: const Text('Sign out', style: TextStyle(color: AppColors.danger)),
+              title: const Text(
+                'Sign out',
+                style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w500),
+              ),
               onTap: () async {
                 final sure = await confirm(
                   context,
@@ -123,9 +113,9 @@ class _PushTileState extends State<_PushTile> {
 
   @override
   Widget build(BuildContext context) => Card(
-    child: ListTile(
-      leading: const Icon(Icons.notifications_outlined),
-      title: const Text('Phone notifications'),
+    child: LinkRow(
+      icon: Icons.notifications_outlined,
+      title: 'Phone notifications',
       subtitle: Text(switch (_status) {
         null => 'Checking',
         PushStatus.on => 'On',
@@ -133,7 +123,6 @@ class _PushTileState extends State<_PushTile> {
         PushStatus.blocked => 'Turned off in phone settings. Tap to turn on.',
         PushStatus.unavailable => 'Not available. This phone needs Google Play services.',
       }),
-      trailing: const Icon(Icons.chevron_right),
       onTap: _push.openSettings,
     ),
   );

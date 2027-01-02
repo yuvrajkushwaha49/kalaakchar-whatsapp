@@ -112,6 +112,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> with DataLo
         final total = c.integer('total_recipients');
         final sent = c.integer('sent_count');
         final delivered = c.integer('delivered_count');
+        final read = c.integer('read_count');
         final failed = c.integer('failed_count');
         final active = ['running', 'queued', 'in_progress'].contains(status);
         final recipients = d.list('recipients');
@@ -135,8 +136,18 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> with DataLo
 
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: HeroPage(
+            hero: SummaryHero(
+              title: 'Messages sent',
+              value: sent,
+              caption: 'To ${formatNumber(total)} contacts',
+              delivered: shareOf(delivered, sent),
+              figures: {
+                'Delivered': formatNumber(delivered),
+                'Read${share(read, delivered)}': formatNumber(read),
+                'Failed': formatNumber(failed),
+              },
+            ),
             children: [
               Align(alignment: Alignment.centerLeft, child: StatusLabel.of(status)),
               if (active && total > 0) ...[
@@ -150,14 +161,6 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> with DataLo
                 const SizedBox(height: 6),
                 Text('${formatNumber(sent + failed)} of ${formatNumber(total)} done'),
               ],
-              const SizedBox(height: 16),
-              StatGrid({
-                'Contacts': formatNumber(total),
-                'Sent': formatNumber(sent),
-                'Delivered': '${formatNumber(delivered)}${share(delivered, sent)}',
-                'Read': '${formatNumber(c.integer('read_count'))}${share(c.integer('read_count'), delivered)}',
-                'Failed': formatNumber(failed),
-              }),
               const SizedBox(height: 16),
               for (final b in buttons) ...[b, const SizedBox(height: 8)],
               const SizedBox(height: 12),

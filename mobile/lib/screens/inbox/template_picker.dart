@@ -54,6 +54,7 @@ class _TemplatePickerState extends State<TemplatePicker> with DataLoader<Templat
     appBar: AppBar(title: const Text('Choose a template')),
     body: whenLoaded(
       (templates) => RefreshList(
+        cards: true,
         onRefresh: reload,
         itemCount: templates.length,
         empty: const EmptyView(
@@ -61,8 +62,8 @@ class _TemplatePickerState extends State<TemplatePicker> with DataLoader<Templat
           text: 'This number has no approved templates. Create one on the website and wait for Meta to approve it.',
         ),
         itemBuilder: (context, i) => ListTile(
-          tileColor: Colors.white,
-          title: Text(templates[i].str('name')),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          title: Text(templates[i].str('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(templateBody(templates[i]), maxLines: 2, overflow: TextOverflow.ellipsis),
           onTap: () => _choose(templates[i]),
         ),

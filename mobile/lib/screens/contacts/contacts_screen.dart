@@ -59,19 +59,13 @@ class _ContactsScreenState extends State<ContactsScreen> with DataLoader<Contact
           : null,
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SearchField(
-              label: 'Search name, number or email',
-              onSearch: (text) => _change(search: text),
-            ),
-          ),
-          FilterRow(
+          ListHeader(
+            searchLabel: 'Search name, number or email',
+            onSearch: (text) => _change(search: text),
             selected: _filter,
             options: const {'': 'All', 'true': 'Subscribed', 'false': 'Unsubscribed'},
             onSelected: (value) => _change(filter: value),
           ),
-          const Divider(),
           Expanded(
             child: whenLoaded((d) {
               final items = d.list('contacts');

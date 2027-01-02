@@ -7,6 +7,7 @@ import '../core/json.dart';
 import '../core/push.dart';
 import '../core/realtime.dart';
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../widgets/common.dart';
 import 'campaigns/campaign_detail_screen.dart';
 import 'campaigns/campaigns_screen.dart';
@@ -118,20 +119,26 @@ class _HomeShellState extends State<HomeShell> with DataLoader<HomeShell, Json> 
           index: _index,
           children: [for (final (i, tab) in tabs.indexed) _opened.contains(i) ? tab.screen : const SizedBox.shrink()],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() {
-            _index = i;
-            _opened.add(i);
-          }),
-          destinations: [
-            for (final tab in tabs)
-              NavigationDestination(
-                label: tab.label,
-                selectedIcon: _badge(Icon(tab.selected), tab.label == 'Inbox' ? unread : 0),
-                icon: _badge(Icon(tab.icon), tab.label == 'Inbox' ? unread : 0),
-              ),
-          ],
+        bottomNavigationBar: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) => setState(() {
+              _index = i;
+              _opened.add(i);
+            }),
+            destinations: [
+              for (final tab in tabs)
+                NavigationDestination(
+                  label: tab.label,
+                  selectedIcon: _badge(Icon(tab.selected), tab.label == 'Inbox' ? unread : 0),
+                  icon: _badge(Icon(tab.icon), tab.label == 'Inbox' ? unread : 0),
+                ),
+            ],
+          ),
         ),
       ),
     );

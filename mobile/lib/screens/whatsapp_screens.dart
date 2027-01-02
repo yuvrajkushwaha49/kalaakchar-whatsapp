@@ -68,22 +68,17 @@ class _TemplatesScreenState extends State<TemplatesScreen> with DataLoader<Templ
     ),
     body: Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: SearchField(
-            label: 'Search templates',
-            onSearch: (text) => _change(search: text),
-          ),
-        ),
-        FilterRow(
+        ListHeader(
+          searchLabel: 'Search templates',
+          onSearch: (text) => _change(search: text),
           selected: _status,
           options: const {'': 'All', 'APPROVED': 'Approved', 'PENDING': 'Pending', 'REJECTED': 'Rejected'},
           onSelected: (value) => _change(status: value),
         ),
-        const Divider(),
         Expanded(
           child: whenLoaded(
             (items) => RefreshList(
+              cards: true,
               onRefresh: reload,
               itemCount: items.length,
               empty: const EmptyView(
@@ -91,8 +86,8 @@ class _TemplatesScreenState extends State<TemplatesScreen> with DataLoader<Templ
                 text: 'No templates here. You can create templates on the website.',
               ),
               itemBuilder: (context, i) => ListTile(
-                tileColor: Colors.white,
-                title: Text(items[i].str('name')),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                title: Text(items[i].str('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(templateBody(items[i]), maxLines: 2, overflow: TextOverflow.ellipsis),
                 trailing: StatusLabel.of(items[i].str('status')),
                 onTap: () => _show(items[i]),

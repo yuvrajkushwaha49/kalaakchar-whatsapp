@@ -47,6 +47,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> with DataLoader<Analy
     body: Column(
       children: [
         const SizedBox(height: 8),
+        const SizedBox(height: 8),
         FilterRow(
           selected: _range,
           options: const {
@@ -64,7 +65,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> with DataLoader<Analy
             reload();
           },
         ),
-        const Divider(),
         Expanded(
           child: whenLoaded((d) => RefreshIndicator(onRefresh: reload, child: _report(context, d))),
         ),
@@ -81,16 +81,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> with DataLoader<Analy
     final days = _everyDay(d.list('dailyTrend'));
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
-        Text('Campaign messages', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        StatGrid({
-          'Sent': formatNumber(campaigns.number('sent')),
-          'Delivered': formatPercent(campaigns.number('deliveryRate')),
-          'Read': formatPercent(campaigns.number('readRate')),
-          'Failed': formatNumber(campaigns.number('failed')),
-        }),
+        SummaryHero(
+          card: true,
+          title: 'Campaign messages',
+          value: campaigns.number('sent'),
+          caption: 'Sent',
+          delivered: shareOf(campaigns.number('deliveryRate'), 100),
+          figures: {
+            'Read': formatPercent(campaigns.number('readRate')),
+            'Failed': formatNumber(campaigns.number('failed')),
+          },
+        ),
         const SizedBox(height: 20),
         Text('Inbox and contacts', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),

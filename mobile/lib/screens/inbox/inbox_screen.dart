@@ -73,14 +73,9 @@ class _InboxScreenState extends State<InboxScreen> with DataLoader<InboxScreen, 
           : null,
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SearchField(
-              label: 'Search name or number',
-              onSearch: (text) => _change(search: text),
-            ),
-          ),
-          FilterRow(
+          ListHeader(
+            searchLabel: 'Search name or number',
+            onSearch: (text) => _change(search: text),
             selected: _filter,
             options: {
               'all': 'Open',
@@ -90,7 +85,6 @@ class _InboxScreenState extends State<InboxScreen> with DataLoader<InboxScreen, 
             },
             onSelected: (value) => _change(filter: value),
           ),
-          const Divider(),
           Expanded(
             child: whenLoaded(
               (items) => RefreshList(

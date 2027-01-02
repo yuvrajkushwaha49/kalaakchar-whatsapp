@@ -83,7 +83,7 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> with DataLoad
     final contact = data?.obj('contact');
     return Scaffold(
       appBar: AppBar(
-        title: Text(contact?.str('name', contact.str('phone')) ?? 'Contact'),
+        title: const Text('Contact'),
         actions: [
           if (contact != null && session.canManage) ...[
             IconButton(
@@ -105,8 +105,11 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> with DataLoad
         final history = d.list('campaignHistory');
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: HeroPage(
+            hero: ProfileHero(
+              name: c.str('name', c.str('phone')),
+              lines: [if (c.str('name').isNotEmpty) c.str('phone'), if (!subscribed) 'Unsubscribed'],
+            ),
             children: [
               if (!widget.fromChat && session.hasModule('inbox')) ...[
                 SubmitButton(label: 'Open chat', onPressed: () => _chat(c)),

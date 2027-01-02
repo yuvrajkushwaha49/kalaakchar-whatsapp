@@ -89,7 +89,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> with DataLoader<Lea
     final lead = data?.obj('lead');
     return Scaffold(
       appBar: AppBar(
-        title: Text(lead?.str('name') ?? 'Lead'),
+        title: const Text('Lead'),
         actions: [
           if (lead != null) ...[
             IconButton(
@@ -113,8 +113,8 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> with DataLoader<Lea
         final showChat = context.watch<Session>().hasModule('inbox');
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: HeroPage(
+            hero: ProfileHero(name: l.str('name'), lines: [l.str('phone'), l.str('company')]),
             children: [
               Row(
                 children: [
@@ -136,24 +136,24 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> with DataLoader<Lea
               Card(
                 child: Column(
                   children: [
-                    ListTile(
-                      title: const Text('Status'),
+                    LinkRow(
+                      icon: Icons.flag_outlined,
+                      title: 'Status',
                       subtitle: LeadStatusLabel(l.str('status'), widget.config),
-                      trailing: const Icon(Icons.chevron_right),
                       onTap: () => _changeStatus(l.str('status')),
                     ),
                     const Divider(),
-                    ListTile(
-                      title: const Text('Owner'),
+                    LinkRow(
+                      icon: Icons.person_outline,
+                      title: 'Owner',
                       subtitle: Text(l.str('assigned_to_name', 'No owner')),
-                      trailing: const Icon(Icons.chevron_right),
                       onTap: () => _changeOwner(l.integer('assigned_to')),
                     ),
                     const Divider(),
-                    ListTile(
-                      title: const Text('Next follow-up'),
+                    LinkRow(
+                      icon: Icons.event_outlined,
+                      title: 'Next follow-up',
                       subtitle: Text(formatDateTime(l.date('next_followup_at'))),
-                      trailing: const Icon(Icons.chevron_right),
                       onTap: () async {
                         final added = await showFormSheet<bool>(
                           context,

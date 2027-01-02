@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api.dart';
+import '../core/format.dart';
 import '../core/realtime.dart';
 import '../core/theme.dart';
 
@@ -156,8 +157,12 @@ class EmptyView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 40, color: AppColors.muted),
-          const SizedBox(height: 12),
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: AppColors.brandTint,
+            child: Icon(icon, size: 32, color: AppColors.brand),
+          ),
+          const SizedBox(height: 16),
           Text(
             text,
             textAlign: TextAlign.center,
@@ -371,6 +376,298 @@ class _SearchFieldState extends State<SearchField> {
   );
 }
 
+/// Search and filters above a list. The search box sits in the bar's colour, as one piece with it.
+class ListHeader extends StatelessWidget {
+  const ListHeader({
+    super.key,
+    required this.searchLabel,
+    required this.onSearch,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String searchLabel;
+  final ValueChanged<String> onSearch;
+  final Map<String, String> options;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Container(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+        decoration: const BoxDecoration(color: AppColors.brandDark, borderRadius: _heroCorners),
+        child: SearchField(label: searchLabel, onSearch: onSearch),
+      ),
+      const SizedBox(height: 6),
+      FilterRow(options: options, selected: selected, onSelected: onSelected),
+    ],
+  );
+}
+
+const _heroCorners = BorderRadius.vertical(bottom: Radius.circular(24));
+
+/// The green area at the top of a screen, drawn as one piece with the bar above it.
+class HeroPanel extends StatelessWidget {
+  const HeroPanel({super.key, required this.child, this.card = false});
+
+  final Widget child;
+
+  /// Stands on its own instead of joining the bar.
+  final bool card;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(20, card ? 20 : 12, 20, 20),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [AppColors.brandDark, Color(0xFF00632B)],
+      ),
+      borderRadius: card ? BorderRadius.circular(20) : _heroCorners,
+    ),
+    child: child,
+  );
+}
+
+/// A scrolling page that starts with a [HeroPanel].
+class HeroPage extends StatelessWidget {
+  const HeroPage({super.key, required this.hero, required this.children});
+
+  final Widget hero;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: EdgeInsets.zero,
+    children: [
+      hero,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      ),
+    ],
+  );
+}
+
+/// Who a screen is about.
+class ProfileHero extends StatelessWidget {
+  const ProfileHero({super.key, required this.name, required this.lines});
+
+  final String name;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) => HeroPanel(
+    child: Row(
+      children: [
+        InitialAvatar(name, radius: 32),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Colors.white),
+              ),
+              for (final line in lines)
+                if (line.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(line, style: const TextStyle(color: AppColors.onDark)),
+                  ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// [part] of [whole], from 0 to 1.
+double shareOf(num part, num whole) => whole == 0 ? 0 : (part / whole).clamp(0, 1).toDouble();
+
+/// One big number with a ring for how much was delivered, and smaller figures below.
+class SummaryHero extends StatelessWidget {
+  const SummaryHero({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.caption,
+    required this.delivered,
+    required this.figures,
+    this.card = false,
+  });
+
+  final String title;
+  final num value;
+  final String caption;
+
+  /// From 0 to 1. Hidden while nothing was sent.
+  final double delivered;
+  final Map<String, String> figures;
+  final bool card;
+
+  @override
+  Widget build(BuildContext context) => HeroPanel(
+    card: card,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 15, color: Colors.white)),
+                    FittedBox(
+                      child: Text(
+                        formatNumber(value),
+                        style: const TextStyle(
+                          fontSize: 46,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    Text(caption, style: const TextStyle(fontSize: 13, color: AppColors.onDark)),
+                  ],
+                ),
+              ),
+            ),
+            if (value > 0) ...[const SizedBox(width: 16), _ring()],
+          ],
+        ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              for (final (i, e) in figures.entries.indexed) ...[
+                if (i > 0) const SizedBox(height: 36, child: VerticalDivider(width: 1, color: Color(0x33FFFFFF))),
+                _figure(e.key, e.value),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _ring() {
+    final percent = formatPercent((delivered * 100).round());
+    return Semantics(
+      label: '$percent delivered',
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: 92,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CircularProgressIndicator(
+              value: delivered,
+              strokeWidth: 8,
+              strokeCap: StrokeCap.round,
+              color: const Color(0xFF4ADE80),
+              backgroundColor: Colors.white.withValues(alpha: 0.14),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FittedBox(
+                child: Column(
+                  children: [
+                    Text(
+                      percent,
+                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
+                    const Text('delivered', style: TextStyle(fontSize: 12, color: AppColors.onDark)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _figure(String label, String value) => Expanded(
+    child: MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          children: [
+            FittedBox(
+              child: Text(
+                value,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Colors.white),
+              ),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              child: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.onDark)),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// An icon on a light green square.
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key, this.size = 48});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: AppColors.brandTint,
+      border: Border.all(color: const Color(0xFFCDEBDA)),
+      borderRadius: BorderRadius.circular(size * 0.3),
+    ),
+    child: Icon(icon, size: size * 0.5, color: AppColors.brand),
+  );
+}
+
+/// A row that opens another screen.
+class LinkRow extends StatelessWidget {
+  const LinkRow({super.key, required this.icon, required this.title, this.subtitle, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final Widget? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+    leading: IconTile(icon, size: 42),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+    subtitle: subtitle,
+    trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+    onTap: onTap,
+  );
+}
+
 /// A row of filters where one is always chosen.
 class FilterRow extends StatelessWidget {
   const FilterRow({super.key, required this.options, required this.selected, required this.onSelected});
@@ -389,7 +686,12 @@ class FilterRow extends StatelessWidget {
         for (final e in options.entries)
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(label: Text(e.value), selected: e.key == selected, onSelected: (_) => onSelected(e.key)),
+            child: ChoiceChip(
+              label: Text(e.value, style: TextStyle(color: e.key == selected ? Colors.white : AppColors.text)),
+              side: e.key == selected ? const BorderSide(color: AppColors.brand) : null,
+              selected: e.key == selected,
+              onSelected: (_) => onSelected(e.key),
+            ),
           ),
       ],
     ),
@@ -532,8 +834,8 @@ class StatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
     child: Text(
       text,
       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: color),
@@ -542,19 +844,35 @@ class StatusLabel extends StatelessWidget {
 }
 
 class InitialAvatar extends StatelessWidget {
-  const InitialAvatar(this.name, {super.key});
+  const InitialAvatar(this.name, {super.key, this.radius = 23});
 
   final String name;
+  final double radius;
+
+  /// Background and letter colours. A name always gets the same pair.
+  static const _colors = [
+    (Color(0xFFD9F2E3), Color(0xFF006B2A)),
+    (Color(0xFFDCE8FB), Color(0xFF1A4F9C)),
+    (Color(0xFFFCE6D2), Color(0xFF8A4300)),
+    (Color(0xFFE9E0F8), Color(0xFF5B2FA6)),
+    (Color(0xFFD5F0F2), Color(0xFF00616B)),
+    (Color(0xFFFBDFE6), Color(0xFF9A1F47)),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final letter = RegExp(r'\p{L}', unicode: true).firstMatch(name)?[0];
+    final (back, front) = _colors[name.runes.fold<int>(0, (a, b) => a + b) % _colors.length];
     return CircleAvatar(
-      backgroundColor: AppColors.brandTint,
-      foregroundColor: AppColors.brand,
+      radius: radius,
+      backgroundColor: back,
+      foregroundColor: front,
       child: letter == null
           ? const Icon(Icons.person_outline)
-          : Text(letter.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w600)),
+          : Text(
+              letter.toUpperCase(),
+              style: TextStyle(fontSize: radius * 0.78, fontWeight: FontWeight.w600),
+            ),
     );
   }
 }
@@ -568,7 +886,7 @@ class RefreshList extends StatelessWidget {
     required this.itemBuilder,
     required this.empty,
     this.onEnd,
-    this.padding = const EdgeInsets.only(bottom: 88),
+    this.cards = false,
   });
 
   final Future<void> Function() onRefresh;
@@ -576,7 +894,9 @@ class RefreshList extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final Widget empty;
   final VoidCallback? onEnd;
-  final EdgeInsets padding;
+
+  /// Draws each row as its own card. Lists of people stay plain, so more of them fit.
+  final bool cards;
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
@@ -593,10 +913,11 @@ class RefreshList extends StatelessWidget {
             },
             child: ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: padding,
+              // Leaves room for the button that floats over the list.
+              padding: cards ? const EdgeInsets.fromLTRB(16, 12, 16, 88) : const EdgeInsets.only(bottom: 88),
               itemCount: itemCount,
-              itemBuilder: itemBuilder,
-              separatorBuilder: (_, _) => const Divider(),
+              itemBuilder: cards ? (context, i) => Card(child: itemBuilder(context, i)) : itemBuilder,
+              separatorBuilder: (_, _) => cards ? const SizedBox(height: 10) : const Divider(),
             ),
           ),
   );
