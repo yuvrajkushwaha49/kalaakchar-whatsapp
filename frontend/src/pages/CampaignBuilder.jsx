@@ -514,7 +514,7 @@ export default function CampaignBuilder() {
             if (resolveRes.data?.contactIds && resolveRes.data.contactIds.length > 0) {
               importedIds = resolveRes.data.contactIds;
             }
-          } catch (_) {}
+          } catch (_) { }
         }
 
         // Set selected contacts to the imported ones
@@ -633,7 +633,7 @@ export default function CampaignBuilder() {
               clearFieldError('csv');
               setError('');
             }
-          } catch (_) {}
+          } catch (_) { }
         }
 
         if (effectiveContactIds.length === 0) {
@@ -1143,21 +1143,21 @@ export default function CampaignBuilder() {
                 style={
                   audienceMode === 'groups'
                     ? {
-                        backgroundColor: '#0d764a',
-                        borderColor: '#0d764a',
-                        color: '#ffffff',
-                        fontWeight: '600',
-                        fontSize: '0.88rem',
-                        border: '1px solid #0d764a'
-                      }
+                      backgroundColor: '#0d764a',
+                      borderColor: '#0d764a',
+                      color: '#ffffff',
+                      fontWeight: '600',
+                      fontSize: '0.88rem',
+                      border: '1px solid #0d764a'
+                    }
                     : {
-                        backgroundColor: '#ffffff',
-                        borderColor: '#e5e7eb',
-                        color: '#374151',
-                        fontWeight: '500',
-                        fontSize: '0.88rem',
-                        border: '1px solid #e5e7eb'
-                      }
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e5e7eb',
+                      color: '#374151',
+                      fontWeight: '500',
+                      fontSize: '0.88rem',
+                      border: '1px solid #e5e7eb'
+                    }
                 }
                 onClick={() => setAudienceMode('groups')}
               >
@@ -1176,21 +1176,21 @@ export default function CampaignBuilder() {
                 style={
                   audienceMode === 'tags'
                     ? {
-                        backgroundColor: '#0d764a',
-                        borderColor: '#0d764a',
-                        color: '#ffffff',
-                        fontWeight: '600',
-                        fontSize: '0.88rem',
-                        border: '1px solid #0d764a'
-                      }
+                      backgroundColor: '#0d764a',
+                      borderColor: '#0d764a',
+                      color: '#ffffff',
+                      fontWeight: '600',
+                      fontSize: '0.88rem',
+                      border: '1px solid #0d764a'
+                    }
                     : {
-                        backgroundColor: '#ffffff',
-                        borderColor: '#e5e7eb',
-                        color: '#374151',
-                        fontWeight: '500',
-                        fontSize: '0.88rem',
-                        border: '1px solid #e5e7eb'
-                      }
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e5e7eb',
+                      color: '#374151',
+                      fontWeight: '500',
+                      fontSize: '0.88rem',
+                      border: '1px solid #e5e7eb'
+                    }
                 }
                 onClick={() => setAudienceMode('tags')}
               >
@@ -1209,21 +1209,21 @@ export default function CampaignBuilder() {
                 style={
                   audienceMode === 'specific'
                     ? {
-                        backgroundColor: '#0d764a',
-                        borderColor: '#0d764a',
-                        color: '#ffffff',
-                        fontWeight: '600',
-                        fontSize: '0.88rem',
-                        border: '1px solid #0d764a'
-                      }
+                      backgroundColor: '#0d764a',
+                      borderColor: '#0d764a',
+                      color: '#ffffff',
+                      fontWeight: '600',
+                      fontSize: '0.88rem',
+                      border: '1px solid #0d764a'
+                    }
                     : {
-                        backgroundColor: '#ffffff',
-                        borderColor: '#e5e7eb',
-                        color: '#374151',
-                        fontWeight: '500',
-                        fontSize: '0.88rem',
-                        border: '1px solid #e5e7eb'
-                      }
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e5e7eb',
+                      color: '#374151',
+                      fontWeight: '500',
+                      fontSize: '0.88rem',
+                      border: '1px solid #e5e7eb'
+                    }
                 }
                 onClick={() => setAudienceMode('specific')}
               >
@@ -1242,21 +1242,21 @@ export default function CampaignBuilder() {
                 style={
                   audienceMode === 'csv'
                     ? {
-                        backgroundColor: '#0d764a',
-                        borderColor: '#0d764a',
-                        color: '#ffffff',
-                        fontWeight: '600',
-                        fontSize: '0.88rem',
-                        border: '1px solid #0d764a'
-                      }
+                      backgroundColor: '#0d764a',
+                      borderColor: '#0d764a',
+                      color: '#ffffff',
+                      fontWeight: '600',
+                      fontSize: '0.88rem',
+                      border: '1px solid #0d764a'
+                    }
                     : {
-                        backgroundColor: '#ffffff',
-                        borderColor: '#e5e7eb',
-                        color: '#374151',
-                        fontWeight: '500',
-                        fontSize: '0.88rem',
-                        border: '1px solid #e5e7eb'
-                      }
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e5e7eb',
+                      color: '#374151',
+                      fontWeight: '500',
+                      fontSize: '0.88rem',
+                      border: '1px solid #e5e7eb'
+                    }
                 }
                 onClick={() => setAudienceMode('csv')}
               >
@@ -1605,65 +1605,449 @@ export default function CampaignBuilder() {
               </div>
             )}
 
-              {audienceMode === 'specific' && (
-                <div id="audienceSpecificSection">
-                  {fieldErrors.contacts && (
-                    <div
-                      className="alert alert-danger py-2 px-3 small mb-3 d-flex align-items-center gap-2 rounded-2 shadow-xs"
-                      style={{
-                        borderLeft: '4px solid #ef4444',
-                        backgroundColor: '#fef2f2',
-                        color: '#991b1b',
-                        fontSize: '0.82rem'
-                      }}
-                    >
-                      <i className="bi bi-exclamation-octagon-fill text-danger flex-shrink-0"></i>
-                      <span className="fw-semibold">{fieldErrors.contacts}</span>
-                    </div>
-                  )}
-                  <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
-                    <div>
-                      <h6 className="fw-bold mb-1">Select Single or Multiple Specific Contacts</h6>
-                      <p className="text-muted small mb-0">
-                        Check the boxes next to the contacts you wish to include in this broadcast. Click any row to toggle.
-                      </p>
-                    </div>
-                    <div className="d-flex align-items-center gap-2">
-                      <span className={`badge ${selectedContactIds.length > 0 ? 'bg-success' : 'bg-secondary'} fs-6 px-3 py-2`}>
-                        <i className="bi bi-check2-circle me-1"></i>
-                        {selectedContactIds.length} {selectedContactIds.length === 1 ? 'Contact Selected' : 'Contacts Selected'}
+            {audienceMode === 'specific' && (
+              <div id="audienceSpecificSection">
+                {fieldErrors.contacts && (
+                  <div
+                    className="alert alert-danger py-2 px-3 small mb-3 d-flex align-items-center gap-2 rounded-2 shadow-xs"
+                    style={{
+                      borderLeft: '4px solid #ef4444',
+                      backgroundColor: '#fef2f2',
+                      color: '#991b1b',
+                      fontSize: '0.82rem'
+                    }}
+                  >
+                    <i className="bi bi-exclamation-octagon-fill text-danger flex-shrink-0"></i>
+                    <span className="fw-semibold">{fieldErrors.contacts}</span>
+                  </div>
+                )}
+                <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
+                  <div>
+                    <h6 className="fw-bold mb-1">Select Single or Multiple Specific Contacts</h6>
+                    <p className="text-muted small mb-0">
+                      Check the boxes next to the contacts you wish to include in this broadcast. Click any row to toggle.
+                    </p>
+                  </div>
+                  <div className="d-flex align-items-center gap-2">
+                    <span className={`badge ${selectedContactIds.length > 0 ? 'bg-success' : 'bg-secondary'} fs-6 px-3 py-2`}>
+                      <i className="bi bi-check2-circle me-1"></i>
+                      {selectedContactIds.length} {selectedContactIds.length === 1 ? 'Contact Selected' : 'Contacts Selected'}
+                    </span>
+                    {selectedContactIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedContactIds([])}
+                        className="btn btn-sm btn-outline-danger"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Filter and Search Bar */}
+                <div className="row g-2 mb-3 align-items-center">
+                  <div className="col-12 col-md-6">
+                    <div className="input-group input-group-sm">
+                      <span className="input-group-text bg-white">
+                        <i className="bi bi-search text-muted"></i>
                       </span>
-                      {selectedContactIds.length > 0 && (
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="Search contact by name, phone (+91...) or email..."
+                        value={contactSearch}
+                        onChange={(e) => setContactSearch(e.target.value)}
+                      />
+                      {contactSearch && (
                         <button
+                          className="btn btn-outline-secondary"
                           type="button"
-                          onClick={() => setSelectedContactIds([])}
-                          className="btn btn-sm btn-outline-danger"
+                          onClick={() => setContactSearch('')}
                         >
-                          Clear All
+                          ✕
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {/* Filter and Search Bar */}
-                  <div className="row g-2 mb-3 align-items-center">
-                    <div className="col-12 col-md-6">
-                      <div className="input-group input-group-sm">
+                  <div className="col-12 col-md-6 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
+                    <div className="form-check form-switch small mb-0 me-2">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="optedInOnlySwitch"
+                        checked={optedInOnly}
+                        onChange={(e) => setOptedInOnly(e.target.checked)}
+                      />
+                      <label className="form-check-label text-muted" htmlFor="optedInOnlySwitch">
+                        Opted-in Only
+                      </label>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectAllContacts(filteredContacts)}
+                      disabled={filteredContacts.length === 0}
+                      className="btn btn-sm btn-outline-success"
+                    >
+                      Select All Shown ({filteredContacts.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeselectAllContacts(filteredContacts)}
+                      disabled={selectedContactIds.length === 0}
+                      className="btn btn-sm btn-outline-secondary"
+                    >
+                      Deselect Shown
+                    </button>
+                  </div>
+                </div>
+
+                {/* Contacts Table List */}
+                {loadingContacts ? (
+                  <div className="text-center py-4 text-muted">
+                    <div className="spinner-border spinner-border-sm text-success me-2" role="status"></div>
+                    Loading workspace contacts...
+                  </div>
+                ) : filteredContacts.length === 0 ? (
+                  <div className="text-center py-5 bg-light rounded-3 border">
+                    <i className="bi bi-person-x fs-1 text-muted mb-2"></i>
+                    <h6 className="fw-bold text-dark">No contacts match your filter</h6>
+                    <p className="text-muted small mb-2">
+                      {contactSearch
+                        ? `No contact found matching "${contactSearch}".`
+                        : 'No contacts available in this workspace yet.'}
+                    </p>
+                    {contactSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setContactSearch('')}
+                        className="btn btn-sm btn-outline-secondary"
+                      >
+                        Reset Search
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="table-responsive border rounded-3" style={{ maxHeight: '360px', overflowY: 'auto' }}>
+                    <table className="table table-hover align-middle mb-0">
+                      <thead className="table-light sticky-top" style={{ zIndex: 1 }}>
+                        <tr>
+                          <th style={{ width: '40px' }} className="text-center">
+                            <input
+                              type="checkbox"
+                              className="form-check-input"
+                              checked={
+                                filteredContacts.length > 0 &&
+                                filteredContacts.every(c => selectedContactIds.includes(Number(c.id)))
+                              }
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  handleSelectAllContacts(filteredContacts);
+                                } else {
+                                  handleDeselectAllContacts(filteredContacts);
+                                }
+                              }}
+                              title="Toggle select all shown"
+                            />
+                          </th>
+                          <th>Contact Name & Email</th>
+                          <th>Phone Number</th>
+                          <th>Marketing Consent</th>
+                          <th>Tags</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredContacts.map((c) => {
+                          const isSelected = selectedContactIds.includes(Number(c.id));
+                          const isEligible = Boolean(c.is_opted_in && c.status === 'active');
+                          return (
+                            <tr
+                              key={c.id}
+                              onClick={() => toggleContactSelection(c.id)}
+                              style={{ cursor: 'pointer' }}
+                              className={isSelected ? 'table-success bg-opacity-25' : ''}
+                            >
+                              <td className="text-center" onClick={(e) => e.stopPropagation()}>
+                                <input
+                                  type="checkbox"
+                                  className="form-check-input"
+                                  checked={isSelected}
+                                  onChange={() => toggleContactSelection(c.id)}
+                                />
+                              </td>
+                              <td>
+                                <div className="d-flex align-items-center gap-2">
+                                  <div
+                                    className="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center fw-bold"
+                                    style={{ width: '32px', height: '32px', fontSize: '0.8rem' }}
+                                  >
+                                    {(c.name || 'C').charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <div className="fw-bold text-dark">{c.name || 'Unnamed Contact'}</div>
+                                    {c.email && <div className="text-muted small">{c.email}</div>}
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <div className="font-monospace fw-semibold text-dark">
+                                  <i className="bi bi-whatsapp text-success me-1"></i>
+                                  {c.phone}
+                                </div>
+                              </td>
+                              <td>
+                                {isEligible ? (
+                                  <span className="badge bg-success-subtle text-success border border-success-subtle">
+                                    <i className="bi bi-check-circle-fill me-1"></i>
+                                    Opted In
+                                  </span>
+                                ) : (
+                                  <span className="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                    <i className="bi bi-x-circle-fill me-1"></i>
+                                    Unsubscribed / Inactive
+                                  </span>
+                                )}
+                              </td>
+                              <td>
+                                {c.tags && c.tags.length > 0 ? (
+                                  <div className="d-flex flex-wrap gap-1">
+                                    {c.tags.map((t) => (
+                                      <span key={t.id || t.name} className="badge bg-light text-dark border">
+                                        {t.name}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-muted small">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                <div className="alert alert-info py-2 small d-flex align-items-center gap-2 mt-3 mb-0">
+                  <i className="bi bi-info-circle-fill fs-5 text-info"></i>
+                  <div>
+                    <strong>Targeting Mode:</strong> {selectedContactIds.length > 0 ? (
+                      <span>You have hand-picked <strong>{selectedContactIds.length}</strong> contact(s). Only these specific numbers will receive this WhatsApp broadcast.</span>
+                    ) : (
+                      <span>Please check one or more contact checkboxes to create a targeted list, or click <strong>"Target by Tags / All"</strong> or <strong>"Upload CSV Audience"</strong> above.</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* AUDIENCE MODE 3: UPLOAD CSV AUDIENCE */}
+            {audienceMode === 'csv' && (
+              <div id="audienceCsvSection">
+                {fieldErrors.csv && (
+                  <div
+                    className="alert alert-danger py-2 px-3 small mb-3 d-flex align-items-center gap-2 rounded-2 shadow-xs"
+                    style={{
+                      borderLeft: '4px solid #ef4444',
+                      backgroundColor: '#fef2f2',
+                      color: '#991b1b',
+                      fontSize: '0.82rem'
+                    }}
+                  >
+                    <i className="bi bi-exclamation-octagon-fill text-danger flex-shrink-0"></i>
+                    <span className="fw-semibold">{fieldErrors.csv}</span>
+                  </div>
+                )}
+                {/* Header Action Bar with Download Template & Load Sample */}
+                <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
+                  <div>
+                    <h6 className="fw-bold mb-1 d-flex align-items-center gap-2">
+                      <i className="bi bi-file-earmark-spreadsheet-fill text-success"></i>
+                      Upload Audience CSV with Live Phone Validation & Review
+                    </h6>
+                    <p className="text-muted small mb-0">
+                      Upload your customer list in CSV format. We will automatically format phone numbers to E.164 (+91...), flag duplicates, and allow you to review all rows before attaching.
+                    </p>
+                  </div>
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      id="downloadCsvTemplateBtn"
+                      onClick={handleDownloadCsvTemplate}
+                      className="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 fw-semibold shadow-sm"
+                      title="Download clean CSV format with sample headers"
+                    >
+                      <i className="bi bi-cloud-arrow-down-fill"></i>
+                      Download CSV Template
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLoadDemoCsv}
+                      className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                      title="Quickly test with demo audience numbers"
+                    >
+                      <i className="bi bi-magic"></i>
+                      Load Sample Demo Data
+                    </button>
+                  </div>
+                </div>
+
+                {/* Upload Zone */}
+                <div className="p-4 mb-4 border border-2 border-dashed rounded-3 bg-light text-center">
+                  <div className="d-flex flex-column align-items-center justify-content-center">
+                    <div className="rounded-circle bg-success-subtle text-success p-3 mb-2">
+                      <i className="bi bi-filetype-csv fs-1"></i>
+                    </div>
+                    <h6 className="fw-bold mb-1">
+                      {csvFileName ? `File Selected: ${csvFileName}` : 'Choose or Drag & Drop your Audience CSV file'}
+                    </h6>
+                    <p className="text-muted small mb-3">
+                      Columns expected: <code>Phone</code>, <code>Name</code>, <code>Email</code>, <code>City / Tag</code> (Supported: .csv, .txt)
+                    </p>
+                    <div className="d-flex align-items-center gap-2">
+                      <label className="btn btn-sm btn-success px-4 py-2 cursor-pointer shadow-sm fw-semibold">
+                        <i className="bi bi-folder2-open me-2"></i>
+                        {csvFileName ? 'Change CSV File' : 'Browse CSV File'}
+                        <input
+                          type="file"
+                          accept=".csv, text/csv, text/plain"
+                          className="d-none"
+                          onChange={handleFileUpload}
+                        />
+                      </label>
+                      {csvFileName && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger"
+                          onClick={() => {
+                            setCsvRawText('');
+                            setCsvFileName('');
+                            setCsvReviewRows([]);
+                            setCsvStats({ total: 0, valid: 0, duplicates: 0, invalid: 0 });
+                            setCsvAppliedMessage(null);
+                          }}
+                        >
+                          <i className="bi bi-trash me-1"></i> Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Applied / Success Feedback Notification */}
+                {csvAppliedMessage && (
+                  <div className={`alert alert-${csvAppliedMessage.type} alert-dismissible fade show d-flex align-items-center gap-2 mb-4 shadow-sm`} role="alert">
+                    <i className="bi bi-check-circle-fill fs-5 text-success"></i>
+                    <div className="flex-grow-1">
+                      <strong>Audience Attached:</strong> {csvAppliedMessage.text}
+                    </div>
+                    <button type="button" className="btn-close" onClick={() => setCsvAppliedMessage(null)}></button>
+                  </div>
+                )}
+
+                {/* Review Section (shown when rows are parsed) */}
+                {csvReviewRows.length > 0 ? (
+                  <div>
+                    {/* Validation Metrics Summary Cards */}
+                    <div className="row g-2 mb-3 text-center">
+                      <div className="col-6 col-md-3">
+                        <div
+                          className={`p-3 border rounded-3 bg-white h-100 ${csvFilterTab === 'all' ? 'border-primary ring-2 shadow-sm' : ''}`}
+                          onClick={() => setCsvFilterTab('all')}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="text-muted small fw-semibold">Total Rows</div>
+                          <div className="fs-4 fw-bold text-dark">{csvStats.total}</div>
+                          <span className="badge bg-light text-dark border small">All records</span>
+                        </div>
+                      </div>
+                      <div className="col-6 col-md-3">
+                        <div
+                          className={`p-3 border rounded-3 bg-success-subtle border-success-subtle h-100 ${csvFilterTab === 'valid' ? 'border-success shadow-sm' : ''}`}
+                          onClick={() => setCsvFilterTab('valid')}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="text-success small fw-semibold">Valid & Ready</div>
+                          <div className="fs-4 fw-bold text-success">{csvStats.valid}</div>
+                          <span className="badge bg-success small">Targetable</span>
+                        </div>
+                      </div>
+                      <div className="col-6 col-md-3">
+                        <div
+                          className={`p-3 border rounded-3 bg-warning-subtle border-warning-subtle h-100 ${csvFilterTab === 'duplicates' ? 'border-warning shadow-sm' : ''}`}
+                          onClick={() => setCsvFilterTab('duplicates')}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="text-warning-emphasis small fw-semibold">Duplicates in File</div>
+                          <div className="fs-4 fw-bold text-warning-emphasis">{csvStats.duplicates}</div>
+                          <span className="badge bg-warning text-dark small">Skipped</span>
+                        </div>
+                      </div>
+                      <div className="col-6 col-md-3">
+                        <div
+                          className={`p-3 border rounded-3 bg-danger-subtle border-danger-subtle h-100 ${csvFilterTab === 'invalid' ? 'border-danger shadow-sm' : ''}`}
+                          onClick={() => setCsvFilterTab('invalid')}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="text-danger small fw-semibold">Invalid / Ineligible</div>
+                          <div className="fs-4 fw-bold text-danger">{csvStats.invalid}</div>
+                          <span className="badge bg-danger small">Needs Fix</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Filter Tabs and Search Bar inside Review */}
+                    <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
+                      <div className="btn-group btn-group-sm" role="group">
+                        <button
+                          type="button"
+                          className={`btn ${csvFilterTab === 'all' ? 'btn-dark' : 'btn-outline-secondary'}`}
+                          onClick={() => setCsvFilterTab('all')}
+                        >
+                          All ({csvStats.total})
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn ${csvFilterTab === 'valid' ? 'btn-success' : 'btn-outline-success'}`}
+                          onClick={() => setCsvFilterTab('valid')}
+                        >
+                          Valid Only ({csvStats.valid})
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn ${csvFilterTab === 'duplicates' ? 'btn-warning text-dark' : 'btn-outline-warning'}`}
+                          onClick={() => setCsvFilterTab('duplicates')}
+                        >
+                          Duplicates ({csvStats.duplicates})
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn ${csvFilterTab === 'invalid' ? 'btn-danger' : 'btn-outline-danger'}`}
+                          onClick={() => setCsvFilterTab('invalid')}
+                        >
+                          Invalid ({csvStats.invalid})
+                        </button>
+                      </div>
+
+                      <div className="input-group input-group-sm" style={{ maxWidth: '320px' }}>
                         <span className="input-group-text bg-white">
                           <i className="bi bi-search text-muted"></i>
                         </span>
                         <input
                           type="text"
                           className="form-control"
-                          placeholder="Search contact by name, phone (+91...) or email..."
-                          value={contactSearch}
-                          onChange={(e) => setContactSearch(e.target.value)}
+                          placeholder="Search in CSV rows..."
+                          value={csvSearchTerm}
+                          onChange={(e) => setCsvSearchTerm(e.target.value)}
                         />
-                        {contactSearch && (
+                        {csvSearchTerm && (
                           <button
-                            className="btn btn-outline-secondary"
                             type="button"
-                            onClick={() => setContactSearch('')}
+                            className="btn btn-outline-secondary"
+                            onClick={() => setCsvSearchTerm('')}
                           >
                             ✕
                           </button>
@@ -1671,562 +2055,178 @@ export default function CampaignBuilder() {
                       </div>
                     </div>
 
-                    <div className="col-12 col-md-6 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
-                      <div className="form-check form-switch small mb-0 me-2">
-                        <input
-                          className="form-check-input"
-                          type="checkbox"
-                          id="optedInOnlySwitch"
-                          checked={optedInOnly}
-                          onChange={(e) => setOptedInOnly(e.target.checked)}
-                        />
-                        <label className="form-check-label text-muted" htmlFor="optedInOnlySwitch">
-                          Opted-in Only
-                        </label>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleSelectAllContacts(filteredContacts)}
-                        disabled={filteredContacts.length === 0}
-                        className="btn btn-sm btn-outline-success"
-                      >
-                        Select All Shown ({filteredContacts.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeselectAllContacts(filteredContacts)}
-                        disabled={selectedContactIds.length === 0}
-                        className="btn btn-sm btn-outline-secondary"
-                      >
-                        Deselect Shown
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Contacts Table List */}
-                  {loadingContacts ? (
-                    <div className="text-center py-4 text-muted">
-                      <div className="spinner-border spinner-border-sm text-success me-2" role="status"></div>
-                      Loading workspace contacts...
-                    </div>
-                  ) : filteredContacts.length === 0 ? (
-                    <div className="text-center py-5 bg-light rounded-3 border">
-                      <i className="bi bi-person-x fs-1 text-muted mb-2"></i>
-                      <h6 className="fw-bold text-dark">No contacts match your filter</h6>
-                      <p className="text-muted small mb-2">
-                        {contactSearch
-                          ? `No contact found matching "${contactSearch}".`
-                          : 'No contacts available in this workspace yet.'}
-                      </p>
-                      {contactSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setContactSearch('')}
-                          className="btn btn-sm btn-outline-secondary"
-                        >
-                          Reset Search
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="table-responsive border rounded-3" style={{ maxHeight: '360px', overflowY: 'auto' }}>
-                      <table className="table table-hover align-middle mb-0">
-                        <thead className="table-light sticky-top" style={{ zIndex: 1 }}>
+                    {/* Review Table */}
+                    <div className="table-responsive border rounded-3 mb-3" style={{ maxHeight: '360px', overflowY: 'auto' }}>
+                      <table className="table table-hover align-middle mb-0 cf-table">
+                        <thead className="table-light sticky-top">
                           <tr>
-                            <th style={{ width: '40px' }} className="text-center">
-                              <input
-                                type="checkbox"
-                                className="form-check-input"
-                                checked={
-                                  filteredContacts.length > 0 &&
-                                  filteredContacts.every(c => selectedContactIds.includes(Number(c.id)))
-                                }
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    handleSelectAllContacts(filteredContacts);
-                                  } else {
-                                    handleDeselectAllContacts(filteredContacts);
-                                  }
-                                }}
-                                title="Toggle select all shown"
-                              />
-                            </th>
-                            <th>Contact Name & Email</th>
-                            <th>Phone Number</th>
-                            <th>Marketing Consent</th>
-                            <th>Tags</th>
+                            <th style={{ width: '40px' }} className="text-center">#</th>
+                            <th>Phone Number (Normalized E.164)</th>
+                            <th>Contact Name</th>
+                            <th>Email</th>
+                            <th>Tag / City</th>
+                            <th>Status</th>
+                            <th>Audit Note</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredContacts.map((c) => {
-                            const isSelected = selectedContactIds.includes(Number(c.id));
-                            const isEligible = Boolean(c.is_opted_in && c.status === 'active');
-                            return (
+                          {filteredCsvReviewRows.length === 0 ? (
+                            <tr>
+                              <td colSpan="7" className="text-center py-4 text-muted">
+                                No records match the active filter "{csvFilterTab}".
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredCsvReviewRows.map((r) => (
                               <tr
-                                key={c.id}
-                                onClick={() => toggleContactSelection(c.id)}
-                                style={{ cursor: 'pointer' }}
-                                className={isSelected ? 'table-success bg-opacity-25' : ''}
+                                key={r.id}
+                                className={
+                                  r.status === 'valid'
+                                    ? ''
+                                    : r.status === 'duplicate'
+                                      ? 'table-warning bg-opacity-10'
+                                      : 'table-danger bg-opacity-10'
+                                }
                               >
-                                <td className="text-center" onClick={(e) => e.stopPropagation()}>
-                                  <input
-                                    type="checkbox"
-                                    className="form-check-input"
-                                    checked={isSelected}
-                                    onChange={() => toggleContactSelection(c.id)}
-                                  />
-                                </td>
+                                <td className="text-center text-muted small">{r.rowNumber}</td>
                                 <td>
-                                  <div className="d-flex align-items-center gap-2">
-                                    <div
-                                      className="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center fw-bold"
-                                      style={{ width: '32px', height: '32px', fontSize: '0.8rem' }}
-                                    >
-                                      {(c.name || 'C').charAt(0).toUpperCase()}
-                                    </div>
-                                    <div>
-                                      <div className="fw-bold text-dark">{c.name || 'Unnamed Contact'}</div>
-                                      {c.email && <div className="text-muted small">{c.email}</div>}
-                                    </div>
+                                  <div className="font-monospace fw-semibold">
+                                    <i className={`bi ${r.status === 'valid' ? 'bi-whatsapp text-success' : 'bi-telephone text-muted'} me-1`}></i>
+                                    {r.phone}
                                   </div>
-                                </td>
-                                <td>
-                                  <div className="font-monospace fw-semibold text-dark">
-                                    <i className="bi bi-whatsapp text-success me-1"></i>
-                                    {c.phone}
-                                  </div>
-                                </td>
-                                <td>
-                                  {isEligible ? (
-                                    <span className="badge bg-success-subtle text-success border border-success-subtle">
-                                      <i className="bi bi-check-circle-fill me-1"></i>
-                                      Opted In
-                                    </span>
-                                  ) : (
-                                    <span className="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                      <i className="bi bi-x-circle-fill me-1"></i>
-                                      Unsubscribed / Inactive
-                                    </span>
+                                  {r.rawPhone !== r.phone && (
+                                    <div className="text-muted small" style={{ fontSize: '0.75rem' }}>
+                                      Raw: {r.rawPhone}
+                                    </div>
                                   )}
                                 </td>
                                 <td>
-                                  {c.tags && c.tags.length > 0 ? (
-                                    <div className="d-flex flex-wrap gap-1">
-                                      {c.tags.map((t) => (
-                                        <span key={t.id || t.name} className="badge bg-light text-dark border">
-                                          {t.name}
-                                        </span>
-                                      ))}
-                                    </div>
+                                  <div className="fw-bold text-dark">{r.name}</div>
+                                </td>
+                                <td className="text-muted small">{r.email}</td>
+                                <td>
+                                  {r.tag !== '—' ? (
+                                    <span className="badge bg-light text-dark border">{r.tag}</span>
                                   ) : (
                                     <span className="text-muted small">—</span>
                                   )}
                                 </td>
+                                <td>
+                                  {r.status === 'valid' && (
+                                    <span className="badge bg-success-subtle text-success border border-success-subtle">
+                                      <i className="bi bi-check-circle-fill me-1"></i>
+                                      Valid & Ready
+                                    </span>
+                                  )}
+                                  {r.status === 'duplicate' && (
+                                    <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                      <i className="bi bi-exclamation-triangle-fill me-1"></i>
+                                      Duplicate
+                                    </span>
+                                  )}
+                                  {r.status === 'invalid' && (
+                                    <span className="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                      <i className="bi bi-x-circle-fill me-1"></i>
+                                      Invalid
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="text-muted small">{r.note}</td>
                               </tr>
-                            );
-                          })}
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
-                  )}
 
-                  <div className="alert alert-info py-2 small d-flex align-items-center gap-2 mt-3 mb-0">
-                    <i className="bi bi-info-circle-fill fs-5 text-info"></i>
-                    <div>
-                      <strong>Targeting Mode:</strong> {selectedContactIds.length > 0 ? (
-                        <span>You have hand-picked <strong>{selectedContactIds.length}</strong> contact(s). Only these specific numbers will receive this WhatsApp broadcast.</span>
-                      ) : (
-                        <span>Please check one or more contact checkboxes to create a targeted list, or click <strong>"Target by Tags / All"</strong> or <strong>"Upload CSV Audience"</strong> above.</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* AUDIENCE MODE 3: UPLOAD CSV AUDIENCE */}
-              {audienceMode === 'csv' && (
-                <div id="audienceCsvSection">
-                  {fieldErrors.csv && (
-                    <div
-                      className="alert alert-danger py-2 px-3 small mb-3 d-flex align-items-center gap-2 rounded-2 shadow-xs"
-                      style={{
-                        borderLeft: '4px solid #ef4444',
-                        backgroundColor: '#fef2f2',
-                        color: '#991b1b',
-                        fontSize: '0.82rem'
-                      }}
-                    >
-                      <i className="bi bi-exclamation-octagon-fill text-danger flex-shrink-0"></i>
-                      <span className="fw-semibold">{fieldErrors.csv}</span>
-                    </div>
-                  )}
-                  {/* Header Action Bar with Download Template & Load Sample */}
-                  <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
-                    <div>
-                      <h6 className="fw-bold mb-1 d-flex align-items-center gap-2">
-                        <i className="bi bi-file-earmark-spreadsheet-fill text-success"></i>
-                        Upload Audience CSV with Live Phone Validation & Review
-                      </h6>
-                      <p className="text-muted small mb-0">
-                        Upload your customer list in CSV format. We will automatically format phone numbers to E.164 (+91...), flag duplicates, and allow you to review all rows before attaching.
-                      </p>
-                    </div>
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        id="downloadCsvTemplateBtn"
-                        onClick={handleDownloadCsvTemplate}
-                        className="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 fw-semibold shadow-sm"
-                        title="Download clean CSV format with sample headers"
-                      >
-                        <i className="bi bi-cloud-arrow-down-fill"></i>
-                        Download CSV Template
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleLoadDemoCsv}
-                        className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
-                        title="Quickly test with demo audience numbers"
-                      >
-                        <i className="bi bi-magic"></i>
-                        Load Sample Demo Data
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Upload Zone */}
-                  <div className="p-4 mb-4 border border-2 border-dashed rounded-3 bg-light text-center">
-                    <div className="d-flex flex-column align-items-center justify-content-center">
-                      <div className="rounded-circle bg-success-subtle text-success p-3 mb-2">
-                        <i className="bi bi-filetype-csv fs-1"></i>
+                    {/* Bottom Action Bar for CSV */}
+                    <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between p-3 bg-light border rounded-3 gap-3">
+                      <div>
+                        <div className="fw-semibold text-dark">
+                          Ready to target {csvStats.valid} valid recipient(s)
+                        </div>
+                        <div className="text-muted small">
+                          Clicking below will save and verify consent for these contacts and immediately link them to this campaign broadcast.
+                        </div>
                       </div>
-                      <h6 className="fw-bold mb-1">
-                        {csvFileName ? `File Selected: ${csvFileName}` : 'Choose or Drag & Drop your Audience CSV file'}
-                      </h6>
-                      <p className="text-muted small mb-3">
-                        Columns expected: <code>Phone</code>, <code>Name</code>, <code>Email</code>, <code>City / Tag</code> (Supported: .csv, .txt)
-                      </p>
-                      <div className="d-flex align-items-center gap-2">
-                        <label className="btn btn-sm btn-success px-4 py-2 cursor-pointer shadow-sm fw-semibold">
-                          <i className="bi bi-folder2-open me-2"></i>
-                          {csvFileName ? 'Change CSV File' : 'Browse CSV File'}
-                          <input
-                            type="file"
-                            accept=".csv, text/csv, text/plain"
-                            className="d-none"
-                            onChange={handleFileUpload}
-                          />
-                        </label>
-                        {csvFileName && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => {
-                              setCsvRawText('');
-                              setCsvFileName('');
-                              setCsvReviewRows([]);
-                              setCsvStats({ total: 0, valid: 0, duplicates: 0, invalid: 0 });
-                              setCsvAppliedMessage(null);
-                            }}
-                          >
-                            <i className="bi bi-trash me-1"></i> Clear
-                          </button>
+                      <button
+                        type="button"
+                        onClick={handleApplyCsvContacts}
+                        disabled={isImportingCsv || csvStats.valid === 0}
+                        className="btn btn-success fw-bold d-inline-flex align-items-center gap-2 px-4 shadow-sm"
+                      >
+                        {isImportingCsv ? (
+                          <>
+                            <div className="spinner-border spinner-border-sm" role="status"></div>
+                            <span>Applying Audience ({csvStats.valid})...</span>
+                          </>
+                        ) : (
+                          <>
+                            <i className="bi bi-check2-all fs-5"></i>
+                            <span>Confirm & Apply CSV Contacts ({csvStats.valid})</span>
+                          </>
                         )}
-                      </div>
+                      </button>
                     </div>
                   </div>
-
-                  {/* Applied / Success Feedback Notification */}
-                  {csvAppliedMessage && (
-                    <div className={`alert alert-${csvAppliedMessage.type} alert-dismissible fade show d-flex align-items-center gap-2 mb-4 shadow-sm`} role="alert">
-                      <i className="bi bi-check-circle-fill fs-5 text-success"></i>
-                      <div className="flex-grow-1">
-                        <strong>Audience Attached:</strong> {csvAppliedMessage.text}
-                      </div>
-                      <button type="button" className="btn-close" onClick={() => setCsvAppliedMessage(null)}></button>
-                    </div>
-                  )}
-
-                  {/* Review Section (shown when rows are parsed) */}
-                  {csvReviewRows.length > 0 ? (
-                    <div>
-                      {/* Validation Metrics Summary Cards */}
-                      <div className="row g-2 mb-3 text-center">
-                        <div className="col-6 col-md-3">
-                          <div
-                            className={`p-3 border rounded-3 bg-white h-100 ${csvFilterTab === 'all' ? 'border-primary ring-2 shadow-sm' : ''}`}
-                            onClick={() => setCsvFilterTab('all')}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            <div className="text-muted small fw-semibold">Total Rows</div>
-                            <div className="fs-4 fw-bold text-dark">{csvStats.total}</div>
-                            <span className="badge bg-light text-dark border small">All records</span>
-                          </div>
-                        </div>
-                        <div className="col-6 col-md-3">
-                          <div
-                            className={`p-3 border rounded-3 bg-success-subtle border-success-subtle h-100 ${csvFilterTab === 'valid' ? 'border-success shadow-sm' : ''}`}
-                            onClick={() => setCsvFilterTab('valid')}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            <div className="text-success small fw-semibold">Valid & Ready</div>
-                            <div className="fs-4 fw-bold text-success">{csvStats.valid}</div>
-                            <span className="badge bg-success small">Targetable</span>
-                          </div>
-                        </div>
-                        <div className="col-6 col-md-3">
-                          <div
-                            className={`p-3 border rounded-3 bg-warning-subtle border-warning-subtle h-100 ${csvFilterTab === 'duplicates' ? 'border-warning shadow-sm' : ''}`}
-                            onClick={() => setCsvFilterTab('duplicates')}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            <div className="text-warning-emphasis small fw-semibold">Duplicates in File</div>
-                            <div className="fs-4 fw-bold text-warning-emphasis">{csvStats.duplicates}</div>
-                            <span className="badge bg-warning text-dark small">Skipped</span>
-                          </div>
-                        </div>
-                        <div className="col-6 col-md-3">
-                          <div
-                            className={`p-3 border rounded-3 bg-danger-subtle border-danger-subtle h-100 ${csvFilterTab === 'invalid' ? 'border-danger shadow-sm' : ''}`}
-                            onClick={() => setCsvFilterTab('invalid')}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            <div className="text-danger small fw-semibold">Invalid / Ineligible</div>
-                            <div className="fs-4 fw-bold text-danger">{csvStats.invalid}</div>
-                            <span className="badge bg-danger small">Needs Fix</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Filter Tabs and Search Bar inside Review */}
-                      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-                        <div className="btn-group btn-group-sm" role="group">
-                          <button
-                            type="button"
-                            className={`btn ${csvFilterTab === 'all' ? 'btn-dark' : 'btn-outline-secondary'}`}
-                            onClick={() => setCsvFilterTab('all')}
-                          >
-                            All ({csvStats.total})
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn ${csvFilterTab === 'valid' ? 'btn-success' : 'btn-outline-success'}`}
-                            onClick={() => setCsvFilterTab('valid')}
-                          >
-                            Valid Only ({csvStats.valid})
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn ${csvFilterTab === 'duplicates' ? 'btn-warning text-dark' : 'btn-outline-warning'}`}
-                            onClick={() => setCsvFilterTab('duplicates')}
-                          >
-                            Duplicates ({csvStats.duplicates})
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn ${csvFilterTab === 'invalid' ? 'btn-danger' : 'btn-outline-danger'}`}
-                            onClick={() => setCsvFilterTab('invalid')}
-                          >
-                            Invalid ({csvStats.invalid})
-                          </button>
-                        </div>
-
-                        <div className="input-group input-group-sm" style={{ maxWidth: '320px' }}>
-                          <span className="input-group-text bg-white">
-                            <i className="bi bi-search text-muted"></i>
-                          </span>
-                          <input
-                            type="text"
-                            className="form-control"
-                            placeholder="Search in CSV rows..."
-                            value={csvSearchTerm}
-                            onChange={(e) => setCsvSearchTerm(e.target.value)}
-                          />
-                          {csvSearchTerm && (
-                            <button
-                              type="button"
-                              className="btn btn-outline-secondary"
-                              onClick={() => setCsvSearchTerm('')}
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Review Table */}
-                      <div className="table-responsive border rounded-3 mb-3" style={{ maxHeight: '360px', overflowY: 'auto' }}>
-                        <table className="table table-hover align-middle mb-0 cf-table">
-                          <thead className="table-light sticky-top">
-                            <tr>
-                              <th style={{ width: '40px' }} className="text-center">#</th>
-                              <th>Phone Number (Normalized E.164)</th>
-                              <th>Contact Name</th>
-                              <th>Email</th>
-                              <th>Tag / City</th>
-                              <th>Status</th>
-                              <th>Audit Note</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {filteredCsvReviewRows.length === 0 ? (
-                              <tr>
-                                <td colSpan="7" className="text-center py-4 text-muted">
-                                  No records match the active filter "{csvFilterTab}".
-                                </td>
-                              </tr>
-                            ) : (
-                              filteredCsvReviewRows.map((r) => (
-                                <tr
-                                  key={r.id}
-                                  className={
-                                    r.status === 'valid'
-                                      ? ''
-                                      : r.status === 'duplicate'
-                                        ? 'table-warning bg-opacity-10'
-                                        : 'table-danger bg-opacity-10'
-                                  }
-                                >
-                                  <td className="text-center text-muted small">{r.rowNumber}</td>
-                                  <td>
-                                    <div className="font-monospace fw-semibold">
-                                      <i className={`bi ${r.status === 'valid' ? 'bi-whatsapp text-success' : 'bi-telephone text-muted'} me-1`}></i>
-                                      {r.phone}
-                                    </div>
-                                    {r.rawPhone !== r.phone && (
-                                      <div className="text-muted small" style={{ fontSize: '0.75rem' }}>
-                                        Raw: {r.rawPhone}
-                                      </div>
-                                    )}
-                                  </td>
-                                  <td>
-                                    <div className="fw-bold text-dark">{r.name}</div>
-                                  </td>
-                                  <td className="text-muted small">{r.email}</td>
-                                  <td>
-                                    {r.tag !== '—' ? (
-                                      <span className="badge bg-light text-dark border">{r.tag}</span>
-                                    ) : (
-                                      <span className="text-muted small">—</span>
-                                    )}
-                                  </td>
-                                  <td>
-                                    {r.status === 'valid' && (
-                                      <span className="badge bg-success-subtle text-success border border-success-subtle">
-                                        <i className="bi bi-check-circle-fill me-1"></i>
-                                        Valid & Ready
-                                      </span>
-                                    )}
-                                    {r.status === 'duplicate' && (
-                                      <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                                        <i className="bi bi-exclamation-triangle-fill me-1"></i>
-                                        Duplicate
-                                      </span>
-                                    )}
-                                    {r.status === 'invalid' && (
-                                      <span className="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                        <i className="bi bi-x-circle-fill me-1"></i>
-                                        Invalid
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td className="text-muted small">{r.note}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* Bottom Action Bar for CSV */}
-                      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between p-3 bg-light border rounded-3 gap-3">
-                        <div>
-                          <div className="fw-semibold text-dark">
-                            Ready to target {csvStats.valid} valid recipient(s)
-                          </div>
-                          <div className="text-muted small">
-                            Clicking below will save and verify consent for these contacts and immediately link them to this campaign broadcast.
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleApplyCsvContacts}
-                          disabled={isImportingCsv || csvStats.valid === 0}
-                          className="btn btn-success fw-bold d-inline-flex align-items-center gap-2 px-4 shadow-sm"
-                        >
-                          {isImportingCsv ? (
-                            <>
-                              <div className="spinner-border spinner-border-sm" role="status"></div>
-                              <span>Applying Audience ({csvStats.valid})...</span>
-                            </>
-                          ) : (
-                            <>
-                              <i className="bi bi-check2-all fs-5"></i>
-                              <span>Confirm & Apply CSV Contacts ({csvStats.valid})</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="alert alert-secondary py-3 text-center mb-0">
-                      <i className="bi bi-cloud-arrow-up fs-3 text-muted d-block mb-1"></i>
-                      <span className="text-muted small">
-                        Please upload a CSV file above or click <strong>"Load Sample Demo Data"</strong> to preview your contacts.
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="d-flex justify-content-between align-items-center mt-4">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="btn d-inline-flex align-items-center gap-1"
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #d1d5db',
-                    color: '#374151',
-                    borderRadius: '8px',
-                    padding: '8px 20px',
-                    fontWeight: '500',
-                    fontSize: '0.88rem'
-                  }}
-                >
-                  <i className="bi bi-arrow-left"></i>
-                  <span>Back</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleAudiencePreview}
-                  disabled={loading}
-                  className="btn d-inline-flex align-items-center gap-2"
-                  style={{
-                    backgroundColor: '#16a34a',
-                    border: 'none',
-                    color: '#ffffff',
-                    borderRadius: '8px',
-                    padding: '8px 22px',
-                    fontWeight: '600',
-                    fontSize: '0.88rem',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-                  }}
-                >
-                  {loading ? (
-                    <>
-                      <div className="spinner-border spinner-border-sm" role="status"></div>
-                      <span>Estimating Audience...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Next: Select Template</span>
-                      <i className="bi bi-arrow-right"></i>
-                    </>
-                  )}
-                </button>
+                ) : (
+                  <div className="alert alert-secondary py-3 text-center mb-0">
+                    <i className="bi bi-cloud-arrow-up fs-3 text-muted d-block mb-1"></i>
+                    <span className="text-muted small">
+                      Please upload a CSV file above or click <strong>"Load Sample Demo Data"</strong> to preview your contacts.
+                    </span>
+                  </div>
+                )}
               </div>
+            )}
+
+            <div className="d-flex justify-content-between align-items-center mt-4">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="btn d-inline-flex align-items-center gap-1"
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #d1d5db',
+                  color: '#374151',
+                  borderRadius: '8px',
+                  padding: '8px 20px',
+                  fontWeight: '500',
+                  fontSize: '0.88rem'
+                }}
+              >
+                <i className="bi bi-arrow-left"></i>
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleAudiencePreview}
+                disabled={loading}
+                className="btn d-inline-flex align-items-center gap-2"
+                style={{
+                  backgroundColor: '#16a34a',
+                  border: 'none',
+                  color: '#ffffff',
+                  borderRadius: '8px',
+                  padding: '8px 22px',
+                  fontWeight: '600',
+                  fontSize: '0.88rem',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                }}
+              >
+                {loading ? (
+                  <>
+                    <div className="spinner-border spinner-border-sm" role="status"></div>
+                    <span>Estimating Audience...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Next: Select Template</span>
+                    <i className="bi bi-arrow-right"></i>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         )}
 
