@@ -143,9 +143,14 @@ export default function Login({ initialView = 'login' }) {
 
     try {
       await resetPassword(forgotEmail, resetToken, newPassword);
-      setView('success');
+      const data = await login(forgotEmail, newPassword);
       setPassword('');
-      setSuccessMsg('Your password has been changed successfully!');
+      setView('success');
+      setSuccessMsg('Your password has been changed and you are signed in!');
+      const targetPath = data?.user?.role === 'superadmin' ? '/admin' : '/dashboard';
+      setTimeout(() => {
+        navigate(targetPath, { replace: true });
+      }, 1200);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to reset password. Session may have expired.'));
     } finally {
@@ -183,15 +188,15 @@ export default function Login({ initialView = 'login' }) {
         </div>
         <h3 className="auth-header-title">Password Reset Complete!</h3>
         <p className="auth-header-subtitle">
-          Your account password has been updated securely. You can now log in with your new password.
+          Your account password has been updated securely. Signing you into your workspace...
         </p>
 
         <button
           type="button"
-          onClick={handleBackToLogin}
+          onClick={() => navigate('/dashboard', { replace: true })}
           className="btn btn-cf-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2 mb-3"
         >
-          <span>Sign In to Workspace</span>
+          <span>Go to Workspace</span>
           <i className="bi bi-arrow-right"></i>
         </button>
       </div>
