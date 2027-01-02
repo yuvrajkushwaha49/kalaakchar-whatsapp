@@ -117,7 +117,6 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
       heading: 'AUTOMATION',
       items: [
         { to: '/automations', icon: 'bi-diagram-3', name: 'Automations', shortName: 'Flows', moduleKey: 'automations', roles: ['owner', 'admin', 'marketer'], exact: true },
-        { to: '/interactive-buttons', icon: 'bi-ui-radios', name: 'Interactive Buttons', shortName: 'Buttons', moduleKey: 'automations', roles: ['owner', 'admin', 'marketer'] },
         { to: '/automations/products', icon: 'bi-box-seam', name: 'Product Library', shortName: 'Products', moduleKey: 'automations', roles: ['owner', 'admin', 'marketer'] },
         { to: '/auto-replies', icon: 'bi-robot', name: 'Auto-Replies & Bot', shortName: 'Bots', moduleKey: 'auto_replies', roles: ['owner', 'admin', 'marketer'] },
         { to: '/ai-assistant', icon: 'bi-stars', name: 'AI Copywriter', shortName: 'AI', moduleKey: 'ai_assistant', roles: ['owner', 'admin', 'marketer'] },
@@ -129,14 +128,15 @@ export default function Sidebar({ isOpen, onClose, onToggle }) {
       items: [
         { to: '/leads', icon: 'bi-person-lines-fill', name: 'Lead Manager', shortName: 'Leads', moduleKey: 'leads' },
         { to: '/contacts', icon: 'bi-person', name: 'All Contacts', shortName: 'Contacts', moduleKey: 'contacts', exact: true },
-        { to: '/imports', icon: 'bi-upload', name: 'Import CSV', shortName: 'Import', moduleKey: 'contacts', roles: ['owner', 'admin', 'marketer'] },
         { to: '/contacts/groups', icon: 'bi-people', name: 'Contact Groups', shortName: 'Groups', moduleKey: 'contacts', roles: ['owner', 'admin', 'marketer'] }
       ]
     },
     {
       heading: 'ENGAGEMENT',
       items: [
-        { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'], exact: true }
+        { to: '/campaigns', icon: 'bi-send', name: 'Campaigns', shortName: 'Campaigns', moduleKey: 'campaigns', roles: ['owner', 'admin', 'marketer'], exact: true },
+        { to: '/interactive-buttons', icon: 'bi-ui-radios', name: 'Interactive Buttons', shortName: 'Buttons', moduleKey: 'automations', roles: ['owner', 'admin', 'marketer'] },
+        { to: '/imports', icon: 'bi-upload', name: 'Import CSV', shortName: 'Import', moduleKey: 'contacts', roles: ['owner', 'admin', 'marketer'] }
       ]
     },
     {
