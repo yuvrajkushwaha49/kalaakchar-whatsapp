@@ -115,6 +115,27 @@ export default function CampaignBuilder() {
     loadPrerequisites();
   }, []);
 
+  useEffect(() => {
+    const q = contactSearch.trim();
+    if (audienceMode !== 'specific' || !q) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get(`/contacts?search=${encodeURIComponent(q)}&limit=100`);
+        const found = res.data?.data?.contacts || [];
+        if (found.length > 0) {
+          setAvailableContacts((prev) => {
+            const byId = new Map(prev.map((c) => [c.id, c]));
+            found.forEach((c) => byId.set(c.id, c));
+            return Array.from(byId.values());
+          });
+        }
+      } catch {
+        // Ignore search error
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [contactSearch, audienceMode]);
+
   const loadPrerequisites = async () => {
     try {
       setLoadingContacts(true);
@@ -123,7 +144,7 @@ export default function CampaignBuilder() {
         api.get('/whatsapp/accounts'),
         api.get('/contacts/tags'),
         api.get('/whatsapp/templates?status=APPROVED&limit=100'),
-        api.get('/contacts?limit=500'),
+        api.get('/contacts?limit=5000'),
         api.get('/contact-groups'),
         api.get('/billing/features').catch(() => ({ data: { success: false } }))
       ]);
