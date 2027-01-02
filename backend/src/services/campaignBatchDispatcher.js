@@ -2,6 +2,7 @@ import logger from '../utils/logger.js';
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../database/db.js';
 import { MetaCloudApiClient } from '../modules/whatsapp/metaClient.js';
 import { getAccountWithCredentials } from '../modules/whatsapp/whatsapp.service.js';
+import { recordOutboundInboxMessage } from '../modules/inbox/inbox.service.js';
 import { buildTemplateComponents, getMissingHeaderMediaMessage } from '../modules/whatsapp/templateComponents.js';
 import { decryptToken } from '../utils/crypto.js';
 import { emitToTenant } from '../socket.js';
@@ -282,6 +283,30 @@ export async function processCampaignBatch(campaign) {
           phone: rec.phone,
           status: 'sent'
         });
+
+        // Also persist in Inbox so Campaign broadcasts appear in /inbox chat history
+        try {
+          let renderedBody = templateBodyText || `[Template: ${templateName}]`;
+          uniquePlaceholders.forEach((ph, pIdx) => {
+            let val = rawMappings[ph] || rawMappings[`var_${pIdx + 1}`];
+            if (!val || val === 'contact.name') val = rec.contact_name || 'Customer';
+            else if (val === 'contact.phone') val = rec.phone;
+            renderedBody = renderedBody.split(`{{${ph}}}`).join(String(val || ''));
+          });
+          await recordOutboundInboxMessage({
+            businessId,
+            whatsappAccountId: authAcc?.id || activeAccount?.id || campaign.whatsapp_account_id || null,
+            contactId: rec.contact_id,
+            recipientPhone: rec.phone,
+            customerName: rec.contact_name || '',
+            messageType: 'template',
+            messageBody: renderedBody,
+            mediaUrl: rawMappings?.__header_media_url || null,
+            metaMessageId: providerMsgId
+          });
+        } catch (inboxSyncErr) {
+          logger.warn(`[CampaignBatchDispatcher] Inbox sync notice: ${inboxSyncErr.message}`);
+        }
       } else {
         totalFailedInRun++;
         batchUpdates.push({

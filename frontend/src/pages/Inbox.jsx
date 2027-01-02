@@ -1469,7 +1469,7 @@ export default function Inbox() {
                           {/* Media Preview if attached */}
                           {m.media_url && (
                             <div className="bubble-media-wrapper">
-                              {m.message_type === 'image' ? (
+                              {m.message_type === 'image' || m.message_type === 'sticker' || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(m.media_url) ? (
                                 <img
                                   src={m.media_url}
                                   alt="media"
@@ -1477,6 +1477,15 @@ export default function Inbox() {
                                   onClick={() => window.open(m.media_url, '_blank')}
                                   title="Click to view full image"
                                 />
+                              ) : m.message_type === 'video' || /\.(mp4|3gp)(\?|$)/i.test(m.media_url) ? (
+                                <video
+                                  src={m.media_url}
+                                  controls
+                                  className="bubble-image-preview"
+                                  style={{ maxHeight: 240 }}
+                                />
+                              ) : m.message_type === 'audio' ? (
+                                <audio src={m.media_url} controls style={{ maxWidth: '100%' }} />
                               ) : (
                                 <div className="bubble-doc-card">
                                   <i className="bi bi-file-earmark-pdf-fill fs-3 text-danger"></i>

@@ -402,6 +402,29 @@ export class MetaCloudApiClient {
   }
 
   /**
+   * Download media binary buffer from Meta Cloud API using media ID
+   */
+  async downloadMediaBuffer(mediaId) {
+    if (this.isMock || !mediaId) return null;
+    try {
+      const metaUrl = await this.getMediaUrl(mediaId);
+      if (!metaUrl) return null;
+      const binRes = await axios.get(metaUrl, {
+        responseType: 'arraybuffer',
+        headers: { Authorization: `Bearer ${this.accessToken}` },
+        timeout: 15000
+      });
+      return {
+        buffer: Buffer.from(binRes.data),
+        mimeType: binRes.headers?.['content-type'] || 'application/octet-stream'
+      };
+    } catch (error) {
+      logger.error(`[MetaClient] Failed to download media binary for ${mediaId}`, error.message);
+      return null;
+    }
+  }
+
+  /**
    * Submit a new message template to Meta Cloud API
    * POST /{WABA_ID}/message_templates
    */

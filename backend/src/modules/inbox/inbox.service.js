@@ -1535,6 +1535,160 @@ export async function initiateConversation(businessId, payload = {}) {
   }
 }
 
+/**
+ * Record an outbound message sent by Campaign, Auto-Reply, or Automation into Inbox
+ */
+export async function recordOutboundInboxMessage({
+  businessId,
+  whatsappAccountId = null,
+  contactId = null,
+  recipientPhone,
+  customerName = '',
+  messageType = 'text',
+  messageBody = '',
+  mediaUrl = null,
+  metaMessageId = null
+}) {
+  const numBiz = Number(businessId);
+  const cleanDigits = String(recipientPhone || '').replace(/[^\d]/g, '');
+  if (!cleanDigits) return null;
+  const formattedPhone = cleanDigits.startsWith('+') ? cleanDigits : `+${cleanDigits}`;
+  const msgId = metaMessageId || `wamid.out_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const previewText = String(messageBody || '').slice(0, 500) || `[${messageType}]`;
+
+  if (isUsingFallback()) {
+    const store = getMemoryStore();
+    if (!store.whatsapp_conversations) store.whatsapp_conversations = [];
+    if (!store.whatsapp_messages) store.whatsapp_messages = [];
+    let conv = store.whatsapp_conversations.find(
+      (c) => Number(c.business_id) === numBiz && String(c.customer_phone || '').replace(/[^\d]/g, '') === cleanDigits
+    );
+    if (!conv) {
+      conv = {
+        id: store.whatsapp_conversations.length + 1,
+        business_id: numBiz,
+        contact_id: contactId ? Number(contactId) : null,
+        whatsapp_account_id: whatsappAccountId ? Number(whatsappAccountId) : null,
+        customer_phone: formattedPhone,
+        status: 'open',
+        unread_count: 0,
+        last_message_text: previewText,
+        last_message_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      store.whatsapp_conversations.push(conv);
+    } else {
+      conv.last_message_text = previewText;
+      conv.last_message_at = new Date().toISOString();
+    }
+    const created = {
+      id: store.whatsapp_messages.length + 1,
+      business_id: numBiz,
+      conversation_id: conv.id,
+      contact_id: conv.contact_id,
+      whatsapp_account_id: conv.whatsapp_account_id,
+      meta_message_id: msgId,
+      direction: 'OUTBOUND',
+      message_type: messageType,
+      message_body: messageBody,
+      media_url: mediaUrl,
+      message_status: 'sent',
+      sent_at: new Date().toISOString(),
+      created_at: new Date().toISOString()
+    };
+    store.whatsapp_messages.push(created);
+    saveMemoryStore();
+    emitToTenant(numBiz, 'inbox:new_message', { conversationId: conv.id, conversation: conv, message: created });
+    return created;
+  }
+
+  // Resolve contactId if not provided
+  let resolvedContactId = contactId ? Number(contactId) : null;
+  if (!resolvedContactId) {
+    const cRows = await executeQuery(
+      `SELECT id FROM contacts WHERE business_id = ? AND REPLACE(REPLACE(phone, '+', ''), ' ', '') = ? LIMIT 1`,
+      [numBiz, cleanDigits]
+    );
+    if (cRows?.[0]?.id) resolvedContactId = cRows[0].id;
+  }
+
+  // Resolve whatsappAccountId if not provided
+  let resolvedAccId = whatsappAccountId ? Number(whatsappAccountId) : null;
+  if (!resolvedAccId) {
+    const aRows = await executeQuery(
+      `SELECT id FROM whatsapp_accounts WHERE business_id = ? AND status = 'connected' ORDER BY is_primary DESC, id ASC LIMIT 1`,
+      [numBiz]
+    );
+    if (aRows?.[0]?.id) resolvedAccId = aRows[0].id;
+  }
+
+  // Find existing conversation for this phone & business
+  const convRows = await executeQuery(
+    `SELECT * FROM whatsapp_conversations
+     WHERE business_id = ? AND REPLACE(REPLACE(customer_phone, '+', ''), ' ', '') = ?
+     ORDER BY (whatsapp_account_id = ?) DESC, id DESC LIMIT 1`,
+    [numBiz, cleanDigits, resolvedAccId || 0]
+  );
+
+  let conv = convRows?.[0] || null;
+  if (!conv) {
+    const insConv = await executeQuery(
+      `INSERT INTO whatsapp_conversations
+       (business_id, contact_id, whatsapp_account_id, customer_phone, status, unread_count, last_message_text, last_message_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'open', 0, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [numBiz, resolvedContactId, resolvedAccId, formattedPhone, previewText]
+    );
+    const createdRows = await executeQuery('SELECT * FROM whatsapp_conversations WHERE id = ? LIMIT 1', [insConv.insertId]);
+    conv = createdRows?.[0];
+  }
+
+  const existingDup = await executeQuery(
+    'SELECT id FROM whatsapp_messages WHERE meta_message_id = ? LIMIT 1',
+    [msgId]
+  );
+  if (existingDup && existingDup.length > 0) return null;
+
+  const insMsg = await executeQuery(
+    `INSERT INTO whatsapp_messages
+     (business_id, conversation_id, contact_id, whatsapp_account_id, meta_message_id,
+      direction, message_type, message_body, media_url, message_status, sent_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'OUTBOUND', ?, ?, ?, 'sent', UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+    [numBiz, conv.id, resolvedContactId || conv.contact_id, resolvedAccId || conv.whatsapp_account_id, msgId, messageType, messageBody, mediaUrl]
+  );
+
+  await executeQuery(
+    `UPDATE whatsapp_conversations
+     SET last_message_id = ?, last_message_text = ?, last_message_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
+     WHERE id = ?`,
+    [insMsg.insertId, previewText, conv.id]
+  );
+
+  const createdMsg = {
+    id: insMsg.insertId,
+    business_id: numBiz,
+    conversation_id: conv.id,
+    contact_id: resolvedContactId || conv.contact_id,
+    whatsapp_account_id: resolvedAccId || conv.whatsapp_account_id,
+    meta_message_id: msgId,
+    direction: 'OUTBOUND',
+    message_type: messageType,
+    message_body: messageBody,
+    media_url: mediaUrl,
+    message_status: 'sent',
+    sent_at: new Date(),
+    created_at: new Date()
+  };
+
+  emitToTenant(numBiz, 'inbox:new_message', {
+    conversationId: conv.id,
+    conversation: { ...conv, last_message_text: previewText, last_message_at: new Date() },
+    message: createdMsg
+  });
+
+  return createdMsg;
+}
+
 export default {
   listConversations,
   getConversation,
@@ -1543,6 +1697,7 @@ export default {
   sendTextMessage,
   sendTemplateMessage,
   sendMediaMessage,
+  recordOutboundInboxMessage,
   assignConversation,
   updateStatus,
   deleteConversation,

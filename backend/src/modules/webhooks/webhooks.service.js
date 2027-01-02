@@ -1,6 +1,37 @@
+import fs from 'fs';
+import path from 'path';
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 import logger from '../../utils/logger.js';
 import { emitToTenant, emitToConversation } from '../../socket.js';
+import { MetaCloudApiClient } from '../whatsapp/metaClient.js';
+import { getAccountWithCredentials } from '../whatsapp/whatsapp.service.js';
+import { MEDIA_UPLOAD_DIR } from '../media/media.service.js';
+
+async function downloadInboundMediaToDisk(businessId, accountId, mediaId, fallbackMime = '') {
+  if (!mediaId || isUsingFallback()) return null;
+  try {
+    const authAcc = await getAccountWithCredentials(businessId, accountId).catch(() => null);
+    if (!authAcc?.decryptedToken) return null;
+    const client = new MetaCloudApiClient(authAcc.decryptedToken, authAcc.phone_number_id, authAcc.waba_id);
+    const downloaded = await client.downloadMediaBuffer(mediaId);
+    if (!downloaded?.buffer) return null;
+    const mime = downloaded.mimeType || fallbackMime || '';
+    let ext = 'bin';
+    if (mime.includes('jpeg') || mime.includes('jpg')) ext = 'jpg';
+    else if (mime.includes('png')) ext = 'png';
+    else if (mime.includes('webp')) ext = 'webp';
+    else if (mime.includes('mp4')) ext = 'mp4';
+    else if (mime.includes('ogg')) ext = 'ogg';
+    else if (mime.includes('mpeg') || mime.includes('mp3')) ext = 'mp3';
+    else if (mime.includes('pdf')) ext = 'pdf';
+    const fname = `inbox_${businessId}_${String(mediaId).replace(/[^a-zA-Z0-9_-]/g, '')}_${Date.now()}.${ext}`;
+    fs.writeFileSync(path.join(MEDIA_UPLOAD_DIR, fname), downloaded.buffer);
+    return `/api/media/file/${fname}`;
+  } catch (err) {
+    logger.warn(`[Webhook] Inbound media download warning (${mediaId}): ${err.message}`);
+    return null;
+  }
+}
 
 export function verifyChallenge(mode, token, challenge) {
   const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN || 'campaignflow_secure_webhook_token_2026';
@@ -595,12 +626,17 @@ export async function processWebhookPayload(payload) {
               );
 
               if (!existingMsg || existingMsg.length === 0) {
+                let downloadedMediaUrl = null;
+                if (mediaId) {
+                  downloadedMediaUrl = await downloadInboundMediaToDisk(matchedBusinessId, matchedAccountId, mediaId, mediaMime);
+                }
+
                 const insertMsg = await executeQuery(
                   `INSERT INTO whatsapp_messages 
                    (business_id, conversation_id, contact_id, whatsapp_account_id, meta_message_id, 
-                    direction, message_type, message_body, media_id, message_status, delivered_at, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, 'INBOUND', ?, ?, ?, 'delivered', NOW(), NOW(), NOW())`,
-                  [matchedBusinessId, conversationId, contactId, matchedAccountId, metaMsgId, msgType, textBody, mediaId]
+                    direction, message_type, message_body, media_id, media_url, message_status, delivered_at, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, 'INBOUND', ?, ?, ?, ?, 'delivered', NOW(), NOW(), NOW())`,
+                  [matchedBusinessId, conversationId, contactId, matchedAccountId, metaMsgId, msgType, textBody, mediaId, downloadedMediaUrl]
                 );
 
                 const newMsgId = insertMsg.insertId;
@@ -639,6 +675,7 @@ export async function processWebhookPayload(payload) {
                     message_type: msgType,
                     message_body: textBody,
                     media_id: mediaId,
+                    media_url: downloadedMediaUrl,
                     message_status: 'delivered',
                     created_at: new Date()
                   }

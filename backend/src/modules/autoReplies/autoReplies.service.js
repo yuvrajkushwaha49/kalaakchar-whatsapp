@@ -5,6 +5,7 @@ import { emitToTenant } from '../../socket.js';
 import logger from '../../utils/logger.js';
 import { MetaCloudApiClient } from '../whatsapp/metaClient.js';
 import { decryptToken } from '../../utils/crypto.js';
+import { recordOutboundInboxMessage } from '../inbox/inbox.service.js';
 
 export async function listRules(businessId) {
   const numBizId = Number(businessId);
@@ -249,6 +250,15 @@ export async function matchAndTriggerAutoReply(businessId, incomingText, senderP
         textBody: matchedRule.reply_text
       });
       sentMessageId = resp?.messages?.[0]?.id || sentMessageId;
+
+      await recordOutboundInboxMessage({
+        businessId: numBizId,
+        whatsappAccountId: whatsappAccountId || null,
+        recipientPhone: senderPhone,
+        messageType: 'text',
+        messageBody: matchedRule.reply_text,
+        metaMessageId: sentMessageId
+      }).catch(() => {});
     }
   } catch (err) {
     logger.warn(`[AutoReply] WhatsApp dispatch warning: ${err.message}`);
