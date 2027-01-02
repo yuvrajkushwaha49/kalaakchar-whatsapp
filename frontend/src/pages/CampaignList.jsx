@@ -100,8 +100,8 @@ export default function CampaignList() {
   const totalDelivered = campaigns.reduce((acc, c) => acc + (Number(c.delivered_count) || 0), 0);
   const totalRead = campaigns.reduce((acc, c) => acc + (Number(c.read_count) || 0), 0);
 
-  const delPct = totalRecipients > 0 ? ((totalDelivered / totalRecipients) * 100).toFixed(1) : '92.9';
-  const readPct = totalDelivered > 0 ? ((totalRead / totalDelivered) * 100).toFixed(1) : '77.9';
+  const delPct = totalRecipients > 0 ? ((totalDelivered / totalRecipients) * 100).toFixed(1) : '0.0';
+  const readPct = totalDelivered > 0 ? ((totalRead / totalDelivered) * 100).toFixed(1) : '0.0';
 
   const renderStatusBadge = (status) => {
     const s = (status || '').toLowerCase();
@@ -303,12 +303,12 @@ export default function CampaignList() {
                     const delRate =
                       camp.total_recipients > 0
                         ? Math.round(((camp.delivered_count || 0) / camp.total_recipients) * 100)
-                        : (camp.sent_count > 0 ? Math.round(((camp.delivered_count || 0) / camp.sent_count) * 100) : 92);
+                        : (camp.sent_count > 0 ? Math.round(((camp.delivered_count || 0) / camp.sent_count) * 100) : 0);
 
                     const readRate =
                       camp.delivered_count > 0
                         ? Math.round(((camp.read_count || 0) / camp.delivered_count) * 100)
-                        : 82;
+                        : 0;
 
                     return (
                       <tr key={camp.id}>
