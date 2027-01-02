@@ -1,6 +1,7 @@
 import logger from '../utils/logger.js';
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../database/db.js';
 import { MetaCloudApiClient } from '../modules/whatsapp/metaClient.js';
+import { getAccountWithCredentials } from '../modules/whatsapp/whatsapp.service.js';
 import { decryptToken } from '../utils/crypto.js';
 import { emitToTenant } from '../socket.js';
 import { createNotification } from '../modules/notifications/notifications.service.js';
@@ -106,6 +107,7 @@ export async function processCampaignBatch(campaign) {
   let totalSentInRun = 0;
   let totalFailedInRun = 0;
   let batchIndex = 0;
+  const resolvedCredsCache = new Map();
 
   // 2. Main Chunk Streaming Loop
   while (true) {
@@ -164,11 +166,27 @@ export async function processCampaignBatch(campaign) {
         continue;
       }
 
-      // Select active sender account with round-robin rotation
+      // Select active sender account with round-robin rotation & resolve credentials via getAccountWithCredentials (same as Inbox)
       const activeAccount = senderAccounts.length > 0 ? senderAccounts[i % senderAccounts.length] : null;
+      const targetAccId = activeAccount?.id || campaign.whatsapp_account_id || null;
+      const cacheKey = String(targetAccId || 'default');
 
-      let tokenToUse = null;
-      if (activeAccount?.access_token_encrypted) {
+      let authAcc = resolvedCredsCache.get(cacheKey);
+      if (authAcc === undefined) {
+        try {
+          authAcc = await getAccountWithCredentials(businessId, targetAccId);
+        } catch {
+          try {
+            authAcc = await getAccountWithCredentials(businessId, null);
+          } catch {
+            authAcc = null;
+          }
+        }
+        resolvedCredsCache.set(cacheKey, authAcc);
+      }
+
+      let tokenToUse = authAcc?.decryptedToken || null;
+      if (!tokenToUse && activeAccount?.access_token_encrypted) {
         const dec = decryptToken(activeAccount.access_token_encrypted);
         if (dec) {
           tokenToUse = dec;
@@ -183,8 +201,8 @@ export async function processCampaignBatch(campaign) {
         tokenToUse = process.env.META_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN || null;
       }
 
-      const phoneIdToUse = activeAccount?.phone_number_id || '1341070215765610';
-      const wabaIdToUse = activeAccount?.waba_id || '1618945099958602';
+      const phoneIdToUse = authAcc?.phone_number_id || activeAccount?.phone_number_id || null;
+      const wabaIdToUse = authAcc?.waba_id || activeAccount?.waba_id || null;
 
       if (!tokenToUse || !phoneIdToUse) {
         totalFailedInRun++;
