@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import api from '../services/api';
+import HeaderMediaPicker from './HeaderMediaPicker';
+
+const parseJson = (value, fallback) => (typeof value === 'string' ? JSON.parse(value || 'null') : value) || fallback;
 
 export default function ResendCampaignModal({
   isOpen,
@@ -13,8 +16,17 @@ export default function ResendCampaignModal({
   const [target, setTarget] = useState('all'); // 'all' | 'failed' | 'unread'
   const [mode, setMode] = useState('new'); // 'new' | 'existing'
   const [customName, setCustomName] = useState(`${campaign.name || 'Campaign'} (Resend)`);
+  const savedMappings = parseJson(campaign.variable_mappings, {});
+  const [media, setMedia] = useState({
+    url: savedMappings.__header_media_url || '',
+    filename: savedMappings.__header_media_filename || ''
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const header = parseJson(campaign.template_components, []).find(c => (c.type || '').toUpperCase() === 'HEADER');
+  const headerFormat = String(header?.format || '').toUpperCase();
+  const needsMedia = ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerFormat);
 
   // Audience metric calculations
   const totalRecipients = Number(campaign.total_recipients) || 0;
@@ -29,6 +41,10 @@ export default function ResendCampaignModal({
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    if (needsMedia && !media.url) {
+      setError(`Please select or upload the header ${headerFormat} before resending.`);
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -36,7 +52,8 @@ export default function ResendCampaignModal({
       const payload = {
         target,
         mode,
-        name: mode === 'new' ? (customName.trim() || `${campaign.name} (Resend)`) : campaign.name
+        name: mode === 'new' ? (customName.trim() || `${campaign.name} (Resend)`) : campaign.name,
+        ...(needsMedia && { headerMedia: { ...media, type: headerFormat } })
       };
 
       const res = await api.post(`/campaigns/${campaign.id}/resend`, payload);
@@ -131,6 +148,17 @@ export default function ResendCampaignModal({
                   required
                 />
               </div>
+            )}
+
+            {needsMedia && (
+              <HeaderMediaPicker
+                mediaType={headerFormat}
+                value={media.url}
+                onChange={(url, filename) => {
+                  setMedia({ url, filename: filename || '' });
+                  if (url) setError(null);
+                }}
+              />
             )}
 
             {/* Target Audience Options */}

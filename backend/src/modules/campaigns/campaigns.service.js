@@ -4,6 +4,7 @@ import { createAuditLog } from '../logs/logs.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import { emitToTenant } from '../../socket.js';
 import logger from '../../utils/logger.js';
+import { getMissingHeaderMediaMessage, parseJson } from '../whatsapp/templateComponents.js';
 
 export async function listCampaigns(businessId) {
   if (isUsingFallback()) {
@@ -73,6 +74,21 @@ export async function getCampaignDetails(businessId, campaignId) {
   return { campaign: campaigns[0], recipients };
 }
 
+/**
+ * Stop a campaign whose template needs a header image, video or document but has none
+ */
+async function requireHeaderMedia(businessId, templateId, variableMappings) {
+  const template = isUsingFallback()
+    ? getMemoryStore().templates?.find(t => t.id === Number(templateId))
+    : (await executeQuery('SELECT name, components FROM templates WHERE id = ? AND business_id = ? LIMIT 1', [templateId, businessId]))[0];
+  const message = getMissingHeaderMediaMessage(template, variableMappings);
+  if (message) {
+    const err = new Error(message);
+    err.statusCode = 400;
+    throw err;
+  }
+}
+
 export async function previewAudience(businessId, { tagIds = [], contactIds = [], groupIds = [], excludeTagIds = [] } = {}) {
   if (isUsingFallback()) {
     const store = getMemoryStore();
@@ -124,7 +140,7 @@ export async function previewAudience(businessId, { tagIds = [], contactIds = []
   };
 }
 
-export async function preflightCheck(businessId, { campaignId, whatsappAccountId, whatsappAccountIds = [], templateId, tagIds = [], contactIds = [], groupIds = [] } = {}) {
+export async function preflightCheck(businessId, { campaignId, whatsappAccountId, whatsappAccountIds = [], templateId, tagIds = [], contactIds = [], groupIds = [], variableMappings = null } = {}) {
   const issues = [];
 
   if (campaignId) {
@@ -148,6 +164,9 @@ export async function preflightCheck(businessId, { campaignId, whatsappAccountId
       }
       if (!templateId) {
         templateId = camp.template_id;
+      }
+      if (!variableMappings) {
+        variableMappings = parseJson(camp.variable_mappings, {});
       }
     }
   }
@@ -204,6 +223,11 @@ export async function preflightCheck(businessId, { campaignId, whatsappAccountId
     issues.push("Meta Policy Restriction (#131058): The 'hello_world' sample template can only be sent from Meta Public Test Numbers (+1 555-199-9056). Real Indian registered numbers require custom approved templates (e.g. welcome_msg).");
   }
 
+  const missingMedia = variableMappings && getMissingHeaderMediaMessage(template, variableMappings);
+  if (missingMedia) {
+    issues.push(missingMedia);
+  }
+
   // 3. Audience Count
   let audienceCount = 0;
   if (campaignId) {
@@ -232,6 +256,8 @@ export async function preflightCheck(businessId, { campaignId, whatsappAccountId
 }
 
 export async function createCampaign(businessId, { name, purpose, whatsappAccountId, whatsappAccountIds = [], templateId, tagIds = [], contactIds = [], groupIds = [], variableMappings = {}, scheduledAt = null }, userId = null, ipAddress = '127.0.0.1') {
+  await requireHeaderMedia(businessId, templateId, variableMappings);
+
   const audience = await previewAudience(businessId, { tagIds, contactIds, groupIds });
 
   // Support single or multiple sending accounts
@@ -468,7 +494,19 @@ export async function cancelCampaign(businessId, campaignId) {
   return { success: true, status: 'cancelled' };
 }
 
-export async function resendCampaign(businessId, campaignId, { target = 'all', mode = 'new', name = null } = {}, userId = null, ipAddress = '127.0.0.1') {
+/** Campaign variables, with the header file replaced when a new one was chosen */
+function withHeaderMedia(variableMappings, headerMedia) {
+  const mappings = parseJson(variableMappings, {});
+  if (!headerMedia?.url) return mappings;
+  return {
+    ...mappings,
+    __header_media_url: headerMedia.url,
+    __header_media_type: headerMedia.type,
+    __header_media_filename: headerMedia.filename || ''
+  };
+}
+
+export async function resendCampaign(businessId, campaignId, { target = 'all', mode = 'new', name = null, headerMedia = null } = {}, userId = null, ipAddress = '127.0.0.1') {
   const bId = Number(businessId);
   const cId = Number(campaignId);
 
@@ -480,6 +518,9 @@ export async function resendCampaign(businessId, campaignId, { target = 'all', m
       err.statusCode = 404;
       throw err;
     }
+
+    const mappings = withHeaderMedia(source.variable_mappings, headerMedia);
+    await requireHeaderMedia(bId, source.template_id, mappings);
 
     const allRecipients = store.campaign_recipients.filter(r => r.campaign_id === cId && r.business_id === bId);
     let targetRecipients = [];
@@ -507,6 +548,7 @@ export async function resendCampaign(businessId, campaignId, { target = 'all', m
           r.read_at = null;
         }
       });
+      source.variable_mappings = mappings;
       source.status = 'running';
       source.started_at = new Date();
       source.completed_at = null;
@@ -541,6 +583,7 @@ export async function resendCampaign(businessId, campaignId, { target = 'all', m
       const campaignName = name?.trim() || `${source.name} (Resend)`;
       const newCampaign = {
         ...source,
+        variable_mappings: mappings,
         id: newId,
         name: campaignName,
         status: 'draft',
@@ -606,6 +649,8 @@ export async function resendCampaign(businessId, campaignId, { target = 'all', m
     throw err;
   }
   const source = sources[0];
+  const mappings = withHeaderMedia(source.variable_mappings, headerMedia);
+  await requireHeaderMedia(bId, source.template_id, mappings);
 
   let recSql = 'SELECT contact_id, phone, status FROM campaign_recipients WHERE campaign_id = ? AND business_id = ?';
   const recParams = [cId, bId];
@@ -641,8 +686,8 @@ export async function resendCampaign(businessId, campaignId, { target = 'all', m
     await executeQuery(updateRecSql, updateParams);
 
     await executeQuery(
-      'UPDATE campaigns SET status = "running", started_at = NOW(), completed_at = NULL, sent_count = 0, delivered_count = 0, read_count = 0, failed_count = 0 WHERE id = ? AND business_id = ?',
-      [cId, bId]
+      'UPDATE campaigns SET status = "running", started_at = NOW(), completed_at = NULL, sent_count = 0, delivered_count = 0, read_count = 0, failed_count = 0, variable_mappings = ? WHERE id = ? AND business_id = ?',
+      [JSON.stringify(mappings), cId, bId]
     );
 
     createAuditLog({
@@ -675,7 +720,7 @@ export async function resendCampaign(businessId, campaignId, { target = 'all', m
     const newCampRes = await executeQuery(
       `INSERT INTO campaigns (business_id, whatsapp_account_id, template_id, created_by, name, purpose, status, total_recipients, variable_mappings, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, NOW())`,
-      [bId, source.whatsapp_account_id, source.template_id, userId || null, campaignName, source.purpose, targetRecipients.length, typeof source.variable_mappings === 'string' ? source.variable_mappings : JSON.stringify(source.variable_mappings || {})]
+      [bId, source.whatsapp_account_id, source.template_id, userId || null, campaignName, source.purpose, targetRecipients.length, JSON.stringify(mappings)]
     );
     const newCampaignId = newCampRes.insertId;
 

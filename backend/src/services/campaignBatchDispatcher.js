@@ -2,6 +2,7 @@ import logger from '../utils/logger.js';
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../database/db.js';
 import { MetaCloudApiClient } from '../modules/whatsapp/metaClient.js';
 import { getAccountWithCredentials } from '../modules/whatsapp/whatsapp.service.js';
+import { buildTemplateComponents, getMissingHeaderMediaMessage } from '../modules/whatsapp/templateComponents.js';
 import { decryptToken } from '../utils/crypto.js';
 import { emitToTenant } from '../socket.js';
 import { createNotification } from '../modules/notifications/notifications.service.js';
@@ -89,19 +90,17 @@ export async function processCampaignBatch(campaign) {
     senderAccounts = realSenders;
   }
 
-  // Extract body component and text for placeholder substitution
-  const templateComps = Array.isArray(template?.components)
-    ? template.components
-    : (typeof template?.components === 'string' ? JSON.parse(template?.components || '[]') : []);
-  const bodyComponent = templateComps.find(c => c.type === 'BODY' || c.type === 'body');
-  const templateBodyText = bodyComponent?.text || '';
-
-  const placeholderMatches = templateBodyText.match(/\{\{([a-zA-Z0-9_]+)\}\}/g) || [];
-  const uniquePlaceholders = Array.from(new Set(placeholderMatches.map(p => p.replace(/[{}]/g, ''))));
-
   const rawMappings = typeof campaign.variable_mappings === 'string'
     ? JSON.parse(campaign.variable_mappings || '{}')
     : (campaign.variable_mappings || {});
+
+  // Without its header file Meta refuses every message (#132012), so stop before sending any
+  const missingMedia = getMissingHeaderMediaMessage(template, rawMappings);
+  if (missingMedia) {
+    logger.warn(`[CampaignBatchDispatcher] Campaign #${campaignId} aborted: ${missingMedia}`);
+    await abortCampaign(campaignId, businessId, missingMedia);
+    return { status: 'failed', reason: missingMedia };
+  }
 
   let cursor = Number(campaign.batch_cursor || 0);
   let totalSentInRun = 0;
@@ -227,45 +226,17 @@ export async function processCampaignBatch(campaign) {
         languageCode = 'en';
       }
 
-      // Build components parameters
-      const components = [];
-      const headerMediaUrl = rawMappings?.__header_media_url;
-      const headerMediaType = String(rawMappings?.__header_media_type || '').toUpperCase();
-      if (headerMediaUrl && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerMediaType)) {
-        const lowerType = headerMediaType.toLowerCase();
-        const mediaObj = { link: headerMediaUrl };
-        if (lowerType === 'document' && rawMappings?.__header_media_filename) {
-          mediaObj.filename = rawMappings.__header_media_filename;
-        }
-        components.push({
-          type: 'header',
-          parameters: [{ type: lowerType, [lowerType]: mediaObj }]
-        });
-      }
-      if (uniquePlaceholders.length > 0) {
-        const bodyParams = [];
-        uniquePlaceholders.forEach((ph, pIdx) => {
-          let val = rawMappings[ph] || rawMappings[`var_${pIdx + 1}`];
-          if (!val || val === 'contact.name') {
-            val = rec.contact_name || 'Customer';
-          } else if (val === 'contact.phone') {
-            val = rec.phone;
-          }
-          const paramObj = { type: 'text', text: String(val || '') };
-          if (template?.parameter_format === 'NAMED' || isNaN(Number(ph)) || ph === 'customer_name') {
-            paramObj.parameter_name = ph;
-          }
-          bodyParams.push(paramObj);
-        });
-        if (bodyParams.length > 0) {
-          components.push({ type: 'body', parameters: bodyParams });
-        }
-      } else if (templateName === 'welcome_msg') {
-        components.push({
-          type: 'body',
-          parameters: [{ type: 'text', parameter_name: 'customer_name', text: String(rec.contact_name || 'Customer') }]
-        });
-      }
+      // Same payload builder as Inbox, with this contact's details filled in
+      const contactName = rec.contact_name || 'Customer';
+      const contactValues = { 'contact.name': contactName, 'contact.phone': rec.phone };
+      const components = buildTemplateComponents({
+        template,
+        templateName,
+        variableMappings: Object.fromEntries(
+          Object.entries(rawMappings).map(([key, val]) => [key, contactValues[val] ?? val])
+        ),
+        defaultName: contactName
+      });
 
       // Dispatch with retries
       let sendSuccess = false;

@@ -1,6 +1,7 @@
 import { executeQuery, isUsingFallback, getMemoryStore, saveMemoryStore } from '../../database/db.js';
 import { MetaCloudApiClient } from '../whatsapp/metaClient.js';
 import { getAccountWithCredentials } from '../whatsapp/whatsapp.service.js';
+import { buildTemplateComponents, getMissingHeaderMediaMessage } from '../whatsapp/templateComponents.js';
 import logger from '../../utils/logger.js';
 import { emitToTenant, emitToConversation } from '../../socket.js';
 
@@ -719,121 +720,27 @@ export async function sendTemplateMessage(businessId, user, conversationId, temp
     : (typeof tplObj?.components === 'string' ? JSON.parse(tplObj.components || '[]') : []);
   const bodyComp = comps.find(c => (c.type || '').toUpperCase() === 'BODY');
   const bodyText = bodyComp?.text || '';
-  const placeholders = Array.from(new Set((bodyText.match(/\{\{([a-zA-Z0-9_]+)\}\}/g) || []).map(p => p.replace(/[{}]/g, ''))));
-
-  if (placeholders.length === 0 && targetTemplateName === 'welcome_msg') {
-    placeholders.push('customer_name');
-  }
-
   const defaultCustName = conversation.contact?.first_name || 
                           conversation.contact?.name || 
                           conversation.customer_name || 
                           'Customer';
 
-  // Build Meta Components payload from variable mappings
-  const metaComponents = [];
-  const hMediaUrl = variableMappings?.__header_media_url;
-  const hMediaType = String(variableMappings?.__header_media_type || '').toUpperCase();
-  if (hMediaUrl && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hMediaType)) {
-    const hLower = hMediaType.toLowerCase();
-    const mediaObj = { link: hMediaUrl };
-    if (hLower === 'document' && variableMappings?.__header_media_filename) {
-      mediaObj.filename = variableMappings.__header_media_filename;
-    }
-    metaComponents.push({
-      type: 'header',
-      parameters: [{ type: hLower, [hLower]: mediaObj }]
-    });
-  }
-  if (components && components.length > 0) {
-    metaComponents.push(...components);
-  } else if (placeholders.length > 0) {
-    const bodyParams = placeholders.map((ph, idx) => {
-      const val = variableMappings?.[ph] || 
-                  variableMappings?.[String(idx + 1)] || 
-                  variableMappings?.[`var_${idx + 1}`] || 
-                  defaultCustName;
-      const paramObj = {
-        type: 'text',
-        text: String(val || '')
-      };
-      if (tplObj?.parameter_format === 'NAMED' || isNaN(Number(ph)) || ph === 'customer_name') {
-        paramObj.parameter_name = ph;
-      }
-      return paramObj;
-    });
-
-    metaComponents.push({
-      type: 'body',
-      parameters: bodyParams
-    });
-  } else if (targetTemplateName === 'welcome_msg') {
-    // welcome_msg always requires customer_name named parameter
-    const custName = variableMappings?.customer_name || 
-                     variableMappings?.['1'] || 
-                     variableMappings?.var_1 || 
-                     defaultCustName;
-    metaComponents.push({
-      type: 'body',
-      parameters: [
-        {
-          type: 'text',
-          parameter_name: 'customer_name',
-          text: String(custName)
-        }
-      ]
-    });
-  } else if (variableMappings && Object.keys(variableMappings).some(k => !k.startsWith('__'))) {
-    const parameters = Object.keys(variableMappings)
-      .filter(k => !k.startsWith('__'))
-      .map(key => {
-      const p = {
-        type: 'text',
-        text: String(variableMappings[key] || '')
-      };
-      if (isNaN(Number(key))) {
-        p.parameter_name = key;
-      }
-      return p;
-    });
-    metaComponents.push({
-      type: 'body',
-      parameters
-    });
+  const hasHeaderComponent = (components || []).some(c => (c.type || '').toLowerCase() === 'header');
+  const missingMedia = hasHeaderComponent ? null : getMissingHeaderMediaMessage(tplObj, variableMappings);
+  if (missingMedia) {
+    const err = new Error(missingMedia);
+    err.statusCode = 400;
+    throw err;
   }
 
-  // Handle dynamic URL buttons in template components (prevents Meta #131008 error)
-  const hasButtonComp = metaComponents.some(c => (c.type || '').toLowerCase() === 'button');
-  if (!hasButtonComp) {
-    const buttonsComp = comps.find(c => (c.type || '').toUpperCase() === 'BUTTONS');
-    const buttonsList = Array.isArray(buttonsComp?.buttons) ? buttonsComp.buttons : [];
-    buttonsList.forEach((btn, btnIdx) => {
-      if ((btn?.type || '').toUpperCase() === 'URL' && typeof btn.url === 'string' && /\{\{([a-zA-Z0-9_]+)\}\}/.test(btn.url)) {
-        const match = btn.url.match(/\{\{([a-zA-Z0-9_]+)\}\}/);
-        const phName = match ? match[1] : '1';
-        let fallbackSuffix = 'info';
-        if (Array.isArray(btn.example) && btn.example[0]) {
-          const prefix = btn.url.split('{{')[0];
-          const ex = String(btn.example[0]);
-          fallbackSuffix = prefix && ex.startsWith(prefix) ? ex.slice(prefix.length) : ex;
-        }
-        const btnVal =
-          variableMappings?.[`button_${btnIdx}`] ||
-          variableMappings?.[`url_${btnIdx}`] ||
-          variableMappings?.url ||
-          variableMappings?.[phName] ||
-          fallbackSuffix ||
-          'info';
-
-        metaComponents.push({
-          type: 'button',
-          sub_type: 'url',
-          index: String(btnIdx),
-          parameters: [{ type: 'text', text: String(btnVal) }]
-        });
-      }
-    });
-  }
+  const metaComponents = buildTemplateComponents({
+    template: tplObj,
+    templateName: targetTemplateName,
+    variableMappings,
+    defaultName: defaultCustName,
+    components,
+    allowUndeclaredVariables: true
+  });
 
   // Dispatch via Meta API Client with Conversation-Specific WhatsApp Account
   const { client, authAccount } = await getClientForBusiness(numBusinessId, conversation.whatsapp_account_id);

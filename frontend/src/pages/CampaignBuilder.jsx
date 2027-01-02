@@ -676,6 +676,18 @@ export default function CampaignBuilder() {
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
+
+      const tplComps = Array.isArray(selectedTemplateObj?.components)
+        ? selectedTemplateObj.components
+        : JSON.parse(selectedTemplateObj?.components || '[]');
+      const headerFormat = String(tplComps.find(c => (c.type || '').toUpperCase() === 'HEADER')?.format || '').toUpperCase();
+      if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerFormat) && !variableMappings.__header_media_url) {
+        const msg = `Please select or upload the header ${headerFormat} for this template before proceeding.`;
+        setFieldError('template', msg);
+        showToast('warning', msg);
+        document.getElementById('templateSelectionSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       clearFieldError('template');
 
       setLoading(true);
@@ -683,6 +695,7 @@ export default function CampaignBuilder() {
       const payload = {
         whatsappAccountId: selectedAccountIds[0],
         templateId,
+        variableMappings,
         ...((audienceMode === 'specific' || audienceMode === 'csv')
           ? { contactIds: selectedContactIds }
           : (audienceMode === 'groups')
@@ -2311,6 +2324,7 @@ export default function CampaignBuilder() {
                         mediaType={headerFormat}
                         value={variableMappings.__header_media_url || ''}
                         onChange={(url, fname) => {
+                          if (url) clearFieldError('template');
                           setVariableMappings((prev) => ({
                             ...prev,
                             __header_media_type: headerFormat,
